@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUpDown, ArrowUpNarrowWide, ArrowDownWideNarrow, Settings } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { optimizerApi } from '../api/optimizer';
 import '../components/common/Button.css';
@@ -183,8 +184,10 @@ export default function AdminOptimizer() {
     };
 
     const getSortIndicator = (key) => {
-        if (sortConfig.key !== key) return <i className="bi bi-arrow-down-up sort-icon-muted" style={{ fontSize: '0.8rem', opacity: 0.3, marginLeft: '4px' }}></i>;
-        return sortConfig.direction === 'asc' ? <i className="bi bi-sort-up" style={{ marginLeft: '4px' }}></i> : <i className="bi bi-sort-down" style={{ marginLeft: '4px' }}></i>;
+        if (sortConfig.key !== key) return <ArrowUpDown size={14} className="sort-icon-muted" style={{ opacity: 0.3, marginLeft: '4px', verticalAlign: 'middle' }} aria-hidden="true" />;
+        return sortConfig.direction === 'asc'
+            ? <ArrowUpNarrowWide size={14} style={{ marginLeft: '4px', verticalAlign: 'middle' }} aria-hidden="true" />
+            : <ArrowDownWideNarrow size={14} style={{ marginLeft: '4px', verticalAlign: 'middle' }} aria-hidden="true" />;
     };
 
     if (!isAdmin()) {
@@ -223,7 +226,7 @@ export default function AdminOptimizer() {
                 <div className="optimizer-dashboard" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '1.5rem' }}>
                     {isOptimizing && (
                         <div className="alert alert-info" style={{ marginBottom: '1rem', padding: '1rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', borderLeft: '4px solid #3b82f6', color: '#93c5fd' }}>
-                            <i className="bi bi-gear-fill spin" style={{ marginRight: '0.5rem' }}></i>
+                            <Settings size={16} className="spin" style={{ marginRight: '0.5rem', verticalAlign: 'middle' }} aria-hidden="true" />
                             Optimization in progress... {status.active_tasks} tasks active.
                         </div>
                     )}
@@ -252,7 +255,7 @@ export default function AdminOptimizer() {
                             Discover New
                         </button>
                         <Link to="/admin/optimizer/settings" className="btn btn-secondary" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <i className="bi bi-gear-fill"></i> Settings
+                            <Settings size={16} aria-hidden="true" /> Settings
                         </Link>
                     </div>
 

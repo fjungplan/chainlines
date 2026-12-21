@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { CircleCheck } from 'lucide-react';
 import LiveAlgorithmSection from '../components/admin/LiveAlgorithmSection';
 import GeometricParametersSection from '../components/GeometricParametersSection';
 import GeneticAlgorithmSection from '../components/admin/GeneticAlgorithmSection';
@@ -241,7 +242,7 @@ export default function OptimizerSettings() {
                             )}
                             {isActive && (
                                 <div style={{ color: '#22c55e', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <i className="bi bi-check-circle-fill"></i> Currently Active
+                                    <CircleCheck size={16} aria-hidden="true" /> Currently Active
                                 </div>
                             )}
                         </div>

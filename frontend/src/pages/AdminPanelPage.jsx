@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Users, RefreshCw, Cpu } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
@@ -22,7 +23,7 @@ export default function AdminPanelPage() {
       <Card title="Admin Panel">
         <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
           <Link to="/admin/users" className="btn btn-tile">
-            <span className="tile-icon"><i className="bi bi-people"></i></span>
+            <span className="tile-icon"><Users size={24} aria-hidden="true" /></span>
             <div className="tile-content">
               <h3>User Maintenance</h3>
               <p>Manage users, roles, and bans.</p>
@@ -30,7 +31,7 @@ export default function AdminPanelPage() {
           </Link>
 
           <Link to="/admin/scraper" className="btn btn-tile">
-            <span className="tile-icon"><i className="bi bi-arrow-repeat"></i></span>
+            <span className="tile-icon"><RefreshCw size={24} aria-hidden="true" /></span>
             <div className="tile-content">
               <h3>Scraper Status</h3>
               <p>Scraper execution and logs.</p>
@@ -38,7 +39,7 @@ export default function AdminPanelPage() {
           </Link>
 
           <Link to="/admin/optimizer" className="btn btn-tile">
-            <span className="tile-icon"><i className="bi bi-cpu"></i></span>
+            <span className="tile-icon"><Cpu size={24} aria-hidden="true" /></span>
             <div className="tile-content">
               <h3>Layout Optimizer</h3>
               <p>Optimize complex family layouts.</p>
