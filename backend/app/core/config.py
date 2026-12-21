@@ -1,7 +1,10 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List, Union, Any
 import json
+
+PLACEHOLDER_JWT_SECRET = "CHANGE_ME_IN_PRODUCTION_USE_STRONG_RANDOM_SECRET"
+MIN_JWT_SECRET_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -55,10 +58,21 @@ class Settings(BaseSettings):
     # Admin settings
     ADMIN_EMAILS: List[str] = []
     
-    JWT_SECRET_KEY: str = "CHANGE_ME_IN_PRODUCTION_USE_STRONG_RANDOM_SECRET"
+    JWT_SECRET_KEY: str = PLACEHOLDER_JWT_SECRET
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    @model_validator(mode="after")
+    def validate_production_jwt_secret(self) -> "Settings":
+        if not self.DEBUG:
+            secret = self.JWT_SECRET_KEY.strip()
+            if not secret or secret == PLACEHOLDER_JWT_SECRET or len(secret) < MIN_JWT_SECRET_LENGTH:
+                raise ValueError(
+                    f"JWT_SECRET_KEY must be a non-placeholder secret of at least "
+                    f"{MIN_JWT_SECRET_LENGTH} characters when DEBUG is False."
+                )
+        return self
     
     # OAuth scopes
     GOOGLE_SCOPES: List[str] = [
