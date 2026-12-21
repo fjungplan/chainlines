@@ -1,4 +1,13 @@
-# Exhaustive Technical History (v0.1.0 - v0.9.3)
+# Exhaustive Technical History (v0.1.0 - v0.9.5)
+
+### v0.9.5 - 2026-12-21
+- **Security**: Required `ADMIN` auth on all `optimizer_config` routes and `POST /api/v1/admin/cache/invalidate` (#87).
+- **Security**: Added `resolve_optimizer_log_path()` SHA-256 validation and `is_relative_to()` containment check to prevent log path traversal (#88).
+- **Security**: Failed closed on weak/placeholder `JWT_SECRET_KEY` when `DEBUG=false`, guarded empty `GOOGLE_CLIENT_ID`, switched `print()` to structured logging, and tightened CORS allowlists + `ETag` exposure (#89).
+- **Security**: Aligned `POST /api/v1/sponsors/brands/{brand_id}/merge` with `require_editor` and removed redundant exception re-raise (#90).
+- **GDPR**: Removed `cdn.jsdelivr.net` Bootstrap Icons stylesheet, swapped all 9 usages to `lucide-react`, and added local `public/favicon.svg` (#91).
+- **Security**: Migrated from unmaintained `python-jose` to `PyJWT`, removed unused `passlib`, and added baseline security headers to both Nginx location blocks (#92).
+- **Versioning**: Synced backend `APP_VERSION`, `frontend/package.json`, and `TimelineGraph` footer to `0.9.5` (footer now reads from `package.json`) with automated parity tests (#92).
 
 ### v0.9.4 - 2026-02-07
 - **Feature**: Timeline Sorting Toggle (Start/End Year) with secondary criteria for improved visual flow.

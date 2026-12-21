@@ -93,8 +93,10 @@ global.ResizeObserver = class ResizeObserver {
     disconnect() { }
 };
 
+import packageJson from '../package.json';
+
 describe('Versioning and Navigation', () => {
-    it('TimelineGraph shows version v0.9.3', () => {
+    it('TimelineGraph shows current package version', () => {
         render(
             <AuthProvider>
                 <BrowserRouter>
@@ -102,7 +104,7 @@ describe('Versioning and Navigation', () => {
                 </BrowserRouter>
             </AuthProvider>
         );
-        expect(screen.getByText(/v0.9.3/i)).toBeInTheDocument();
+        expect(screen.getByText(new RegExp(`v${packageJson.version.replaceAll('.', '\\.')}`, 'i'))).toBeInTheDocument();
     });
 
     it('HamburgerMenu shows Change Log link', async () => {
