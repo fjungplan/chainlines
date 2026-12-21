@@ -18,10 +18,31 @@ from app.optimizer.genetic_optimizer import GeneticOptimizer
 from app.optimizer.fingerprint_service import generate_family_fingerprint, compute_family_hash
 
 import os
+import re
+from pathlib import Path
 
 # Define log directory relative to backend
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OPTIMIZER_LOGS_DIR = os.path.join(BACKEND_DIR, "logs", "optimizer")
+
+FAMILY_HASH_HEX_RE = re.compile(r"^[a-fA-F0-9]{64}$")
+SAFE_LOG_KEY_RE = re.compile(r"^[a-zA-Z0-9_-]{1,128}$")
+
+
+def resolve_optimizer_log_path(family_hash: str, *, require_sha256: bool = False) -> Path:
+    """Validate family_hash and return a resolved log path strictly inside OPTIMIZER_LOGS_DIR."""
+    if not isinstance(family_hash, str):
+        raise ValueError("Invalid family hash")
+    pattern = FAMILY_HASH_HEX_RE if require_sha256 else SAFE_LOG_KEY_RE
+    if not pattern.fullmatch(family_hash):
+        raise ValueError(f"Invalid family hash: {family_hash!r}")
+
+    base_dir = Path(OPTIMIZER_LOGS_DIR).resolve()
+    candidate = (base_dir / f"family_{family_hash}.log").resolve()
+    if not candidate.is_relative_to(base_dir):
+        raise ValueError("Log path escapes optimizer logs directory")
+    return candidate
+
 
 # Global status tracking for background tasks
 _optimization_status = {
@@ -33,8 +54,8 @@ _optimization_status = {
 
 def append_optimizer_log(family_hash: str, results: Dict[str, Any], config: Dict[str, Any], node_count: int, link_count: int):
     """Append a formatted optimization result to the family-specific log file."""
+    log_path = resolve_optimizer_log_path(family_hash, require_sha256=False)
     os.makedirs(OPTIMIZER_LOGS_DIR, exist_ok=True)
-    log_path = os.path.join(OPTIMIZER_LOGS_DIR, f"family_{family_hash}.log")
     
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     score = results.get("score", 0.0)
