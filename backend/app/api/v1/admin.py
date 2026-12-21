@@ -1,8 +1,9 @@
 """Admin API endpoints for cache management and scraper control."""
 from typing import Dict
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel
 
+from app.api.dependencies import require_admin
 from app.services.timeline_service import TimelineService
 from app.scraper import create_scheduler
 
@@ -33,13 +34,9 @@ class ScraperResultResponse(BaseModel):
     results: Dict[str, Dict]
 
 
-@router.post("/cache/invalidate")
+@router.post("/cache/invalidate", dependencies=[Depends(require_admin)])
 def invalidate_cache():
-    """Invalidate the timeline cache. Admin/ops utility.
-
-    In setups without auth, treat this as a no-op risk; in production,
-    guard with proper authentication/authorization.
-    """
+    """Invalidate the timeline cache. Admin-only utility."""
     TimelineService.invalidate_cache()
     return {"status": "ok", "message": "timeline cache invalidated"}
 

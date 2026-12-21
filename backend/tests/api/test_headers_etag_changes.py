@@ -6,7 +6,12 @@ from app.models.team import TeamEra
 
 pytestmark = pytest.mark.asyncio
 
-async def test_timeline_etag_changes_on_data_mutation(test_client: AsyncClient, isolated_session: AsyncSession, sample_team_node):
+async def test_timeline_etag_changes_on_data_mutation(
+    test_client: AsyncClient,
+    isolated_session: AsyncSession,
+    sample_team_node,
+    admin_user_token: str,
+):
     r1 = await test_client.get("/api/v1/timeline")
     etag1 = r1.headers.get("etag")
     assert etag1 is not None
@@ -16,8 +21,11 @@ async def test_timeline_etag_changes_on_data_mutation(test_client: AsyncClient, 
     isolated_session.add(new_era)
     await isolated_session.commit()
 
-    # Invalidate cache to reflect data mutation
-    inv = await test_client.post("/api/v1/admin/cache/invalidate")
+    # Invalidate cache to reflect data mutation (admin-only endpoint)
+    inv = await test_client.post(
+        "/api/v1/admin/cache/invalidate",
+        headers={"Authorization": f"Bearer {admin_user_token}"},
+    )
     assert inv.status_code in (200, 204)
 
     # Request again with widened year range to include the new era

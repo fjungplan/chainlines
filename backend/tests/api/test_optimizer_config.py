@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from unittest.mock import patch, mock_open, MagicMock
 import json
 from main import app
+from app.api.dependencies import require_admin
 
 # We expect these models to exist
 try:
@@ -15,6 +16,13 @@ except ImportError:
     pass
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def override_admin_dependency():
+    """Authenticate unit tests in this module as an admin user."""
+    app.dependency_overrides[require_admin] = lambda: MagicMock()
+    yield
 
 VALID_CONFIG = {
     "GROUPWISE": {

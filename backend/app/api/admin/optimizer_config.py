@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import List, Dict, Any, Optional
 import json
@@ -7,7 +7,9 @@ import shutil
 import time
 import logging
 
-router = APIRouter()
+from app.api.dependencies import require_admin
+
+router = APIRouter(dependencies=[Depends(require_admin)])
 logger = logging.getLogger(__name__)
 
 from pathlib import Path
