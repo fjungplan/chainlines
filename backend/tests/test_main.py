@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from fastapi.testclient import TestClient
 from main import app
 
@@ -11,7 +13,7 @@ def test_root_endpoint():
     data = response.json()
     assert data["status"] == "ok"
     assert "message" in data
-    assert "version" in data
+    assert data["version"] == app.version
 
 
 def test_health_endpoint():
@@ -28,4 +30,13 @@ def test_health_endpoint():
 def test_app_startup():
     """Test that the FastAPI app starts successfully"""
     assert app.title == "ChainLines API"
-    assert app.version == "0.1.0"
+    assert app.version == "0.9.5"
+
+
+def test_backend_version_matches_frontend_package_json():
+    """Ensure backend API version stays in sync with frontend/package.json."""
+    frontend_pkg = Path(__file__).resolve().parents[2] / "frontend" / "package.json"
+    if not frontend_pkg.exists():
+        return
+    pkg_data = json.loads(frontend_pkg.read_text(encoding="utf-8"))
+    assert app.version == pkg_data["version"]

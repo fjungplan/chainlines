@@ -8,6 +8,16 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v0.9.5 - 2026-12-21: Security Hardening</h2>
+                    <ul>
+                        <li><strong>Security</strong>: Locked down admin configuration and cache endpoints, hardened JWT/OAuth/CORS configuration, and protected optimizer log access.</li>
+                        <li><strong>Privacy (GDPR)</strong>: Removed the last external icon CDN dependency in favor of bundled local icons and added a local favicon.</li>
+                        <li><strong>Headers &amp; Auth</strong>: Upgraded JWT handling to <code>PyJWT</code>, removed unused legacy auth libraries, and added baseline HTTP security headers.</li>
+                        <li><strong>Versioning</strong>: Synchronized version reporting across backend, frontend, timeline footer, and changelogs.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v0.9.4 - 2026-02-07: Timeline & Optimizer Refinement</h2>
                     <ul>
                         <li><strong>Timeline</strong>: Implemented "Sort by End Year" toggle with secondary sorting criteria for improved visual flow.</li>

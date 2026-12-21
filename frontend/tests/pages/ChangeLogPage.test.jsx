@@ -12,6 +12,8 @@ describe('ChangeLogPage', () => {
 
     it('displays all major deployment milestones', () => {
         render(<ChangeLogPage />);
+        expect(screen.getByText(/v0.9.5 - 2026-12-21: Security Hardening/i)).toBeInTheDocument();
+        expect(screen.getByText(/v0.9.4 - 2026-02-07: Timeline & Optimizer Refinement/i)).toBeInTheDocument();
         expect(screen.getByText(/v0.9.3 - 2026-02-06: Versioning & Transparency/i)).toBeInTheDocument();
         expect(screen.getByText(/v0.9.0 - 2026-02-05: Multi-Profile Optimization Engine/i)).toBeInTheDocument();
         expect(screen.getByText(/v0.8.6 - 2026-02-03: Layout & API Stabilization/i)).toBeInTheDocument();

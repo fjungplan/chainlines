@@ -1,5 +1,11 @@
 # ChainLines Project Change Log
 
+### v0.9.5 - 2026-12-21: Security Hardening
+- **Security**: Locked down admin configuration and cache endpoints, hardened JWT/OAuth/CORS configuration, and protected optimizer log access.
+- **Privacy (GDPR)**: Removed the last external icon CDN dependency in favor of bundled local icons and added a local favicon.
+- **Headers & Auth**: Upgraded JWT handling to `PyJWT`, removed unused legacy auth libraries, and added baseline HTTP security headers.
+- **Versioning**: Synchronized version reporting across backend, frontend, timeline footer, and changelogs.
+
 ### v0.9.4 - 2026-02-07: Timeline & Optimizer Refinement
 - **Timeline**: Implemented "Sort by End Year" toggle with secondary sorting criteria for improved visual flow.
 - **Timeline**: Fixed Minimap synchronization to guarantee layout consistency with the main timeline view.
