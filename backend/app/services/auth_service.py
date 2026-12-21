@@ -1,3 +1,4 @@
+import logging
 from google.oauth2 import id_token
 from google.auth.transport import requests
 from typing import Optional, Dict
@@ -7,15 +8,20 @@ from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.core.security import create_access_token, create_refresh_token
-from app.core.security import create_access_token, create_refresh_token
 from app.models.user import User, UserRole
 from app.schemas.auth import TokenResponse
+
+logger = logging.getLogger(__name__)
 
 
 class AuthService:
     @staticmethod
     async def verify_google_token(token: str) -> Optional[Dict]:
         """Verify Google ID token and extract user info"""
+        if not settings.GOOGLE_CLIENT_ID:
+            logger.warning("Google OAuth verification rejected: GOOGLE_CLIENT_ID is not configured")
+            return None
+
         try:
             idinfo = id_token.verify_oauth2_token(
                 token,
@@ -34,7 +40,7 @@ class AuthService:
                 'avatar_url': idinfo.get('picture')
             }
         except ValueError as e:
-            print(f"Token verification failed: {e}")
+            logger.warning("Google ID token verification failed: %s", e)
             return None
     
     @staticmethod
