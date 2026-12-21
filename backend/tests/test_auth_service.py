@@ -22,7 +22,8 @@ class TestAuthService:
             'avatar_url': 'https://example.com/avatar.jpg'
         }
         
-        with patch('app.services.auth_service.id_token.verify_oauth2_token') as mock_verify:
+        with patch('app.services.auth_service.settings.GOOGLE_CLIENT_ID', 'test-client-id'), \
+             patch('app.services.auth_service.id_token.verify_oauth2_token') as mock_verify:
             mock_verify.return_value = {
                 'iss': 'accounts.google.com',
                 'sub': '123456789',
@@ -41,19 +42,22 @@ class TestAuthService:
         """Test Google token verification with invalid token"""
         mock_token = "invalid_token"
         
-        with patch('app.services.auth_service.id_token.verify_oauth2_token') as mock_verify:
+        with patch('app.services.auth_service.settings.GOOGLE_CLIENT_ID', 'test-client-id'), \
+             patch('app.services.auth_service.id_token.verify_oauth2_token') as mock_verify:
             mock_verify.side_effect = ValueError('Invalid token')
             
             result = await AuthService.verify_google_token(mock_token)
             
             assert result is None
+            mock_verify.assert_called_once()
     
     @pytest.mark.asyncio
     async def test_verify_google_token_wrong_issuer(self):
         """Test Google token verification with wrong issuer"""
         mock_token = "token_with_wrong_issuer"
         
-        with patch('app.services.auth_service.id_token.verify_oauth2_token') as mock_verify:
+        with patch('app.services.auth_service.settings.GOOGLE_CLIENT_ID', 'test-client-id'), \
+             patch('app.services.auth_service.id_token.verify_oauth2_token') as mock_verify:
             mock_verify.return_value = {
                 'iss': 'malicious.com',
                 'sub': '123456789',
@@ -63,6 +67,7 @@ class TestAuthService:
             result = await AuthService.verify_google_token(mock_token)
             
             assert result is None
+            mock_verify.assert_called_once()
     
     @pytest.mark.asyncio
     async def test_get_or_create_user_new_user(self, db_session):
