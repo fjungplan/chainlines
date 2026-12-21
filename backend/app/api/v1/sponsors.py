@@ -320,7 +320,7 @@ async def merge_brands(
     brand_id: UUID,
     data: SponsorMergeRequest,
     session: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_editor)
 ):
     """
     Merge brand_id (Source) into target_brand_id.
@@ -337,8 +337,6 @@ async def merge_brands(
         return response
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise e
 
 @router.delete("/brands/{brand_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_brand(
