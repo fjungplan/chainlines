@@ -38,8 +38,10 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      OPTIMIZER_PROFILES_PATH: /app/data/optimizer/profiles.json
     volumes:
       - ./frontend/src/utils/layout/layout_config.json:/app/app/optimizer/layout_config.json
+      - optimizer_data:/app/data/optimizer
     depends_on:
       postgres:
         condition: service_healthy
@@ -59,3 +61,4 @@ services:
 
 volumes:
   postgres_data:
+  optimizer_data:
