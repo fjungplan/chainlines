@@ -259,5 +259,4 @@ async def run_discovery_wrapper():
 async def run_optimization_wrapper(hashes: List[str]):
     from app.db.database import async_session_maker
     async with async_session_maker() as session:
-        async with session.begin():
-            await run_optimization(hashes, session)
+        await run_optimization(hashes, session)

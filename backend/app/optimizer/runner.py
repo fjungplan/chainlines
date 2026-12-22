@@ -159,7 +159,8 @@ async def run_optimization(family_hashes: List[str], db: AsyncSession):
         layouts = result.scalars().all()
         
         for layout in layouts:
-            _optimization_status["active_hashes"].add(layout.family_hash)
+            original_hash = layout.family_hash
+            _optimization_status["active_hashes"].add(original_hash)
             try:
                 # ... (node/link fetching logic remains same) ...
                 fingerprint = layout.data_fingerprint
@@ -271,7 +272,7 @@ async def run_optimization(family_hashes: List[str], db: AsyncSession):
                 db.add(layout)
                 
             finally:
-                _optimization_status["active_hashes"].discard(layout.family_hash)
+                _optimization_status["active_hashes"].discard(original_hash)
         
         await db.commit()
         logger.info(f"Optimization complete. Updated {len(layouts)} families.")
