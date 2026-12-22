@@ -27,13 +27,20 @@ export const apiClient = axios.create({
 let isRefreshing = false;
 let refreshSubscribers = [];
 
-const subscribeTokenRefresh = (callback) => {
-  refreshSubscribers.push(callback);
+const subscribeTokenRefresh = (onSuccess, onError) => {
+  refreshSubscribers.push({ onSuccess, onError });
 };
 
 const onTokenRefreshed = (token) => {
-  refreshSubscribers.forEach(callback => callback(token));
+  const subscribers = refreshSubscribers;
   refreshSubscribers = [];
+  subscribers.forEach(({ onSuccess }) => onSuccess(token));
+};
+
+const onTokenRefreshFailed = (error) => {
+  const subscribers = refreshSubscribers;
+  refreshSubscribers = [];
+  subscribers.forEach(({ onError }) => onError(error));
 };
 
 // Request interceptor: add access token to all requests
@@ -54,18 +61,24 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (originalRequest && error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
       if (isRefreshing) {
-        // Wait for token refresh to complete
-        return new Promise((resolve) => {
-          subscribeTokenRefresh((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            resolve(apiClient(originalRequest));
-          });
+        // Wait for the in-flight token refresh to settle
+        return new Promise((resolve, reject) => {
+          subscribeTokenRefresh(
+            (token) => {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+              resolve(apiClient(originalRequest));
+            },
+            (refreshError) => {
+              reject(refreshError);
+            }
+          );
         });
       }
 
-      originalRequest._retry = true;
       isRefreshing = true;
 
       try {
@@ -88,11 +101,11 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
 
         onTokenRefreshed(access_token);
-        isRefreshing = false;
 
         return apiClient(originalRequest);
       } catch (refreshError) {
-        isRefreshing = false;
+        // Reject and clear queued requests before redirecting
+        onTokenRefreshFailed(refreshError);
 
         // Clear auth and redirect to login
         localStorage.removeItem('accessToken');
@@ -100,6 +113,8 @@ apiClient.interceptors.response.use(
         window.location.href = '/login';
 
         return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
       }
     }
 
