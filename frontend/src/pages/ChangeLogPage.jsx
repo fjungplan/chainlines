@@ -8,6 +8,16 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v0.9.6 - 2026-12-22: Runtime Reliability &amp; Cleanup</h2>
+                    <ul>
+                        <li><strong>Reliability</strong>: Fixed year-rollover defaults so new seasons appear automatically without restarting the server.</li>
+                        <li><strong>Optimizer</strong>: Ensured saved optimization profiles survive server updates and fixed stale in-progress status tracking.</li>
+                        <li><strong>Validation &amp; Stability</strong>: Hardened ID/payload validation across edit history and moderation endpoints, and prevented accidental in-memory snapshot mutation.</li>
+                        <li><strong>Cleanup</strong>: Removed debug console output, modernized UTC timestamps, and fixed a stylesheet syntax warning.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v0.9.5 - 2026-12-21: Security Hardening</h2>
                     <ul>
                         <li><strong>Security</strong>: Locked down admin configuration and cache endpoints, hardened JWT/OAuth/CORS configuration, and protected optimizer log access.</li>

@@ -10,6 +10,7 @@ from sqlalchemy import select, or_
 
 logger = logging.getLogger(__name__)
 
+from app.db.base import utc_now
 from app.models.precomputed_layout import PrecomputedLayout
 from app.models.team import TeamNode, TeamEra
 from app.models.sponsor import TeamSponsorLink
@@ -129,7 +130,7 @@ async def run_optimization(family_hashes: List[str], db: AsyncSession):
     Run optimization for specified families in background.
     """
     _optimization_status["active_tasks"] += 1
-    _optimization_status["last_run"] = datetime.utcnow()
+    _optimization_status["last_run"] = utc_now()
     
     try:
         # Load active profile config for backend optimization
@@ -267,7 +268,7 @@ async def run_optimization(family_hashes: List[str], db: AsyncSession):
                 layout.family_hash = new_hash
                 layout.score = opt_result["score"]
                 layout.is_stale = False
-                layout.optimized_at = datetime.utcnow()
+                layout.optimized_at = utc_now()
                 
                 db.add(layout)
                 

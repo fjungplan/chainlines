@@ -3,7 +3,7 @@ Health check endpoint for monitoring application and database status.
 """
 from fastapi import APIRouter, status, Depends
 from fastapi.responses import JSONResponse
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Callable, Awaitable
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
@@ -45,7 +45,7 @@ async def health_check(
             "timestamp": "ISO8601 timestamp"
         }
     """
-    timestamp = datetime.utcnow().isoformat() + "Z"
+    timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     
     # Check database connectivity against the injected session (overridable in tests)
     try:

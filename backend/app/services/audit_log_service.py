@@ -15,6 +15,7 @@ from typing import Optional, Dict, Any, Union
 from uuid import UUID
 from datetime import datetime
 
+from app.db.base import utc_now
 from app.models.team import TeamNode, TeamEra
 from app.models.sponsor import SponsorMaster, SponsorBrand, TeamSponsorLink
 from app.models.lineage import LineageEvent
@@ -370,7 +371,7 @@ class AuditLogService:
         # Perform the revert - update edit status
         edit.status = EditStatus.REVERTED
         edit.reverted_by = reverter.user_id
-        edit.reverted_at = datetime.utcnow()
+        edit.reverted_at = utc_now()
         
         if notes:
             # Append revert notes to existing review notes
@@ -457,7 +458,7 @@ class AuditLogService:
         # Perform the re-apply - update edit status to approved
         edit.status = EditStatus.APPROVED
         edit.reviewed_by = approver.user_id
-        edit.reviewed_at = datetime.utcnow()
+        edit.reviewed_at = utc_now()
         
         if notes:
             # Append re-apply notes to existing review notes
@@ -545,13 +546,13 @@ class AuditLogService:
             snapshot_before=old_data,
             snapshot_after=new_data,
             source_url=source_url,
-            created_at=datetime.utcnow()
+            created_at=utc_now()
         )
         
         # Auto-approve high confidence scraper edits
         if status == EditStatus.APPROVED:
             edit.reviewed_by = user_id
-            edit.reviewed_at = datetime.utcnow()
+            edit.reviewed_at = utc_now()
             edit.review_notes = "System: Auto-approved (High Confidence)"
             
         session.add(edit)
