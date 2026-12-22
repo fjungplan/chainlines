@@ -1,4 +1,12 @@
-# Exhaustive Technical History (v0.1.0 - v0.9.6)
+# Exhaustive Technical History (v0.1.0 - v0.9.7)
+
+### v0.9.7 - 2026-12-22
+- **CI**: Added GitHub Actions `Frontend CI` workflow (Node 22, Vitest + Vite build) and cleaned up all 18 legacy quarantined test files to **73/73 passing (324 tests)** with no quarantine config (#99, #100).
+- **Bugfix**: Hoisted `DEFAULT_TIERS` to module scope in `ControlPanel.jsx` to fix an infinite `useEffect` render loop when `initialTiers` is omitted (#100).
+- **Performance**: Added SQL `start_year`/`end_year`/`tiers` filtering and dropped unused 4-level eager loads in `TimelineRepository`, added post-commit automatic cache invalidation hooks across timeline-rendered models, enabled `TIMELINE_CACHE_ENABLED=true` in Compose, added `GZipMiddleware(minimum_size=1000)`, standardized `/teams/{id}/history` ETag to weak SHA-256 `compute_etag()`, and switched Postgres layout invalidation to `JSONB @>` containment (#101).
+- **Security & Deps**: Ran non-breaking `npm audit fix` (total 26 → 8, prod 6 → 2), bumped core backend pins in `requirements.txt` (compatible with Starlette 0.36+ `Middleware.kwargs`), and silenced Dockerfile/Compose warnings (#102).
+- **Hygiene & Docs**: Removed 22 dead tracked debug/ad-hoc files and refreshed `README.md` to match the live architecture (#103).
+- **Stability**: Fixed `axios` 401 refresh-token queue so concurrent requests reject cleanly on refresh failure, mark `_retry = true`, and reset `isRefreshing` in `finally` (#104).
 
 ### v0.9.6 - 2026-12-22
 - **Bugfix**: Replaced import-time `end_year` default in `/api/v1/timeline` and hardcoded `current_year = 2026` in `optimizer.py` and `family_discovery.py` with dynamic `datetime.now(timezone.utc).year` (#93).

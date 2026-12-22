@@ -1,5 +1,11 @@
 # ChainLines Project Change Log
 
+### v0.9.7 - 2026-12-22: Performance, Caching & Infrastructure Hygiene
+- **Performance**: Faster timeline loading with database-level filtering, response compression (GZip), and automatic caching with instant updates after edits.
+- **Reliability**: Fixed an infinite re-render bug in the filter control panel and prevented stalled API requests if a login session expires during concurrent calls.
+- **Security**: Updated frontend and backend dependencies to patch known security advisories.
+- **Quality & Docs**: Added automated frontend testing in CI, cleaned up legacy test/debug files, and refreshed project documentation.
+
 ### v0.9.6 - 2026-12-22: Runtime Reliability & Cleanup
 - **Reliability**: Fixed year-rollover defaults so new seasons appear automatically without restarting the server.
 - **Optimizer**: Ensured saved optimization profiles survive server updates and fixed stale in-progress status tracking.
