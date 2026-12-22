@@ -55,7 +55,9 @@ def test_cors_middleware_uses_explicit_allowlists():
     """CORSMiddleware must not allow wildcard methods or headers with credentials."""
     cors_entries = [m for m in app.user_middleware if m.cls is CORSMiddleware]
     assert len(cors_entries) == 1
-    options = cors_entries[0].options
+    # Starlette renamed Middleware.options -> Middleware.kwargs in 0.36+
+    entry = cors_entries[0]
+    options = entry.kwargs if hasattr(entry, "kwargs") else entry.options
 
     assert options["allow_methods"] != ["*"]
     assert options["allow_headers"] != ["*"]
