@@ -1,7 +1,7 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import get_db
@@ -17,16 +17,17 @@ async def get_timeline(
     request: Request,
     response: Response,
     start_year: int = Query(1900, ge=1900, le=2100),
-    end_year: int = Query(datetime.utcnow().year, ge=1900, le=2100),
+    end_year: Optional[int] = Query(None, ge=1900, le=2100),
     include_dissolved: bool = True,
     tier_filter: Optional[List[int]] = Query(None),
     focus_node_id: Optional[str] = Query(None),
     session: AsyncSession = Depends(get_db),
 ):
+    resolved_end_year = end_year if end_year is not None else datetime.now(timezone.utc).year
     service = TimelineService(session)
     data = await service.get_graph_data(
         start_year=start_year,
-        end_year=end_year,
+        end_year=resolved_end_year,
         include_dissolved=include_dissolved,
         tier_filter=tier_filter,
         focus_node_id=focus_node_id,
