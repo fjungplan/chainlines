@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Optional
 from uuid import UUID
-import hashlib
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -192,9 +191,9 @@ async def get_team_history(node_id: UUID, request: Request, db: AsyncSession = D
     if not history:
         raise HTTPException(status_code=404, detail="Team not found")
     
-    # Compute ETag for conditional requests
+    # Compute canonical weak SHA-256 ETag for conditional requests
     payload = history.model_dump_json()
-    etag = hashlib.md5(payload.encode("utf-8")).hexdigest()
+    etag = compute_etag(history.model_dump(mode="json"))
     
     # If-None-Match handling: return 304 if client's ETag matches
     inm = request.headers.get("If-None-Match")

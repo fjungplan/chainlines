@@ -311,7 +311,6 @@ async def update_brand(
     )
     
     await session.commit()
-    await session.commit()
     await session.refresh(brand)
     return brand
 

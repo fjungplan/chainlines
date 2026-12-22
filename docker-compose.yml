@@ -39,6 +39,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
       OPTIMIZER_PROFILES_PATH: /app/data/optimizer/profiles.json
+      TIMELINE_CACHE_ENABLED: "true"
     volumes:
       - ./frontend/src/utils/layout/layout_config.json:/app/app/optimizer/layout_config.json
       - optimizer_data:/app/data/optimizer

@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from contextlib import asynccontextmanager
@@ -101,6 +102,9 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "If-None-Match"],
     expose_headers=["ETag"],
 )
+
+# Compress JSON/text responses over 1KB
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 # Exception handlers
