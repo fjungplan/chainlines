@@ -4,216 +4,102 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import '@testing-library/jest-dom';
 import ReviewModal from '../../../src/components/moderation/ReviewModal';
 
-// Mock dependencies
 vi.mock('../../../src/components/common/Button', () => ({
     default: ({ children, ...props }) => <button {...props}>{children}</button>
 }));
 
-vi.mock('../../../src/utils/dateUtils', () => ({
-    formatDateTime: (dateStr) => dateStr ? new Date(dateStr).toLocaleString() : '-'
-}));
-
 describe('ReviewModal', () => {
-    const mockEdit = {
-        edit_id: 'edit-123',
-        entity_type: 'team_node',
-        submitted_by: {
-            display_name: 'Test User',
-            email: 'test@example.com'
-        },
-        submitted_at: '2023-01-01T00:00:00Z',
-        snapshot_after: {
-            name: 'Updated Name',
-            tier: 'WT'
-        }
-    };
-
     const mockOnClose = vi.fn();
-    const mockOnReview = vi.fn();
+    const mockOnConfirm = vi.fn();
 
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
-    const renderModal = (editOverrides = {}) => {
-        const edit = { ...mockEdit, ...editOverrides };
-        return render(
-            <ReviewModal
-                edit={edit}
-                onClose={mockOnClose}
-                onReview={mockOnReview}
-            />
-        );
-    };
+    const renderModal = (props = {}) => render(
+        <ReviewModal
+            title="Reject Edit"
+            action="Reject"
+            variant="danger"
+            onClose={mockOnClose}
+            onConfirm={mockOnConfirm}
+            {...props}
+        />
+    );
 
     describe('Rendering', () => {
-        it('renders edit information correctly', () => {
+        it('renders title, required label, and confirm button', () => {
             renderModal();
 
-            expect(screen.getByText('Review Edit')).toBeInTheDocument();
-            expect(screen.getByText('team_node')).toBeInTheDocument();
-            expect(screen.getByText('Test User')).toBeInTheDocument();
-            expect(screen.getByText(/2023/)).toBeInTheDocument();
+            expect(screen.getByText('Reject Edit')).toBeInTheDocument();
+            expect(screen.getByText('Reason (Required)')).toBeInTheDocument();
+            expect(screen.getByText('Confirm Reject')).toBeInTheDocument();
+            expect(screen.getByText('Cancel')).toBeInTheDocument();
         });
 
-        it('renders snapshot_after as JSON', () => {
-            renderModal();
+        it('renders optional label when isReasonRequired is false', () => {
+            renderModal({ title: 'Approve Edit', action: 'Approve', isReasonRequired: false });
 
-            expect(screen.getByText(/"name": "Updated Name"/)).toBeInTheDocument();
-        });
-    });
-
-    describe('User Interactions', () => {
-        it('updates notes textarea', () => {
-            renderModal();
-
-            const textarea = screen.getByLabelText('Review notes');
-            fireEvent.change(textarea, { target: { value: 'Test notes' } });
-
-            expect(textarea.value).toBe('Test notes');
-        });
-
-        it('enables approve button without notes', () => {
-            renderModal();
-
-            const approveButton = screen.getByText('Approve & Apply');
-            expect(approveButton).not.toBeDisabled();
-        });
-
-        it('disables reject button without notes', () => {
-            renderModal();
-
-            const rejectButton = screen.getByText('Reject');
-            expect(rejectButton).toBeDisabled();
-        });
-
-        it('enables reject button with notes', () => {
-            renderModal();
-
-            const textarea = screen.getByLabelText('Review notes');
-            fireEvent.change(textarea, { target: { value: 'Rejection reason' } });
-
-            const rejectButton = screen.getByText('Reject');
-            expect(rejectButton).not.toBeDisabled();
+            expect(screen.getByText('Reason (Optional)')).toBeInTheDocument();
+            expect(screen.getByText('Confirm Approve')).not.toBeDisabled();
         });
     });
 
-    describe('Approval Flow', () => {
-        it('calls onReview with correct params when approved', async () => {
-            mockOnReview.mockResolvedValue();
+    describe('Validation & Confirmation', () => {
+        it('disables confirm button when reason is required and empty or whitespace', () => {
             renderModal();
 
-            const textarea = screen.getByLabelText('Review notes');
-            fireEvent.change(textarea, { target: { value: 'Looks good' } });
+            const confirmButton = screen.getByText('Confirm Reject');
+            const textarea = screen.getByRole('textbox');
 
-            const approveButton = screen.getByText('Approve & Apply');
-            fireEvent.click(approveButton);
+            expect(confirmButton).toBeDisabled();
 
-            await waitFor(() => {
-                expect(mockOnReview).toHaveBeenCalledWith('edit-123', true, 'Looks good');
-            });
-        });
-
-        it('calls onReview without notes when approved', async () => {
-            mockOnReview.mockResolvedValue();
-            renderModal();
-
-            const approveButton = screen.getByText('Approve & Apply');
-            fireEvent.click(approveButton);
-
-            await waitFor(() => {
-                expect(mockOnReview).toHaveBeenCalledWith('edit-123', true, '');
-            });
-        });
-
-        it('disables buttons during approval', async () => {
-            let resolveReview;
-            mockOnReview.mockReturnValue(new Promise(resolve => { resolveReview = resolve; }));
-
-            renderModal();
-
-            const approveButton = screen.getByText('Approve & Apply');
-            fireEvent.click(approveButton);
-
-            await waitFor(() => {
-                expect(approveButton).toBeDisabled();
-            });
-
-            resolveReview();
-        });
-    });
-
-    describe('Rejection Flow', () => {
-        it('shows validation error when rejecting without notes', async () => {
-            renderModal();
-
-            const rejectButton = screen.getByText('Reject');
-
-            // Button should be disabled initially
-            expect(rejectButton).toBeDisabled();
-
-            // Try to enable it with whitespace only
-            const textarea = screen.getByLabelText('Review notes');
             fireEvent.change(textarea, { target: { value: '   ' } });
-
-            // Button is now enabled but clicking should show error
-            fireEvent.click(rejectButton);
-
-            await waitFor(() => {
-                expect(screen.getByText('Rejection notes are required to explain your decision')).toBeInTheDocument();
-            });
-
-            expect(mockOnReview).not.toHaveBeenCalled();
+            expect(confirmButton).toBeDisabled();
         });
 
-        it('calls onReview with correct params when rejected with notes', async () => {
-            mockOnReview.mockResolvedValue();
+        it('enables confirm button and calls onConfirm with notes when reason is entered', async () => {
+            mockOnConfirm.mockResolvedValue();
             renderModal();
 
-            const textarea = screen.getByLabelText('Review notes');
-            fireEvent.change(textarea, { target: { value: 'Needs more info' } });
+            const textarea = screen.getByRole('textbox');
+            fireEvent.change(textarea, { target: { value: 'Needs citation' } });
 
-            const rejectButton = screen.getByText('Reject');
-            fireEvent.click(rejectButton);
+            const confirmButton = screen.getByText('Confirm Reject');
+            expect(confirmButton).not.toBeDisabled();
+            fireEvent.click(confirmButton);
 
             await waitFor(() => {
-                expect(mockOnReview).toHaveBeenCalledWith('edit-123', false, 'Needs more info');
+                expect(mockOnConfirm).toHaveBeenCalledWith('Needs citation');
             });
         });
 
-        it('clears validation error when user starts typing', async () => {
-            renderModal();
+        it('allows confirming without notes when reason is optional', async () => {
+            mockOnConfirm.mockResolvedValue();
+            renderModal({ title: 'Approve Edit', action: 'Approve', isReasonRequired: false });
 
-            const textarea = screen.getByLabelText('Review notes');
-
-            // Trigger validation error
-            fireEvent.change(textarea, { target: { value: '   ' } });
-            const rejectButton = screen.getByText('Reject');
-            fireEvent.click(rejectButton);
+            fireEvent.click(screen.getByText('Confirm Approve'));
 
             await waitFor(() => {
-                expect(screen.getByText('Rejection notes are required to explain your decision')).toBeInTheDocument();
+                expect(mockOnConfirm).toHaveBeenCalledWith('');
             });
-
-            // Start typing
-            fireEvent.change(textarea, { target: { value: 'Actually...' } });
-
-            // Error should be cleared
-            expect(screen.queryByText('Rejection notes are required to explain your decision')).not.toBeInTheDocument();
         });
 
-        it('adds validation-error class to textarea', async () => {
+        it('disables buttons and shows Processing... while confirming', async () => {
+            let resolveConfirm;
+            mockOnConfirm.mockReturnValue(new Promise(resolve => { resolveConfirm = resolve; }));
+
             renderModal();
 
-            const textarea = screen.getByLabelText('Review notes');
-            fireEvent.change(textarea, { target: { value: '   ' } });
-
-            const rejectButton = screen.getByText('Reject');
-            fireEvent.click(rejectButton);
+            fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Duplicate entry' } });
+            fireEvent.click(screen.getByText('Confirm Reject'));
 
             await waitFor(() => {
-                expect(textarea).toHaveClass('validation-error');
+                expect(screen.getByText('Processing...')).toBeDisabled();
+                expect(screen.getByText('Cancel')).toBeDisabled();
             });
+
+            resolveConfirm();
         });
     });
 
@@ -230,8 +116,7 @@ describe('ReviewModal', () => {
         it('closes on overlay click', () => {
             const { container } = renderModal();
 
-            const overlay = container.querySelector('.modal-overlay');
-            fireEvent.click(overlay);
+            fireEvent.click(container.querySelector('.modal-overlay'));
 
             expect(mockOnClose).toHaveBeenCalled();
         });
@@ -239,8 +124,7 @@ describe('ReviewModal', () => {
         it('does not close on modal content click', () => {
             const { container } = renderModal();
 
-            const modalContent = container.querySelector('.modal-content');
-            fireEvent.click(modalContent);
+            fireEvent.click(container.querySelector('.modal-content'));
 
             expect(mockOnClose).not.toHaveBeenCalled();
         });
@@ -248,8 +132,7 @@ describe('ReviewModal', () => {
         it('calls onClose when close button clicked', () => {
             renderModal();
 
-            const closeButton = screen.getByLabelText('Close');
-            fireEvent.click(closeButton);
+            fireEvent.click(screen.getByLabelText('Close'));
 
             expect(mockOnClose).toHaveBeenCalled();
         });
@@ -257,8 +140,7 @@ describe('ReviewModal', () => {
         it('focuses modal on mount', () => {
             const { container } = renderModal();
 
-            const modal = container.querySelector('.modal-content');
-            expect(document.activeElement).toBe(modal);
+            expect(document.activeElement).toBe(container.querySelector('.modal-content'));
         });
     });
 });

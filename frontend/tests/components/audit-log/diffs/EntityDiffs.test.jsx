@@ -37,8 +37,8 @@ describe('Entity Diff Components', () => {
         brand_name: 'Test Brand',
         default_hex_color: '#000000',
         era_name: 'Era Name',
-        rank: 1,
-        prominence: 0.5,
+        rank_order: 1,
+        prominence_percent: 50,
         hex_color_override: null,
         lineage_type: 'SPLIT',
         year: 2022,
@@ -52,7 +52,7 @@ describe('Entity Diff Components', () => {
             render(<TeamDiff before={fullSnapshot} after={fullSnapshot} />);
             const keys = screen.getByTestId('before-keys').textContent.split(',');
 
-            const expected = ['legal_name', 'display_name', 'founding_year', 'dissolution_year', 'is_protected'].sort();
+            const expected = ['legal_name', 'display_name', 'founding_year', 'dissolution_year', 'is_protected', 'registered_name', 'season_year'].sort();
             const actual = keys.sort();
 
             expect(actual).toEqual(expected);
@@ -100,7 +100,7 @@ describe('Entity Diff Components', () => {
             render(<SponsorLinkDiff before={fullSnapshot} after={fullSnapshot} />);
             const keys = screen.getByTestId('before-keys').textContent.split(',');
 
-            const expected = ['era_name', 'brand_name', 'prominence', 'rank', 'hex_color_override'].sort();
+            const expected = ['era_name', 'brand_name', 'prominence_percent', 'rank_order', 'hex_color_override'].sort();
             const actual = keys.sort();
 
             expect(actual).toEqual(expected);

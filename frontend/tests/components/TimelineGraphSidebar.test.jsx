@@ -29,7 +29,8 @@ vi.mock('d3', () => ({
         })
       }),
       selectAll: () => ({
-        remove: () => { }
+        remove: () => { },
+        classed: () => ({})
       })
     }),
     selectAll: () => ({
@@ -68,6 +69,7 @@ vi.mock('../../src/components/ControlPanel', () => ({
 
 vi.mock('../../src/utils/layoutCalculator', () => ({
   LayoutCalculator: class {
+    static fetchPrecomputedLayouts() { return Promise.resolve({}); }
     calculateLayout() { return { nodes: [], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
   }
 }));
@@ -99,21 +101,18 @@ describe('TimelineGraph Sidebar', () => {
   };
 
   it('renders sidebar collapsed by default', () => {
-    renderComponent();
-    // Sidebar should be collapsed initially
-    const sidebar = screen.getByTestId('control-panel').closest('.timeline-sidebar');
+    const { container } = renderComponent();
+    const sidebar = container.querySelector('.timeline-sidebar');
     expect(sidebar).toHaveClass('collapsed');
   });
 
   it('expands sidebar when toggle button is clicked', async () => {
-    renderComponent();
+    const { container } = renderComponent();
 
-    // Find the expand button (which should be visible when collapsed)
-    // We'll assume the same button toggles, or specifically look for "expand"
-    const toggleButton = screen.getByLabelText(/expand sidebar/i);
+    const toggleButton = screen.getByLabelText(/expand minimap/i);
     fireEvent.click(toggleButton);
 
-    const sidebar = screen.getByTestId('control-panel').closest('.timeline-sidebar');
+    const sidebar = container.querySelector('.timeline-sidebar');
     expect(sidebar).not.toHaveClass('collapsed');
   });
 });

@@ -23,7 +23,7 @@ describe('chainBuilder', () => {
         });
 
         it('should chain nodes with 1:1 relationship', () => {
-            const nodes = [createNode('A', 2000), createNode('B', 2010)];
+            const nodes = [createNode('A', 2000, 2009), createNode('B', 2010)];
             const links = [{ source: 'A', target: 'B' }];
             const chains = buildChains(nodes, links);
 
@@ -163,12 +163,12 @@ describe('chainBuilder', () => {
         });
 
         it('should use family size as tie-breaker (largest first)', () => {
-            // Family 1: Size 2, Start 2000
-            const f1c1 = createChain('F1A', 2000, ['f1a']);
-            const f1c2 = createChain('F1B', 2001, ['f1b']);
+            // Family 1: Size 2, Start 2000, End 2005
+            const f1c1 = { ...createChain('F1A', 2000, ['f1a']), endTime: 2005 };
+            const f1c2 = { ...createChain('F1B', 2001, ['f1b']), endTime: 2005 };
 
-            // Family 2: Size 1, Start 2000
-            const f2c1 = createChain('F2A', 2000, ['f2a']);
+            // Family 2: Size 1, Start 2000, End 2005
+            const f2c1 = { ...createChain('F2A', 2000, ['f2a']), endTime: 2005 };
 
             const chains = [f1c1, f1c2, f2c1];
             const links = [{ source: 'f1a', target: 'f1b' }];
