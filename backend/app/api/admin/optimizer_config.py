@@ -18,7 +18,14 @@ from pathlib import Path
 FILE_PATH = Path(__file__).resolve()
 BACKEND_APP_ROOT = FILE_PATH.parents[2]  # backend/app/
 BACKEND_CONFIG_PATH = BACKEND_APP_ROOT / "optimizer" / "layout_config.json"
-PROFILES_PATH = BACKEND_APP_ROOT / "optimizer" / "profiles.json"
+DEFAULT_PROFILES_PATH = BACKEND_APP_ROOT / "optimizer" / "profiles.json"
+PROFILES_PATH = DEFAULT_PROFILES_PATH  # Backward-compatible alias
+
+
+def get_profiles_path() -> Path:
+    """Return persistent profiles path (overridable via OPTIMIZER_PROFILES_PATH env var)."""
+    env_override = os.environ.get("OPTIMIZER_PROFILES_PATH")
+    return Path(env_override) if env_override else DEFAULT_PROFILES_PATH
 
 # Frontend Path: Try to find project root by looking for .git or frontend folder
 def get_project_root(start_path: Path) -> Path:
@@ -108,78 +115,87 @@ class ProfilesContainer(BaseModel):
 
 # --- Helpers ---
 
+def _atomic_write_json(target_path: Path, data: dict) -> None:
+    """Write JSON atomically via temp file + os.replace (with direct-write fallback for bind mounts)."""
+    import tempfile
+
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    temp_fd, temp_path = tempfile.mkstemp(dir=str(target_path.parent), suffix=".json")
+    success = False
+    last_error = None
+    try:
+        with os.fdopen(temp_fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4)
+
+        for _ in range(5):
+            try:
+                os.replace(temp_path, target_path)
+                success = True
+                break
+            except OSError as e:
+                last_error = e
+                time.sleep(0.1)
+
+        if not success:
+            logger.warning("Atomic rename failed for %s, falling back to direct write: %s", target_path, last_error)
+            with open(target_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+    finally:
+        if os.path.exists(temp_path):
+            try:
+                os.unlink(temp_path)
+            except OSError:
+                pass
+
+
 def load_profiles() -> dict:
-    if not os.path.exists(PROFILES_PATH):
-        # Fallback if somehow missing
-        default_config = load_config()
-        initial = {
-            "active_profile": "A",
-            "profiles": {"A": default_config, "B": default_config, "C": default_config}
-        }
-        with open(PROFILES_PATH, "w") as f:
-            json.dump(initial, f, indent=4)
+    profiles_path = get_profiles_path()
+    if not profiles_path.exists():
+        if profiles_path != DEFAULT_PROFILES_PATH and DEFAULT_PROFILES_PATH.exists():
+            with open(DEFAULT_PROFILES_PATH, "r", encoding="utf-8") as f:
+                initial = json.load(f)
+            logger.info("Seeding persistent optimizer profiles at %s from bundled default", profiles_path)
+        else:
+            default_config = load_config()
+            initial = {
+                "active_profile": "A",
+                "profiles": {"A": default_config, "B": default_config, "C": default_config},
+            }
+        _atomic_write_json(profiles_path, initial)
         return initial
-    with open(PROFILES_PATH, "r") as f:
+    with open(profiles_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
+
 def save_profiles(profiles_data: dict):
-    with open(PROFILES_PATH, "w") as f:
-        json.dump(profiles_data, f, indent=4)
+    profiles_path = get_profiles_path()
+    _atomic_write_json(profiles_path, profiles_data)
+    logger.info("Profiles saved successfully to %s", profiles_path)
+
 
 def load_config() -> dict:
     if not os.path.exists(BACKEND_CONFIG_PATH):
         raise HTTPException(status_code=500, detail="Backend config file not found")
-    with open(BACKEND_CONFIG_PATH, "r") as f:
+    with open(BACKEND_CONFIG_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
+
 def save_config(config: dict):
-    """Save config with atomic write and sync to frontend."""
-    import tempfile
-    
-    # 1. Update Backend Config
-    success = False
-    last_error = None
-    
+    """Save config with atomic write and sync to frontend when present (local dev)."""
     try:
-        # Write to temporary file first
-        temp_fd, temp_path = tempfile.mkstemp(dir=str(BACKEND_CONFIG_PATH.parent), suffix='.json')
-        try:
-            with os.fdopen(temp_fd, 'w') as f:
-                json.dump(config, f, indent=4)
-            
-            # Use retry loop for atomic rename (Docker/Bind-mount resilience)
-            for i in range(5):
-                try:
-                    os.replace(temp_path, BACKEND_CONFIG_PATH)
-                    success = True
-                    break
-                except OSError as e:
-                    last_error = e
-                    time.sleep(0.1)
-            
-            if not success:
-                # Fallback to direct write if rename fails (e.g. Device busy)
-                logger.warning(f"Atomic rename failed, falling back to direct write: {last_error}")
-                with open(BACKEND_CONFIG_PATH, "w") as f:
-                    json.dump(config, f, indent=4)
-                success = True
-                
-            logger.info(f"Configuration saved successfully to {BACKEND_CONFIG_PATH}")
-            
-            # 2. Sync to Frontend (if path exists)
-            if success and FRONTEND_CONFIG_PATH.parent.exists():
-                shutil.copy2(str(BACKEND_CONFIG_PATH), str(FRONTEND_CONFIG_PATH))
-                logger.info(f"Configuration synced to {FRONTEND_CONFIG_PATH}")
-                
-        finally:
-            # Clean up temp file if it still exists
-            if os.path.exists(temp_path):
-                try:
-                    os.unlink(temp_path)
-                except:
-                    pass
+        _atomic_write_json(BACKEND_CONFIG_PATH, config)
+        logger.info("Configuration saved successfully to %s", BACKEND_CONFIG_PATH)
+
+        if FRONTEND_CONFIG_PATH.parent.exists():
+            shutil.copy2(str(BACKEND_CONFIG_PATH), str(FRONTEND_CONFIG_PATH))
+            logger.info("Configuration synced to %s", FRONTEND_CONFIG_PATH)
+        else:
+            logger.info(
+                "Frontend config path %s not present in this container; skipping static sync",
+                FRONTEND_CONFIG_PATH,
+            )
     except Exception as e:
-        logger.error(f"Failed to save config: {e}")
+        logger.error("Failed to save config: %s", e)
         raise HTTPException(status_code=500, detail=str(e))
 
 # --- Endpoints ---
