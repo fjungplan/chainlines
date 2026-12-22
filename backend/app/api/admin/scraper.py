@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func
 from pydantic import BaseModel
 
+from app.db.base import utc_now
 from app.api.dependencies import require_admin as get_current_admin_user, get_db
 from app.scraper.checkpoint import CheckpointManager
 from app.models.run_log import ScraperRun, ScraperRunStatus
@@ -133,7 +134,7 @@ async def run_scraper_with_logging(run_id: uuid.UUID, request: ScraperStartReque
                 run = await session.get(ScraperRun, run_id)
                 if run:
                     run.status = ScraperRunStatus.COMPLETED
-                    run.completed_at = datetime.utcnow()
+                    run.completed_at = utc_now()
                     
     except Exception as e:
         local_logger.error(f"Scraper Failed: {e}", exc_info=True)
@@ -142,7 +143,7 @@ async def run_scraper_with_logging(run_id: uuid.UUID, request: ScraperStartReque
                 run = await session.get(ScraperRun, run_id)
                 if run:
                     run.status = ScraperRunStatus.FAILED
-                    run.completed_at = datetime.utcnow()
+                    run.completed_at = utc_now()
                     run.error_message = str(e)
     finally:
         scraper_logger.removeHandler(file_handler)
@@ -279,7 +280,7 @@ async def abort_scraper(
         raise HTTPException(status_code=404, detail="No active scraper found to abort")
         
     run.status = ScraperRunStatus.ABORTED
-    run.completed_at = datetime.utcnow()
+    run.completed_at = utc_now()
     run.error_message = "Aborted by user"
     await db.commit()
     return {"message": "Scraper signaled to abort", "run_id": run.run_id}

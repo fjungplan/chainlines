@@ -1,4 +1,12 @@
-# Exhaustive Technical History (v0.1.0 - v0.9.5)
+# Exhaustive Technical History (v0.1.0 - v0.9.6)
+
+### v0.9.6 - 2026-12-22
+- **Bugfix**: Replaced import-time `end_year` default in `/api/v1/timeline` and hardcoded `current_year = 2026` in `optimizer.py` and `family_discovery.py` with dynamic `datetime.now(timezone.utc).year` (#93).
+- **Bugfix**: Fixed `active_hashes` leak when `family_hash` changes during optimization and removed redundant `session.begin()` in `run_optimization_wrapper` (#94).
+- **Stability**: Typed `edit_id: UUID` across audit log, my-edits, and moderation routes, enforced `RevertRequest`/`ReapplyRequest` schemas, and logged unexpected account deletion errors (#95).
+- **Refactor**: Extracted `AuditLogService.hydrate_snapshot()` using `copy.deepcopy()` and removed duplicated shallow-copy helpers from `audit_log.py` and `my_edits.py` (#96).
+- **Ops**: Persisted optimizer `profiles.json` in a dedicated `optimizer_data` Docker volume via `OPTIMIZER_PROFILES_PATH` with automatic seeding and atomic JSON writes (#97).
+- **Hygiene**: Replaced remaining `datetime.utcnow()` calls with `utc_now()` / timezone-aware UTC, replaced hot-path `print()` calls with `logger.debug()`, removed stray trailing quote in `SponsorEditor.css`, and synced versions to `0.9.6`.
 
 ### v0.9.5 - 2026-12-21
 - **Security**: Required `ADMIN` auth on all `optimizer_config` routes and `POST /api/v1/admin/cache/invalidate` (#87).

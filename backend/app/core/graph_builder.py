@@ -1,7 +1,10 @@
+import logging
 from typing import List, Dict
 from app.models.team import TeamNode, TeamEra
 from app.models.lineage import LineageEvent
 from app.services.dto import build_team_summary_dto, build_timeline_era_dto
+
+logger = logging.getLogger(__name__)
 
 
 class GraphBuilder:
@@ -25,7 +28,7 @@ class GraphBuilder:
 
     def build_nodes(self, teams: List[TeamNode]) -> List[Dict]:
         nodes: List[Dict] = []
-        print(f"DEBUG: build_nodes called with {len(teams)} teams")
+        logger.debug("build_nodes called with %d teams", len(teams))
         for node in teams:
             # Build base node in snake_case for API schema
             base = {

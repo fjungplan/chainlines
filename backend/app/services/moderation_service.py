@@ -3,6 +3,7 @@ from sqlalchemy import select, func, and_
 from datetime import datetime, timedelta
 from typing import Optional, Dict
 
+from app.db.base import utc_now
 from app.models.edit import EditHistory, EditStatus
 from app.models.enums import EditAction, EditType
 from app.models.user import User, UserRole
@@ -168,7 +169,7 @@ class ModerationService:
         if approved:
             edit.status = EditStatus.APPROVED
             edit.reviewed_by = admin.user_id
-            edit.reviewed_at = datetime.utcnow()
+            edit.reviewed_at = utc_now()
             edit.review_notes = notes
             try:
                 # Use centralized apply logic from AuditLogService
@@ -191,7 +192,7 @@ class ModerationService:
         else:
             edit.status = EditStatus.REJECTED
             edit.reviewed_by = admin.user_id
-            edit.reviewed_at = datetime.utcnow()
+            edit.reviewed_at = utc_now()
             edit.review_notes = notes or "Edit rejected by moderator"
             message = "Edit rejected"
         

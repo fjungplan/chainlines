@@ -7,6 +7,7 @@ from uuid import UUID
 import uuid
 import json
 
+from app.db.base import utc_now
 from app.models.edit import EditHistory
 from app.models.team import TeamEra, TeamNode
 from app.models.lineage import LineageEvent
@@ -45,7 +46,7 @@ class EditService:
             action=action,
             status=EditStatus.APPROVED,
             reviewed_by=user.user_id,
-            reviewed_at=datetime.utcnow(),
+            reviewed_at=utc_now(),
             snapshot_before=snapshot_before,
             snapshot_after=snapshot_after,
             source_notes=notes
@@ -142,7 +143,7 @@ class EditService:
                 action=EditAction.UPDATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -253,7 +254,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=None,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -344,7 +345,7 @@ class EditService:
                 setattr(era, k, v)
             
             era.last_modified_by = user.user_id
-            era.updated_at = datetime.utcnow()
+            era.updated_at = utc_now()
             era.is_manual_override = True
             
             snapshot_after = {
@@ -364,7 +365,7 @@ class EditService:
                 action=EditAction.UPDATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -437,9 +438,9 @@ class EditService:
         era.is_manual_override = True
         era.source_origin = f"user_{user.user_id}"
         era.last_modified_by = user.user_id
-        era.updated_at = datetime.utcnow()
+        era.updated_at = utc_now()
         node.last_modified_by = user.user_id
-        node.updated_at = datetime.utcnow()
+        node.updated_at = utc_now()
         
         await session.commit()
     
@@ -512,7 +513,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -592,7 +593,7 @@ class EditService:
             # Set dissolution year
             source_node.dissolution_year = request.merge_year
             source_node.last_modified_by = user.user_id
-            source_node.updated_at = datetime.utcnow()
+            source_node.updated_at = utc_now()
             
             # Create MERGE lineage event
             lineage_event = LineageEvent(
@@ -654,7 +655,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=None,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason or "Team created"
@@ -760,7 +761,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -814,7 +815,7 @@ class EditService:
         # Close source node
         source_node.dissolution_year = request.split_year
         source_node.last_modified_by = user.user_id
-        source_node.updated_at = datetime.utcnow()
+        source_node.updated_at = utc_now()
 
         new_nodes = []
         
@@ -918,7 +919,7 @@ class EditService:
                 setattr(node, k, v)
             
             node.last_modified_by = user.user_id
-            node.updated_at = datetime.utcnow()
+            node.updated_at = utc_now()
             
             snapshot_after = {
                 "node": {
@@ -938,7 +939,7 @@ class EditService:
                 action=EditAction.UPDATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1042,7 +1043,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=None,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1148,7 +1149,7 @@ class EditService:
                 event.is_protected = request.is_protected
             
             event.last_modified_by = user.user_id
-            event.updated_at = datetime.utcnow()
+            event.updated_at = utc_now()
             
             snapshot_after = {"event": changes}
             
@@ -1159,7 +1160,7 @@ class EditService:
                 action=EditAction.UPDATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1229,7 +1230,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=None,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1331,7 +1332,7 @@ class EditService:
                 action=EditAction.UPDATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1408,7 +1409,7 @@ class EditService:
                 action=EditAction.CREATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=None,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1513,7 +1514,7 @@ class EditService:
                 action=EditAction.UPDATE,
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason
@@ -1603,7 +1604,7 @@ class EditService:
                 action=EditAction.DELETE,  # Merging effectively deletes the source
                 status=EditStatus.APPROVED,
                 reviewed_by=user.user_id,
-                reviewed_at=datetime.utcnow(),
+                reviewed_at=utc_now(),
                 snapshot_before=snapshot_before,
                 snapshot_after=snapshot_after,
                 source_notes=request.reason

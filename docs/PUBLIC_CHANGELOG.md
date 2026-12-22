@@ -1,5 +1,11 @@
 # ChainLines Project Change Log
 
+### v0.9.6 - 2026-12-22: Runtime Reliability & Cleanup
+- **Reliability**: Fixed year-rollover defaults so new seasons appear automatically without restarting the server.
+- **Optimizer**: Ensured saved optimization profiles survive server updates and fixed stale in-progress status tracking.
+- **Validation & Stability**: Hardened ID/payload validation across edit history and moderation endpoints, and prevented accidental in-memory snapshot mutation.
+- **Cleanup**: Removed debug console output, modernized UTC timestamps, and fixed a stylesheet syntax warning.
+
 ### v0.9.5 - 2026-12-21: Security Hardening
 - **Security**: Locked down admin configuration and cache endpoints, hardened JWT/OAuth/CORS configuration, and protected optimizer log access.
 - **Privacy (GDPR)**: Removed the last external icon CDN dependency in favor of bundled local icons and added a local favicon.

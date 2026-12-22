@@ -1,3 +1,4 @@
+import logging
 from typing import Dict, List, Optional, Tuple, Set
 import time
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +9,8 @@ from app.models.lineage import LineageEvent
 from app.repositories.timeline_repository import TimelineRepository
 from app.core.graph_builder import GraphBuilder
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class TimelineService:
@@ -41,10 +44,10 @@ class TimelineService:
         if settings.TIMELINE_CACHE_ENABLED:
             cached = self._cache.get(cache_key)
             if cached and cached[0] > now:
-                print(f"DEBUG: Returning cached timeline data")
+                logger.debug("Returning cached timeline data")
                 return cached[1]
         
-        print(f"DEBUG: Cache miss or disabled, building fresh timeline data")
+        logger.debug("Cache miss or disabled, building fresh timeline data")
 
         repo = TimelineRepository()
         eras, events = await repo.fetch_eras_and_events(
