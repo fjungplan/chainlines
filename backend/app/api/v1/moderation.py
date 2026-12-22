@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_
 from typing import List, Optional
+from uuid import UUID
 
 from app.db.database import get_db
 from app.api.dependencies import require_moderator
@@ -51,7 +52,7 @@ async def get_pending_edits(
 
 @router.post("/review/{edit_id}", response_model=ReviewEditResponse)
 async def review_edit(
-    edit_id: str,
+    edit_id: UUID,
     request: ReviewEditRequest,
     session: AsyncSession = Depends(get_db),
     moderator: User = Depends(require_moderator)

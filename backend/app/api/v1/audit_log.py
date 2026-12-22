@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, or_, func, cast, String
 from typing import List, Optional
 from datetime import datetime
+from uuid import UUID
 
 
 from app.db.database import get_db
@@ -16,7 +17,14 @@ from app.api.dependencies import require_moderator
 from app.models.user import User
 from app.models.edit import EditHistory
 from app.models.enums import EditStatus
-from app.schemas.audit_log import AuditLogEntryResponse, AuditLogDetailResponse, UserSummary, AuditLogListResponse
+from app.schemas.audit_log import (
+    AuditLogEntryResponse,
+    AuditLogDetailResponse,
+    UserSummary,
+    AuditLogListResponse,
+    RevertRequest,
+    ReapplyRequest,
+)
 from app.services.audit_log_service import AuditLogService
 
 router = APIRouter(prefix="/api/v1/audit-log", tags=["audit-log"])
@@ -189,7 +197,7 @@ async def get_pending_count(
 
 @router.get("/{edit_id}", response_model=AuditLogDetailResponse)
 async def get_audit_log_detail(
-    edit_id: str,
+    edit_id: UUID,
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_moderator)
 ):
@@ -359,8 +367,8 @@ async def _hydrate_snapshot(session: AsyncSession, entity_type: str, snapshot: O
 
 @router.post("/{edit_id}/revert")
 async def revert_edit(
-    edit_id: str,
-    request: dict = {},
+    edit_id: UUID,
+    request: Optional[RevertRequest] = None,
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_moderator)
 ):
@@ -370,15 +378,13 @@ async def revert_edit(
     Only the most recent approved edit for an entity can be reverted.
     Moderators cannot revert edits submitted by admins.
     """
-    from app.schemas.audit_log import RevertRequest
-    
     edit = await session.get(EditHistory, edit_id)
     if not edit:
         raise HTTPException(status_code=404, detail="Edit not found")
     
     try:
         result = await AuditLogService.revert_edit(
-            session, edit, current_user, notes=request.get("notes")
+            session, edit, current_user, notes=request.notes if request else None
         )
         return result
     except PermissionError as e:
@@ -389,8 +395,8 @@ async def revert_edit(
 
 @router.post("/{edit_id}/reapply")
 async def reapply_edit(
-    edit_id: str,
-    request: dict = {},
+    edit_id: UUID,
+    request: Optional[ReapplyRequest] = None,
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_moderator)
 ):
@@ -400,15 +406,13 @@ async def reapply_edit(
     Cannot re-apply if a newer approved edit exists for the entity.
     Moderators cannot re-apply edits submitted by admins.
     """
-    from app.schemas.audit_log import ReapplyRequest
-    
     edit = await session.get(EditHistory, edit_id)
     if not edit:
         raise HTTPException(status_code=404, detail="Edit not found")
     
     try:
         result = await AuditLogService.reapply_edit(
-            session, edit, current_user, notes=request.get("notes")
+            session, edit, current_user, notes=request.notes if request else None
         )
         return result
     except PermissionError as e:
