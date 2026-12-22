@@ -8,6 +8,16 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v0.9.7 - 2026-12-22: Performance, Caching &amp; Infrastructure Hygiene</h2>
+                    <ul>
+                        <li><strong>Performance</strong>: Faster timeline loading with database-level filtering, response compression (GZip), and automatic caching with instant updates after edits.</li>
+                        <li><strong>Reliability</strong>: Fixed an infinite re-render bug in the filter control panel and prevented stalled API requests if a login session expires during concurrent calls.</li>
+                        <li><strong>Security</strong>: Updated frontend and backend dependencies to patch known security advisories.</li>
+                        <li><strong>Quality &amp; Docs</strong>: Added automated frontend testing in CI, cleaned up legacy test/debug files, and refreshed project documentation.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v0.9.6 - 2026-12-22: Runtime Reliability &amp; Cleanup</h2>
                     <ul>
                         <li><strong>Reliability</strong>: Fixed year-rollover defaults so new seasons appear automatically without restarting the server.</li>
