@@ -52,8 +52,9 @@ class TimelineService:
         repo = TimelineRepository()
         eras, events = await repo.fetch_eras_and_events(
             self.session,
-            year=None,  # we'll filter by range below
-            tier=None,
+            start_year=start_year,
+            end_year=end_year,
+            tiers=tier_filter,
         )
 
         # Build team nodes from eras, applying filters and dissolved policy
