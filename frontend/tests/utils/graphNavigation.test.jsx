@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { GraphNavigation } from '../../src/utils/graphNavigation';
 import * as d3 from 'd3';
 
@@ -9,10 +9,23 @@ describe('GraphNavigation', () => {
   const height = 800;
 
   beforeEach(() => {
-    // Create a mock SVG element
+    // Create a mock SVG element with jsdom-missing SVGAnimatedLength baseVal stubs for d3-zoom
     document.body.innerHTML = '<svg><g></g></svg>';
     mockSvg = document.querySelector('svg');
+    Object.defineProperty(mockSvg, 'width', {
+      value: { baseVal: { value: width } },
+      configurable: true
+    });
+    Object.defineProperty(mockSvg, 'height', {
+      value: { baseVal: { value: height } },
+      configurable: true
+    });
     navigation = new GraphNavigation(mockSvg, width, height);
+  });
+
+  afterEach(() => {
+    d3.select(mockSvg).interrupt();
+    d3.select(mockSvg).selectAll('*').interrupt();
   });
 
   it('creates navigation instance with correct dimensions', () => {

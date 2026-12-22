@@ -1,7 +1,121 @@
 import { describe, it, expect } from 'vitest';
+import { render } from '@testing-library/react';
 import { TooltipBuilder } from '../../src/utils/tooltipBuilder';
 
 describe('TooltipBuilder', () => {
+  describe('buildNodeTooltip', () => {
+    it('renders flag, UCI code, and year-aware tier pills from the latest era', () => {
+      const node = {
+        id: 'node-1',
+        founding_year: 1996,
+        dissolution_year: 2024,
+        eras: [
+          {
+            year: 1998,
+            name: 'Old Name',
+            country_code: 'ITA',
+            uci_code: 'OLD',
+            tier: 1,
+            sponsors: []
+          },
+          {
+            year: 2024,
+            name: 'Soudal Quick-Step',
+            country_code: 'BEL',
+            uci_code: 'SOQ',
+            tier: 1,
+            sponsors: []
+          }
+        ]
+      };
+
+      const { container, getByText } = render(TooltipBuilder.buildNodeTooltip(node));
+      const metaRow = container.querySelector('.timeline-tooltip-meta-pills');
+      expect(metaRow).not.toBeNull();
+
+      const flag = metaRow.querySelector('.fi.fi-be');
+      expect(flag).not.toBeNull();
+      expect(flag.getAttribute('title')).toBe('Belgium');
+
+      expect(getByText('SOQ').className).toContain('uci');
+      expect(getByText('UCI WorldTeam').className).toContain('tier-1');
+    });
+
+    it('omits the meta-pill row when all metadata fields are missing', () => {
+      const node = {
+        id: 'node-2',
+        founding_year: 1980,
+        dissolution_year: 1985,
+        eras: [{ year: 1985, name: 'Legacy Team', sponsors: [] }]
+      };
+
+      const { container } = render(TooltipBuilder.buildNodeTooltip(node));
+      expect(container.querySelector('.timeline-tooltip-meta-pills')).toBeNull();
+    });
+  });
+
+  describe('buildEraTooltip', () => {
+    it('renders historically accurate tier labels based on era year', () => {
+      const era = {
+        year: 2001,
+        name: 'Telekom',
+        country_code: 'GER',
+        uci_code: 'TEL',
+        tier: 1,
+        sponsors: []
+      };
+
+      const { container, getByText } = render(TooltipBuilder.buildEraTooltip(era, {}));
+      const flag = container.querySelector('.fi.fi-de');
+      expect(flag).not.toBeNull();
+      expect(flag.getAttribute('title')).toBe('Germany');
+      expect(getByText('TEL')).toBeTruthy();
+      expect(getByText('Trade Team I').className).toContain('tier-1');
+    });
+
+    it('falls back to raw country_code text when no flag icon mapping exists', () => {
+      const era = {
+        year: 2022,
+        name: 'Mystery Squad',
+        country_code: 'XYZ',
+        sponsors: []
+      };
+
+      const { container, getByText } = render(TooltipBuilder.buildEraTooltip(era, {}));
+      expect(container.querySelector('.fi')).toBeNull();
+      const fallback = getByText('XYZ');
+      expect(fallback.className).toContain('country-fallback');
+      expect(container.querySelector('.uci')).toBeNull();
+      expect(container.querySelector('.tier')).toBeNull();
+    });
+
+    it('hides missing pills individually while keeping present ones', () => {
+      const era = {
+        year: 2010,
+        name: 'Partial Team',
+        tier: 2,
+        sponsors: []
+      };
+
+      const { container, getByText } = render(TooltipBuilder.buildEraTooltip(era, {}));
+      expect(container.querySelector('.timeline-tooltip-meta-pills')).not.toBeNull();
+      expect(container.querySelector('.flag-pill')).toBeNull();
+      expect(container.querySelector('.uci')).toBeNull();
+      expect(getByText('Pro Continental').className).toContain('tier-2');
+    });
+
+    it('omits the meta-pill row when country_code, uci_code, and tier are all absent', () => {
+      const era = {
+        year: 1995,
+        name: 'Bare Era',
+        sponsors: []
+      };
+
+      const { container } = render(TooltipBuilder.buildEraTooltip(era, {}));
+      expect(container.querySelector('.timeline-tooltip-meta-pills')).toBeNull();
+    });
+  });
+
   describe('buildLinkTooltip', () => {
     const mockNodes = [
       {

@@ -14,6 +14,7 @@ class TimelineEra(BaseModel):
     name: str
     tier: Optional[int] = None
     uci_code: Optional[str] = None
+    country_code: Optional[str] = None
     sponsors: List[SponsorComposition] = []
 
 

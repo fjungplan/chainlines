@@ -48,6 +48,7 @@ class GraphBuilder:
                     "name": getattr(era, "registered_name", None),
                     "tier": getattr(era, "tier_level", None),
                     "uci_code": getattr(era, "uci_code", None),
+                    "country_code": getattr(era, "country_code", None),
                     "sponsors": self.build_jersey_composition(era),
                 })
 

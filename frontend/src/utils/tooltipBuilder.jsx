@@ -1,6 +1,56 @@
 import React from 'react';
+import { getTierName } from './tierUtils';
+import { getCountryFlag, getCountryName } from './iocCodes';
 
 export class TooltipBuilder {
+  /**
+   * Renders compact flag, UCI code, and historically accurate tier pills.
+   * Mirrors TeamDetailPage styling; omitted entirely when no metadata exists.
+   * @param {Object} era - Timeline era object
+   * @returns {JSX.Element|null}
+   */
+  static buildMetaPills(era) {
+    if (!era) return null;
+
+    const countryCode = era.country_code ? era.country_code.toUpperCase() : null;
+    const uciCode = era.uci_code || null;
+    const tier = era.tier ?? null;
+
+    if (!countryCode && !uciCode && !tier) return null;
+
+    const flagIso = countryCode ? getCountryFlag(countryCode) : null;
+    const eraYear = era.year ?? era.season_year;
+
+    return (
+      <div className="timeline-tooltip-meta-pills">
+        {countryCode && (
+          flagIso ? (
+            <span
+              className={`meta-pill flag-pill fi fi-${flagIso}`}
+              title={getCountryName(countryCode)}
+            />
+          ) : (
+            <span
+              className="meta-pill country-fallback"
+              title={countryCode}
+            >
+              {countryCode}
+            </span>
+          )
+        )}
+        {uciCode && <span className="meta-pill uci">{uciCode}</span>}
+        {tier && (
+          <span
+            className={`meta-pill tier tier-${tier}`}
+            title={`Tier ${tier}`}
+          >
+            {getTierName(tier, eraYear)}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   static buildNodeTooltip(node) {
     const latestEra = node.eras?.[node.eras.length - 1] || {};
     const sponsors = latestEra.sponsors || [];
@@ -8,6 +58,7 @@ export class TooltipBuilder {
     return (
       <div className="timeline-tooltip-metadata node-summary">
         <h4>{latestEra.name || 'Unknown Team'}</h4>
+        {this.buildMetaPills(latestEra)}
         <div className="timeline-tooltip-row">
           <span className="label">Timeline:</span>
           <span className="value">{node.founding_year} – {node.dissolution_year || 'Present'}</span>
@@ -39,6 +90,7 @@ export class TooltipBuilder {
     return (
       <div className="timeline-tooltip-metadata era-detail">
         <h4>{era.name || era.registered_name || 'Unknown Team'}</h4>
+        {this.buildMetaPills(era)}
         <div className="timeline-tooltip-row">
           <span className="label">Year:</span>
           <span className="value">{era.year || era.season_year}</span>
@@ -131,15 +183,6 @@ export class TooltipBuilder {
         )}
       </div>
     );
-  }
-
-  static getTierName(tier) {
-    const names = {
-      1: 'UCI WorldTour',
-      2: 'UCI ProTeam',
-      3: 'UCI Continental'
-    };
-    return names[tier] || 'Unknown';
   }
 
   static getEventTypeName(type) {
