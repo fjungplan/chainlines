@@ -168,7 +168,7 @@ async def list_my_edits(
 
 @router.get("/{edit_id}", response_model=AuditLogDetailResponse)
 async def get_my_edit_detail(
-    edit_id: str,
+    edit_id: UUID,
     session: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
