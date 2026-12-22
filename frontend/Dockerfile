@@ -1,7 +1,7 @@
 # frontend/Dockerfile
 
 # --- Stage 1: Build the React App ---
-FROM node:22-alpine as builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
