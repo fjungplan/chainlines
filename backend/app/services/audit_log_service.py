@@ -7,6 +7,8 @@ Provides methods for:
 - Permission checking for moderation actions
 - Revert/re-apply logic (to be implemented in later steps)
 """
+import copy
+import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import Optional, Dict, Any, Union
@@ -19,6 +21,8 @@ from app.models.lineage import LineageEvent
 from app.models.user import User
 from app.models.enums import EditAction, EditStatus
 from app.models.edit import EditHistory
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -828,3 +832,77 @@ class AuditLogService:
         if entity:
             await session.delete(entity)
             await session.flush()
+
+    @staticmethod
+    async def hydrate_snapshot(
+        session: AsyncSession,
+        entity_type: str,
+        snapshot: Optional[Dict[str, Any]],
+    ) -> Optional[Dict[str, Any]]:
+        """Inject resolved display names into a deep copy of a snapshot for UI rendering.
+
+        Uses deepcopy so nested dicts attached to SQLAlchemy EditHistory instances
+        are never mutated in memory.
+        """
+        if not snapshot:
+            return None
+
+        hydrated = copy.deepcopy(snapshot)
+        etype = (entity_type or "").lower()
+
+        inner = hydrated
+        inner_key = None
+        unwrap_keys = ("node", "era", "master", "brand", "link", "event", "lineage_event")
+        for key in unwrap_keys:
+            if key in hydrated and isinstance(hydrated[key], dict):
+                inner = hydrated[key]
+                inner_key = key
+                break
+
+        async def _safe_get(model, raw_id, label: str):
+            try:
+                parsed_id = raw_id if isinstance(raw_id, UUID) else UUID(str(raw_id))
+            except (ValueError, TypeError):
+                return None
+            try:
+                return await session.get(model, parsed_id)
+            except Exception as exc:
+                logger.warning("Failed to hydrate %s (%s): %s", label, parsed_id, exc)
+                return None
+
+        if etype in ("lineage", "lineage_event", "lineageevent"):
+            pred_id = inner.get("predecessor_id") or inner.get("predecessor_node_id")
+            succ_id = inner.get("successor_id") or inner.get("successor_node_id")
+            has_pred_name = inner.get("source_node") or inner.get("predecessor_names")
+            has_succ_name = inner.get("target_team") or inner.get("successor_names")
+
+            if pred_id and not has_pred_name:
+                node = await _safe_get(TeamNode, pred_id, "TeamNode")
+                if node:
+                    inner["source_node"] = node.display_name or node.legal_name
+
+            if succ_id and not has_succ_name:
+                node = await _safe_get(TeamNode, succ_id, "TeamNode")
+                if node:
+                    inner["target_team"] = node.display_name or node.legal_name
+
+        elif etype in ("sponsor_link", "teamsponsorlink", "link"):
+            era_id = inner.get("era_id")
+            brand_id = inner.get("brand_id")
+
+            if era_id and not inner.get("era_name"):
+                era = await _safe_get(TeamEra, era_id, "TeamEra")
+                if era:
+                    inner["era_name"] = f"{era.registered_name} ({era.season_year})"
+
+            if brand_id and not inner.get("brand_name"):
+                brand = await _safe_get(SponsorBrand, brand_id, "SponsorBrand")
+                if brand:
+                    inner["brand_name"] = brand.brand_name
+
+        if inner_key:
+            hydrated[inner_key] = inner
+        else:
+            hydrated = inner
+
+        return hydrated
