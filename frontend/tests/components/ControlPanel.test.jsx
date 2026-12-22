@@ -115,6 +115,8 @@ describe('ControlPanel - Focus State Tracking', () => {
 
         render(
             <ControlPanel
+                onYearRangeChange={vi.fn()}
+                onTierFilterChange={vi.fn()}
                 onFocusChange={onFocusChange}
                 onTeamSelect={onTeamSelect}
                 searchNodes={mockNodes}
@@ -147,6 +149,8 @@ describe('ControlPanel - Focus State Tracking', () => {
         // Should not crash if onFocusChange is not provided
         render(
             <ControlPanel
+                onYearRangeChange={vi.fn()}
+                onTierFilterChange={vi.fn()}
                 searchNodes={mockNodes}
             />
         );

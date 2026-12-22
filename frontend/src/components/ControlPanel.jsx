@@ -3,6 +3,8 @@ import SearchBar from './SearchBar';
 import ToggleField from './admin/fields/ToggleField';
 import './ControlPanel.css';
 
+const DEFAULT_TIERS = [1, 2, 3];
+
 export default function ControlPanel({
   onYearRangeChange,
   onTierFilterChange,
@@ -12,7 +14,7 @@ export default function ControlPanel({
   searchNodes = [],
   initialStartYear = 2020,
   initialEndYear = new Date().getFullYear(),
-  initialTiers = [1, 2, 3],
+  initialTiers = DEFAULT_TIERS,
   sortMode = 'START',
   onSortChange
 }) {

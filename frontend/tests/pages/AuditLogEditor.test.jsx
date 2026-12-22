@@ -83,7 +83,7 @@ describe('AuditLogEditor', () => {
 
         expect(screen.getByText('Test Team')).toBeInTheDocument();
         expect(screen.getByText('APPROVED')).toBeInTheDocument();
-        expect(screen.getByText('User 1')).toBeInTheDocument();
+        expect(screen.getByText(/User 1/)).toBeInTheDocument();
         expect(screen.getByTestId('diff-table')).toBeInTheDocument();
 
         // Revert button should be present

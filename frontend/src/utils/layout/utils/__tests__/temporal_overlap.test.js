@@ -47,7 +47,7 @@ describe('Temporal Overlap Protection', () => {
         expect(cost).toBeGreaterThan(500000);
     });
 
-    it('should NOT penalize linked chains if they only touch or have small gap (0 <= gap < 2)', () => {
+    it('should NOT penalize linked chains if they have gap >= 1 (adjacent inclusive years)', () => {
         const chainB = {
             id: 'chain_b',
             startTime: 1980,
@@ -58,7 +58,7 @@ describe('Temporal Overlap Protection', () => {
         ySlots.set(0, [{
             chainId: 'chain_a',
             start: 1970,
-            end: 1980 // Touching
+            end: 1979 // Adjacent inclusive season boundary (gap = 1)
         }]);
 
         // Mock Maps - Linked

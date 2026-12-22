@@ -1,69 +1,59 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { LayoutCalculator } from '../../src/utils/layoutCalculator';
+
+const apiGetMock = vi.hoisted(() => vi.fn());
+
+vi.mock('../../src/api/client', () => ({
+    apiClient: {
+        get: apiGetMock,
+    }
+}));
 
 describe('Precomputed Layout Loading', () => {
-    let fetchMock;
-
     beforeEach(() => {
-        // Mock global fetch
-        fetchMock = vi.fn();
-        global.fetch = fetchMock;
+        vi.resetModules();
+        apiGetMock.mockReset();
     });
 
     afterEach(() => {
         vi.restoreAllMocks();
     });
 
-    it('should load precomputed layouts on init', async () => {
+    it('should load precomputed layouts via fetchPrecomputedLayouts', async () => {
         const mockLayouts = {
-            'hash1': {
-                layout_data: { 'chain1': 0, 'chain2': 1 },
+            hash1: {
+                layout_data: { chain1: 0, chain2: 1 },
                 score: 123.45,
                 optimized_at: '2023-01-01T00:00:00Z'
             }
         };
 
-        fetchMock.mockResolvedValue({
-            ok: true,
-            json: async () => mockLayouts
-        });
+        apiGetMock.mockResolvedValue({ data: mockLayouts });
 
-        const graphData = {
-            nodes: [
-                { id: 'n1', founding_year: 2000, dissolution_year: 2005, eras: [{ year: 2000, name: 'A' }] }
-            ],
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
+        const layouts = await LayoutCalculator.fetchPrecomputedLayouts();
+
+        expect(apiGetMock).toHaveBeenCalledWith('/api/v1/precomputed-layouts');
+        expect(layouts).toEqual(mockLayouts);
+
+        const calculator = new LayoutCalculator({
+            nodes: [{ id: 'n1', founding_year: 2000, dissolution_year: 2005, eras: [{ year: 2000, name: 'A' }] }],
             links: []
-        };
+        }, 1000, 800);
 
-        const calculator = new LayoutCalculator(graphData, 1000, 800);
-
-        // Wait for async load
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        expect(fetchMock).toHaveBeenCalledWith('/api/v1/precomputed-layouts');
-        expect(calculator.precomputedLayouts).toBeDefined();
-        expect(calculator.precomputedLayouts['hash1']).toBeDefined();
+        expect(calculator.precomputedLayouts.hash1).toBeDefined();
     });
 
     it('should handle fetch failure gracefully', async () => {
-        fetchMock.mockRejectedValue(new Error('Network error'));
+        apiGetMock.mockRejectedValue(new Error('Network error'));
 
-        const graphData = {
-            nodes: [
-                { id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }
-            ],
-            links: []
-        };
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
+        const layouts = await LayoutCalculator.fetchPrecomputedLayouts();
 
-        const calculator = new LayoutCalculator(graphData, 1000, 800);
-
-        // Wait for async load
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        expect(calculator.precomputedLayouts).toEqual({});
+        expect(layouts).toEqual({});
     });
 
-    it('should apply cached layout when hash matches', () => {
+    it('should apply cached layout when hash matches', async () => {
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
         const graphData = {
             nodes: [
                 { id: 'n1', founding_year: 2000, dissolution_year: 2005, eras: [{ year: 2000, name: 'A' }] },
@@ -75,19 +65,13 @@ describe('Precomputed Layout Loading', () => {
         };
 
         const calculator = new LayoutCalculator(graphData, 1000, 800);
-
-        // Mock precomputed layouts
         calculator.precomputedLayouts = {
             'n1,n2': {
-                layout_data: {
-                    'n1': 0,
-                    'n2': 1
-                },
+                layout_data: { n1: 0, n2: 1 },
                 score: 100.0
             }
         };
 
-        // Create a mock family with many chains to trigger complexity check
         const mockFamily = {
             chains: Array.from({ length: 25 }, (_, i) => ({
                 id: `chain${i}`,
@@ -97,29 +81,18 @@ describe('Precomputed Layout Loading', () => {
             }))
         };
 
-        // Spy on layoutFamilyDynamic
-        const dynamicSpy = vi.spyOn(calculator, 'layoutFamilyDynamic');
-
         const height = calculator.layoutFamily(mockFamily);
-
-        // Should use cached layout, not dynamic
         expect(height).toBeGreaterThan(0);
     });
 
-    it('should fallback to dynamic when hash mismatches', () => {
-        const graphData = {
-            nodes: [
-                { id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }
-            ],
+    it('should fallback to dynamic when hash mismatches', async () => {
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
+        const calculator = new LayoutCalculator({
+            nodes: [{ id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }],
             links: []
-        };
-
-        const calculator = new LayoutCalculator(graphData, 1000, 800);
+        }, 1000, 800);
         calculator.precomputedLayouts = {
-            'different_hash': {
-                layout_data: {},
-                score: 100.0
-            }
+            different_hash: { layout_data: {}, score: 100.0 }
         };
 
         const mockFamily = {
@@ -131,20 +104,16 @@ describe('Precomputed Layout Loading', () => {
             }))
         };
 
-        // Should fallback to dynamic algorithm
         const height = calculator.layoutFamily(mockFamily);
         expect(height).toBeGreaterThan(0);
     });
 
-    it('should fallback to dynamic when cache is not loaded', () => {
-        const graphData = {
-            nodes: [
-                { id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }
-            ],
+    it('should fallback to dynamic when cache is not loaded', async () => {
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
+        const calculator = new LayoutCalculator({
+            nodes: [{ id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }],
             links: []
-        };
-
-        const calculator = new LayoutCalculator(graphData, 1000, 800);
+        }, 1000, 800);
         calculator.precomputedLayouts = null;
 
         const mockFamily = {
@@ -160,23 +129,16 @@ describe('Precomputed Layout Loading', () => {
         expect(height).toBeGreaterThan(0);
     });
 
-    it('should not use cache for small families', () => {
-        const graphData = {
-            nodes: [
-                { id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }
-            ],
+    it('should not use cache for small families', async () => {
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
+        const calculator = new LayoutCalculator({
+            nodes: [{ id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] }],
             links: []
-        };
-
-        const calculator = new LayoutCalculator(graphData, 1000, 800);
+        }, 1000, 800);
         calculator.precomputedLayouts = {
-            'n1': {
-                layout_data: { 'n1': 0 },
-                score: 100.0
-            }
+            n1: { layout_data: { n1: 0 }, score: 100.0 }
         };
 
-        // Small family (< 20 chains)
         const mockFamily = {
             chains: [
                 { id: 'chain1', nodes: [{ id: 'n1', founding_year: 2000 }], startTime: 2000, endTime: 2010 }
@@ -187,7 +149,8 @@ describe('Precomputed Layout Loading', () => {
         expect(height).toBeGreaterThan(0);
     });
 
-    it('should maintain pre-placed chains in Hybrid mode', () => {
+    it('should maintain pre-placed chains in Hybrid mode', async () => {
+        const { LayoutCalculator } = await import('../../src/utils/layoutCalculator');
         const graphData = {
             nodes: [
                 { id: 'n1', founding_year: 2000, eras: [{ year: 2000, name: 'A' }] },
@@ -200,29 +163,19 @@ describe('Precomputed Layout Loading', () => {
 
         const calculator = new LayoutCalculator(graphData, 1000, 800);
 
-        // Mock a family with two chains
-        const chain1 = { id: 'chain1', nodes: [{ id: 'n1', founding_year: 2000 }], startTime: 2000, endTime: 2004, children: ['chain2'], parents: [] };
+        const chain1 = { id: 'chain1', nodes: [{ id: 'n1', founding_year: 2000 }], startTime: 2000, endTime: 2004, yIndex: 5, children: ['chain2'], parents: [] };
         const chain2 = { id: 'chain2', nodes: [{ id: 'n2', founding_year: 2005 }], startTime: 2005, endTime: 2010, children: [], parents: ['chain1'] };
-        const mockFamily = {
-            chains: [chain1, chain2]
-        };
+        const mockFamily = { chains: [chain1, chain2] };
 
-        // Mock pre-placed state: chain1 is at Y=5
         const preplacedState = {
-            ySlots: new Map([[5, [{ start: 2000, end: 2004 }]]]),
-            placedChains: new Map([['chain1', 5]]),
+            ySlots: new Map([[5, [{ start: 2000, end: 2004, chainId: 'chain1' }]]]),
+            placedChains: new Set(['chain1']),
             maxSeenY: 5
         };
 
-        // Set up scales
-        calculator.xScale = (y) => y;
-
-        // We call layoutFamilyDynamic directly with the preplaced state
         calculator.layoutFamilyDynamic(mockFamily, preplacedState);
 
-        // Chain 1 should STILL be at 5
-        expect(calculator.chainY.get('chain1')).toBe(5);
-        // Chain 2 should be placed
-        expect(calculator.chainY.get('chain2')).toBeDefined();
+        expect(chain1.yIndex).toBe(5);
+        expect(chain2.yIndex).toBeDefined();
     });
 });

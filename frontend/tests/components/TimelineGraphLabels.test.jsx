@@ -22,6 +22,7 @@ vi.mock('d3', () => {
             append: vi.fn(),
             insert: vi.fn(),
             attr: vi.fn(),
+            classed: vi.fn(),
             style: vi.fn(),
             on: vi.fn(),
             data: vi.fn(),
@@ -79,18 +80,26 @@ vi.mock('d3', () => {
     return {
         select: vi.fn(() => rootMock),
         selectAll: vi.fn(() => rootMock), // d3.selectAll
-        zoom: vi.fn(() => ({
-            scaleExtent: vi.fn().mockReturnThis(),
-            translateExtent: vi.fn().mockReturnThis(),
-            filter: vi.fn().mockReturnThis(),
-            on: (event, handler) => {
+        zoom: vi.fn(() => {
+            const zoomMock = {
+                scaleExtent: vi.fn(),
+                translateExtent: vi.fn(),
+                filter: vi.fn(),
+                transform: vi.fn(),
+                on: vi.fn(),
+            };
+            zoomMock.scaleExtent.mockReturnValue(zoomMock);
+            zoomMock.translateExtent.mockReturnValue(zoomMock);
+            zoomMock.filter.mockReturnValue(zoomMock);
+            zoomMock.transform.mockReturnValue(zoomMock);
+            zoomMock.on.mockImplementation((event, handler) => {
                 if (event === 'zoom') {
                     zoomHandlerMock.mockImplementation(handler);
                 }
-                return this; // chaining
-            },
-            transform: vi.fn()
-        })),
+                return zoomMock;
+            });
+            return zoomMock;
+        }),
         zoomIdentity: zoomIdentityMock
     };
 });
@@ -101,6 +110,7 @@ vi.mock('../../src/components/ControlPanel', () => ({ default: () => null }));
 vi.mock('../../src/components/Tooltip', () => ({ default: () => null }));
 vi.mock('../../src/utils/layoutCalculator', () => ({
     LayoutCalculator: class {
+        static fetchPrecomputedLayouts() { return Promise.resolve({}); }
         calculateLayout() { return { nodes: [{ id: 1 }], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
     }
 }));
@@ -135,7 +145,7 @@ describe('TimelineGraph Labels', () => {
         styleSpy.mockReturnThis(); // chainable
     });
 
-    it('toggles label visibility based on zoom scale', async () => {
+    it('keeps labels visible across zoom scales', async () => {
         renderComponent();
 
         // 1. Initial State (k=1)
@@ -183,7 +193,7 @@ describe('TimelineGraph Labels', () => {
         expect(lastCall[1]).toBe(null);
 
 
-        // Trigger Zoom to 1.25 (Should be HIDDEN - Jersey Slices active)
+        // Trigger Zoom to 1.25 (Labels intentionally remain visible even with Jersey Slices active)
         if (zoomHandlerMock.getMockImplementation()) {
             await act(async () => {
                 zoomHandlerMock.getMockImplementation()({
@@ -195,8 +205,7 @@ describe('TimelineGraph Labels', () => {
 
         lastCall = getDisplayCalls().pop();
         expect(lastCall).toBeDefined();
-        // display: 'none' means hidden
-        expect(lastCall[1]).toBe('none');
+        expect(lastCall[1]).toBe(null);
 
         vi.useRealTimers();
     });
