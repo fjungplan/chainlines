@@ -5,6 +5,7 @@ Discovers and registers complex families for layout optimization.
 Handles both initial discovery (seed) and continuous discovery (reactive).
 """
 import logging
+from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Set
 from uuid import UUID
 from sqlalchemy import select, update, delete, or_
@@ -134,7 +135,7 @@ class FamilyDiscoveryService:
             return None
         
         # Prepare data for fingerprinting
-        current_year = 2026  # TODO: Use datetime.now().year in production
+        current_year = datetime.now(timezone.utc).year
         chains_data = []
         for node in component:
             end_time = node.dissolution_year if node.dissolution_year else current_year + 1
@@ -272,7 +273,7 @@ class FamilyDiscoveryService:
                 continue
             
             # Fingerprint
-            current_year = 2026
+            current_year = datetime.now(timezone.utc).year
             chains_data = []
             for n in component_nodes:
                 end_time = n.dissolution_year if n.dissolution_year else current_year + 1

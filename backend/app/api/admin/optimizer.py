@@ -2,7 +2,7 @@
 Admin API for controlling the layout optimizer.
 """
 from typing import List, Dict, Any, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -153,7 +153,7 @@ def _get_family_name(all_nodes: List[Dict]) -> str:
     if not all_nodes:
         return "Unknown Family"
         
-    current_year = 2026 # Consistent with discovery service
+    current_year = datetime.now(timezone.utc).year
     best_node = None
     max_duration = -1
     
