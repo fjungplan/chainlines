@@ -36,7 +36,7 @@ ChainLines is a non-commercial, open-source personal project that tracks the lin
 - **Intelligence**: `instructor` (Gemini & Deepseek fallback)
 - **Testing**: pytest, pytest-asyncio, httpx
 - **Web Scraping**: Beautiful Soup 4
-- **Authentication**: Google OAuth 2.0, python-jose (JWT)
+- **Authentication**: Google OAuth 2.0, PyJWT
 
 ### Frontend
 - **Framework**: React 18
@@ -48,12 +48,13 @@ ChainLines is a non-commercial, open-source personal project that tracks the lin
 - **Authentication**: @react-oauth/google
 - **Testing**: Vitest, Testing Library
 - **Typography**: Montserrat (self-hosted for GDPR compliance)
+- **Icons**: `lucide-react` (bundled locally, no external icon CDN)
 
 ### Infrastructure
 - **Containerization**: Docker, Docker Compose
-- **Reverse Proxy**: Caddy (automatic HTTPS)
-- **Web Server**: Nginx (frontend static files)
-- **CI/CD**: GitHub Actions (Python tests, Postgres integration tests)
+- **Reverse Proxy**: External Caddy instance (`/var/www/proxy`, automatic HTTPS)
+- **Web Server**: Nginx (frontend static files + security headers)
+- **CI/CD**: GitHub Actions (Python SQLite tests, Postgres integration tests, Frontend Vitest + build)
 - **Hosting**: Hetzner (German hosting provider)
 
 ## Project Status
@@ -139,9 +140,12 @@ The backend uses SQLAlchemy async sessions. **Critical**: Avoid lazy-loading rel
 - See `backend/app/core/etag.py` for ETag computation from canonical JSON
 
 **Timeline Cache:**
-- Optional in-memory cache for timeline graph (see `backend/app/core/config.py`)
-- Invalidated automatically on data changes affecting timeline
-- Manual invalidation: `POST /api/v1/admin/cache/invalidate`
+- In-memory cache for timeline graph responses (enabled in production via `TIMELINE_CACHE_ENABLED=true` in `docker-compose.yml`; defaults to `false` in `config.py` for test isolation)
+- Automatically invalidated post-commit on changes to `TeamNode`, `TeamEra`, `LineageEvent`, `SponsorBrand`, or `TeamSponsorLink`
+- Manual invalidation (admin only): `POST /api/v1/admin/cache/invalidate`
+
+**Optimizer Profiles:**
+- Persisted via the named Docker volume `optimizer_data` mounted at `/app/data/optimizer` (`OPTIMIZER_PROFILES_PATH`)
 
 ## Getting Started
 
@@ -170,10 +174,9 @@ The backend uses SQLAlchemy async sessions. **Critical**: Avoid lazy-loading rel
    ```
 
    This starts:
-   - PostgreSQL database (port 5432)
-   - Backend API (port 8000, exposed via Caddy)
-   - Frontend (port 80/443 via Caddy)
-   - Caddy reverse proxy (automatic HTTPS)
+   - PostgreSQL database (port 5432, `postgres_data` volume)
+   - Backend API (internal port 8000, `optimizer_data` volume, fronted by external Caddy proxy)
+   - Frontend (internal port 80, served by Nginx behind external Caddy proxy)
 
 4. **Access the application**
    - Frontend: http://localhost (or your configured domain)
@@ -203,7 +206,7 @@ To start from a completely blank state (DANGEROUS):
 docker exec cycling_backend python /app/app/scripts/clear_database.py
 ```
 
-*Note: In local development, the Caddy container may show as "Exited" or "Started" but then stop. This is intentional as Caddy is disabled in the `docker-compose.override.yml` to simplify development.*
+*Note: In production on Hetzner, TLS termination and reverse proxying are handled by a separate external Caddy instance under `/var/www/proxy` (so this repo does not ship a `Caddyfile`).*
 
 
 ### Local Development
@@ -227,7 +230,7 @@ alembic upgrade head
 pytest tests/ -v
 
 # Start development server
-uvicorn app.main:app --reload --port 8000
+uvicorn main:app --reload --port 8000
 ```
 
 #### Frontend Development
@@ -287,12 +290,7 @@ See `.env.example` for complete configuration template.
 - `/api/health` - Health check endpoint
 
 ### Database Migrations
-Alembic migrations are located in `backend/alembic/versions/`. Key migrations:
-- `002_add_team_era.py` - Team era system
-- `003_add_lineage_event.py` - Lineage tracking
-- `004_add_sponsors.py` - Sponsor relationships
-- `005_add_users.py` - User authentication
-- `006_add_edits.py` - Edit moderation system
+Alembic migrations live in `backend/alembic/versions/` and run automatically on backend container startup (`alembic upgrade head`). Run `alembic history` inside `backend/` to inspect the full revision chain.
 
 ## Testing
 
@@ -320,20 +318,21 @@ pytest tests/integration/ -v
 ```bash
 cd frontend
 
-# Run all tests
+# Run all tests once (same command as CI)
+npm run test:ci
+
+# Watch mode during development
 npm test
 
-# Run with coverage
-npm test -- --coverage
-
-# Run specific test file
-npm test -- auth.spec.jsx
+# Production build check
+npm run build
 ```
 
 ### CI/CD
 GitHub Actions workflows:
 - `.github/workflows/python-tests.yml` - Backend unit tests (SQLite)
 - `.github/workflows/backend-postgres-tests.yml` - Integration tests (PostgreSQL)
+- `.github/workflows/frontend-ci.yml` - Frontend Vitest suite & Vite production build
 
 ## Documentation
 
@@ -341,7 +340,7 @@ GitHub Actions workflows:
 - `docs/GOOGLE_OAUTH_SETUP.md` - Google OAuth configuration guide
 - `docs/CTT_HLD_CLAUDE.md` - High-level design document (Claude)
 - `prompts/CTT_PP_CLAUDE_v2.md` - Complete implementation guide (55 prompts)
-- `TEST_FIX_SUMMARY.md` - Test suite maintenance history
+- `docs/INTERNAL_CHANGELOG.md` / `docs/PUBLIC_CHANGELOG.md` - Internal & public release notes
 
 ## Legal & Compliance
 
