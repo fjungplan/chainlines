@@ -6,6 +6,7 @@ import { validateGraphData } from '../utils/graphUtils';
 import { VISUALIZATION } from '../constants/visualization';
 import './TimelineGraph.css';
 import { JerseyRenderer } from '../utils/jerseyRenderer';
+import { computeClampedLabelX } from '../utils/labelPosition';
 import { ZoomLevelManager, ZOOM_THRESHOLDS } from '../utils/zoomLevelManager';
 import { DetailRenderer } from '../utils/detailRenderer';
 import ControlPanel from './ControlPanel';
@@ -946,6 +947,7 @@ export default function TimelineGraph({
         // Update grid density with zoom
         renderBackgroundGrid(g, layout, event.transform.k);
         renderRulers(layout, event.transform);
+        updateClampedLabels(g, event.transform, containerRef.current?.clientWidth || 0);
 
         // Debounce virtualization updates
         clearTimeout(virtualizationTimeout.current);
@@ -1238,6 +1240,31 @@ export default function TimelineGraph({
           group.selectAll('.era-segment').remove();
         }
       });
+
+    updateClampedLabels(g, currentTransform.current, containerRef.current?.clientWidth || 0);
+  };
+
+  // Slide centered labels toward the visible edge on long zoomed-in nodes,
+  // keeping them strictly within each node's horizontal bounds.
+  const updateClampedLabels = (g, transform, containerWidth) => {
+    if (!g || g.empty() || !containerWidth) return;
+    g.selectAll('.node').each(function (d) {
+      if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.width)) return;
+      const group = d3.select(this);
+      group.selectAll('text.node-label, text.node-year-label').each(function () {
+        const textEl = d3.select(this);
+        const labelWidth = parseFloat(textEl.attr('data-label-width')) || 0;
+        const clampedX = computeClampedLabelX({
+          nodeX: d.x,
+          nodeWidth: d.width,
+          labelWidth,
+          transform,
+          containerWidth,
+        });
+        textEl.attr('x', clampedX);
+        textEl.selectAll('tspan').attr('x', clampedX);
+      });
+    });
   };
 
   // Find all nodes in a team's lineage (predecessors and successors)

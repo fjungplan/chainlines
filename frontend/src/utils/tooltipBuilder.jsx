@@ -1,6 +1,7 @@
 import React from 'react';
 import { getTierName } from './tierUtils';
 import { getCountryFlag, getCountryName } from './iocCodes';
+import { formatYearRange } from './yearFormat';
 
 export class TooltipBuilder {
   /**
@@ -61,7 +62,12 @@ export class TooltipBuilder {
         {this.buildMetaPills(latestEra)}
         <div className="timeline-tooltip-row">
           <span className="label">Timeline:</span>
-          <span className="value">{node.founding_year} – {node.dissolution_year || 'Present'}</span>
+          <span className="value">
+            {formatYearRange(node.founding_year, node.dissolution_year, {
+              separator: ' – ',
+              activeSuffix: ' – Present',
+            })}
+          </span>
         </div>
 
         {sponsors.length > 0 && (

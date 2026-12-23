@@ -59,5 +59,16 @@ describe('JerseyRenderer', () => {
     JerseyRenderer.addNodeLabel(group, node);
     const texts = group.selectAll('text').nodes();
     expect(texts[1].textContent).toBe('2000-2010');
+    expect(texts[0].classList.contains('node-label')).toBe(true);
+    expect(texts[1].classList.contains('node-year-label')).toBe(true);
+    expect(Number(texts[0].getAttribute('data-label-width'))).toBeGreaterThan(0);
+  });
+
+  it('shows a single year when founding_year equals dissolution_year', () => {
+    const group = svg.append('g');
+    const node = { width: 100, height: 30, founding_year: 2004, dissolution_year: 2004, eras: [{ name: 'One Year' }] };
+    JerseyRenderer.addNodeLabel(group, node);
+    const texts = group.selectAll('text').nodes();
+    expect(texts[1].textContent).toBe('2004');
   });
 });

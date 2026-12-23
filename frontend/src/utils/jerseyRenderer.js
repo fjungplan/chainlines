@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { formatYearRange } from './yearFormat';
 
 export class JerseyRenderer {
   /**
@@ -222,7 +223,10 @@ export class JerseyRenderer {
     }
 
     // 5. Render Team Name
+    const renderedNameWidth = Math.max(...lines.map((line) => measureText(line, finalFontSize)));
     const textGroup = nodeGroup.append('text')
+      .attr('class', 'node-label')
+      .attr('data-label-width', renderedNameWidth.toFixed(2))
       .attr('x', w / 2)
       .attr('text-anchor', 'middle')
       .attr('fill', 'white')
@@ -269,15 +273,19 @@ export class JerseyRenderer {
       : (finalFontSize * 2.5);
 
     if (h > requiredHeightForYears) {
-      const yearRange = node.dissolution_year
-        ? `${node.founding_year}-${node.dissolution_year}`
-        : `${node.founding_year}-`;
+      const yearRange = formatYearRange(node.founding_year, node.dissolution_year, {
+        separator: '-',
+        activeSuffix: '-',
+      });
+      const renderedYearWidth = measureText(yearRange, yearFontSize);
 
       const yearY = isWrapped
         ? (h / 2) + (finalFontSize * lineHeight * 1.2) // Tighter gap (was 1.5)
         : (h / 2) + (finalFontSize * 1.0);             // Tighter gap (was 1.2)
 
       nodeGroup.append('text')
+        .attr('class', 'node-year-label')
+        .attr('data-label-width', renderedYearWidth.toFixed(2))
         .attr('x', w / 2)
         .attr('y', yearY)
         .attr('text-anchor', 'middle')
