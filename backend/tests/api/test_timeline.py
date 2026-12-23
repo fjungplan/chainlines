@@ -104,3 +104,57 @@ async def test_timeline_includes_era_metadata(test_client: AsyncClient, isolated
     assert eras_by_year[2023]["uci_code"] is None
     assert eras_by_year[2023]["tier"] is None
 
+
+@pytest.mark.asyncio
+async def test_timeline_includes_sponsor_ids(test_client: AsyncClient, isolated_session):
+    """Verify timeline sponsor compositions include brand_id and master_id (GH #70 PR 2)."""
+    from datetime import date
+    from app.models.team import TeamNode, TeamEra
+    from app.models.sponsor import SponsorMaster, SponsorBrand, TeamSponsorLink
+
+    master = SponsorMaster(legal_name="Pon Holdings B.V.", display_name="Pon Holdings")
+    isolated_session.add(master)
+    await isolated_session.flush()
+
+    brand = SponsorBrand(
+        master_id=master.master_id,
+        brand_name="Cervélo",
+        default_hex_color="#DC2626",
+    )
+    node = TeamNode(founding_year=2024, legal_name="Sponsor ID Team")
+    isolated_session.add_all([brand, node])
+    await isolated_session.flush()
+
+    era = TeamEra(
+        node_id=node.node_id,
+        season_year=2024,
+        valid_from=date(2024, 1, 1),
+        registered_name="Team Cervélo",
+        tier_level=1,
+    )
+    isolated_session.add(era)
+    await isolated_session.flush()
+
+    isolated_session.add(
+        TeamSponsorLink(
+            era_id=era.era_id,
+            brand_id=brand.brand_id,
+            rank_order=1,
+            prominence_percent=100,
+        )
+    )
+    await isolated_session.commit()
+
+    resp = await test_client.get("/api/v1/timeline", params={"start_year": 2024, "end_year": 2024})
+    assert resp.status_code == 200
+    data = resp.json()
+
+    target_node = next(n for n in data["nodes"] if n["legal_name"] == "Sponsor ID Team")
+    sponsor = target_node["eras"][0]["sponsors"][0]
+    assert sponsor["brand"] == "Cervélo"
+    assert sponsor["brand_id"] == str(brand.brand_id)
+    assert sponsor["master_id"] == str(master.master_id)
+    assert sponsor["color"] == "#DC2626"
+    assert sponsor["prominence"] == 100
+
+

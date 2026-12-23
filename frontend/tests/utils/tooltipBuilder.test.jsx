@@ -114,6 +114,25 @@ describe('TooltipBuilder', () => {
       const { container } = render(TooltipBuilder.buildEraTooltip(era, {}));
       expect(container.querySelector('.timeline-tooltip-meta-pills')).toBeNull();
     });
+
+    it('highlights the hovered sponsor row without changing era tooltip content', () => {
+      const era = {
+        year: 2024,
+        name: 'Team Visma',
+        sponsors: [
+          { brand: 'Visma', brand_id: 'b-v', master_id: 'm-v', color: '#2563EB', prominence: 60 },
+          { brand: 'Cervélo', brand_id: 'b-c', master_id: 'm-p', color: '#DC2626', prominence: 40 },
+        ]
+      };
+
+      const { container } = render(
+        TooltipBuilder.buildEraTooltip(era, {}, { highlightedSponsorKey: 'b-c' })
+      );
+      const items = container.querySelectorAll('.timeline-tooltip-sponsor-list li');
+      expect(items).toHaveLength(2);
+      expect(items[0].className).not.toContain('highlighted');
+      expect(items[1].className).toContain('highlighted');
+    });
   });
 
   describe('buildLinkTooltip', () => {

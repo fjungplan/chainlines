@@ -21,6 +21,8 @@ class GraphBuilder:
                 color = '#4A90E2'
             sponsors.append({
                 "brand": brand.brand_name if brand else None,
+                "brand_id": str(brand.brand_id) if brand else None,
+                "master_id": str(brand.master_id) if brand else None,
                 "color": color,
                 "prominence": link.prominence_percent,
             })

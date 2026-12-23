@@ -91,8 +91,11 @@ export class TooltipBuilder {
     );
   }
 
-  static buildEraTooltip(era, node) {
+  static buildEraTooltip(era, node, options = {}) {
     const sponsors = era.sponsors || [];
+    const highlightedSponsorKey = options?.highlightedSponsorKey
+      ? String(options.highlightedSponsorKey)
+      : null;
     return (
       <div className="timeline-tooltip-metadata era-detail">
         <h4>{era.name || era.registered_name || 'Unknown Team'}</h4>
@@ -110,15 +113,19 @@ export class TooltipBuilder {
           <div className="timeline-tooltip-section">
             <div className="label">Sponsors:</div>
             <ul className="timeline-tooltip-sponsor-list">
-              {sponsors.map((s, i) => (
-                <li key={i}>
-                  <span
-                    className="timeline-tooltip-sponsor-dot"
-                    style={{ backgroundColor: s.color || s.hex_color || '#888' }}
-                  />
-                  {s.brand || s.name} ({s.prominence}%)
-                </li>
-              ))}
+              {sponsors.map((s, i) => {
+                const sponsorKey = String(s.brand_id || s.master_id || s.brand || s.name || '');
+                const isHighlighted = Boolean(highlightedSponsorKey && sponsorKey === highlightedSponsorKey);
+                return (
+                  <li key={i} className={isHighlighted ? 'highlighted' : ''}>
+                    <span
+                      className="timeline-tooltip-sponsor-dot"
+                      style={{ backgroundColor: s.color || s.hex_color || '#888' }}
+                    />
+                    {s.brand || s.name} ({s.prominence}%)
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
