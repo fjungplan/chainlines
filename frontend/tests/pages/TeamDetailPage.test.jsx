@@ -69,13 +69,13 @@ describe('TeamDetailPage', () => {
         expect(eraLink).toBeInTheDocument();
         expect(eraLink).toHaveAttribute('href', '/maintenance/teams?nodeId=node-123&eraId=era-123');
 
-        // Check for Sponsor Edit Link
+        // Check for Sponsor public detail link
         const sponsorLink = screen.getByRole('link', { name: /Sponsor A/i });
         expect(sponsorLink).toBeInTheDocument();
-        expect(sponsorLink).toHaveAttribute('href', '/maintenance/sponsors?edit=master-123');
+        expect(sponsorLink).toHaveAttribute('href', '/sponsor/master-123');
     });
 
-    it('should NOT render edit links for guests', () => {
+    it('should NOT render era edit links for guests, while keeping public sponsor links', () => {
         useAuth.mockReturnValue({
             user: null,
             isEditor: () => false,
@@ -100,5 +100,10 @@ describe('TeamDetailPage', () => {
         expect(screen.getByText('Test Team 2024')).toBeInTheDocument();
         // Should NOT have the edit link, so queryByRole should be null
         expect(screen.queryByRole('link', { name: /Test Team 2024/i })).not.toBeInTheDocument();
+
+        // Sponsor badge should link to public Sponsor Details page even for guests
+        const sponsorLink = screen.getByRole('link', { name: /Sponsor A/i });
+        expect(sponsorLink).toBeInTheDocument();
+        expect(sponsorLink).toHaveAttribute('href', '/sponsor/master-123');
     });
 });

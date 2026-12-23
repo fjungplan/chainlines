@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import MainLayout from './components/layout/MainLayout';
 import HomePage from './pages/HomePage';
 import TeamDetailPage from './pages/TeamDetailPage';
+import SponsorDetailPage from './pages/SponsorDetailPage';
 import LoginPage from './pages/auth/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -30,6 +31,7 @@ function App() {
           <Route path="/" element={<MainLayout />}>
             <Route index element={<HomePage />} />
             <Route path="team/:nodeId" element={<TeamDetailPage />} />
+            <Route path="sponsor/:masterId" element={<SponsorDetailPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="about" element={<AboutPage />} />
             <Route path="imprint" element={<ImprintPage />} />

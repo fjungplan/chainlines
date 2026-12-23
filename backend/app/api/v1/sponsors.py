@@ -1,6 +1,6 @@
 from typing import List, Optional
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -15,6 +15,9 @@ from app.schemas.sponsors import (
     TeamSponsorLinkCreate, TeamSponsorLinkResponse,
     SponsorMergeRequest
 )
+from app.core.etag import compute_etag
+from app.schemas.sponsor_detail import SponsorHistoryResponse
+from app.services.sponsor_detail_service import SponsorDetailService
 from app.services.sponsor_service import SponsorService
 from app.services.edit_service import EditService
 from app.models.enums import EditAction
@@ -51,6 +54,37 @@ async def get_masters(
         results.append(resp)
         
     return results
+
+@router.get("/masters/{master_id}/history", response_model=SponsorHistoryResponse)
+async def get_master_history(
+    master_id: UUID,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+):
+    """Public read-only chronological sponsorship history for a sponsor master.
+
+    Mirrors `/api/v1/teams/{node_id}/history` with canonical weak ETag and
+    short-lived HTTP caching so public pages and crawlers need no login.
+    """
+    history = await SponsorDetailService.get_sponsor_history(session, master_id)
+    if not history:
+        raise HTTPException(status_code=404, detail="Sponsor master not found")
+
+    payload = history.model_dump_json()
+    etag = compute_etag(history.model_dump(mode="json"))
+
+    inm = request.headers.get("If-None-Match")
+    if inm and inm.strip() == etag:
+        response = Response(status_code=304)
+        response.headers["ETag"] = etag
+        response.headers["Cache-Control"] = "max-age=300"
+        return response
+
+    response = Response(content=payload, media_type="application/json")
+    response.headers["Cache-Control"] = "max-age=300"
+    response.headers["ETag"] = etag
+    return response
+
 
 @router.get("/masters/{master_id}", response_model=SponsorMasterResponse)
 async def get_master(
