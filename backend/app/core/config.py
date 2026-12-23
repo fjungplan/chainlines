@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
     PROJECT_NAME: str = "ChainLines"
+    PUBLIC_BASE_URL: str = "https://chainlines.cc"
     
     # CORS
     CORS_ORIGINS: List[str] = [

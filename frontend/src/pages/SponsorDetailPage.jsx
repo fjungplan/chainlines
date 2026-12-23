@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useSponsorHistory } from '../hooks/useSponsorData';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useAuth } from '../contexts/AuthContext';
 import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
@@ -58,6 +59,34 @@ function SponsorDetailPage() {
       .sort(([yearA], [yearB]) => yearB - yearA)
       .map(([year, items]) => ({ year, items }));
   }, [data?.history, selectedBrandId]);
+
+  const metaSponsorName = data?.display_name || data?.legal_name;
+  const metaSummary = data?.summary;
+  const metaSponsorSpan = metaSummary?.first_year != null
+    ? formatYearRange(metaSummary.first_year, metaSummary.last_year, { separator: '–' })
+    : '';
+  const sponsorJsonLd = useMemo(() => {
+    if (!data || !metaSponsorName) return null;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: metaSponsorName,
+      legalName: data.legal_name,
+      url: `https://chainlines.cc/sponsor/${masterId}`,
+      ...(data.brands?.length
+        ? { brand: data.brands.map((b) => ({ '@type': 'Brand', name: b.brand_name })) }
+        : {}),
+    };
+  }, [data, metaSponsorName, masterId]);
+
+  useDocumentMeta({
+    title: metaSponsorName ? `${metaSponsorName} Sponsorship History — ChainLines` : 'Sponsor History — ChainLines',
+    description: metaSponsorName
+      ? `Cycling sponsorship history of ${metaSponsorName}${metaSponsorSpan ? ` (${metaSponsorSpan})` : ''}: ${metaSummary?.team_count ?? 0} team(s) across ${metaSummary?.brand_count ?? 0} brand(s).`
+      : 'Cycling sponsor history on ChainLines.',
+    canonicalPath: `/sponsor/${masterId}`,
+    jsonLd: sponsorJsonLd,
+  });
 
   if (isLoading) {
     return (

@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /audit-log
+Disallow: /maintenance
+Disallow: /me
+Disallow: /login
+Disallow: /auth
+
+Sitemap: https://chainlines.cc/sitemap.xml

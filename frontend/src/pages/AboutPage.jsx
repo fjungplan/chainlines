@@ -1,9 +1,15 @@
 import React from 'react';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import './AboutPage.css';
 
 export default function AboutPage() {
+  useDocumentMeta({
+    title: 'About — ChainLines',
+    description: 'Learn how ChainLines models and visualizes professional cycling team lineages, eras, sponsors, mergers, and splits.',
+    canonicalPath: '/about',
+  });
   return (
     <CenteredPageLayout>
       <Card title="About ChainLines">

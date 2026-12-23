@@ -1,6 +1,8 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTeamHistory } from '../hooks/useTeamData';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { formatYearRange } from '../utils/yearFormat';
 import { useAuth } from '../contexts/AuthContext';
 import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
@@ -24,6 +26,33 @@ function TeamDetailPage() {
   const timelineItems = React.useMemo(() => {
     return getSortedTimelineItems(data?.timeline, data?.events);
   }, [data]);
+
+  const metaTeamName = data?.current_name || data?.display_name || data?.legal_name;
+  const metaYearSpan = data?.founding_year
+    ? formatYearRange(data.founding_year, data.dissolution_year, { separator: '–', activeSuffix: '–present' })
+    : '';
+  const teamJsonLd = React.useMemo(() => {
+    if (!data || !metaTeamName) return null;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'SportsOrganization',
+      sport: 'Cycling',
+      name: metaTeamName,
+      legalName: data.legal_name,
+      url: `https://chainlines.cc/team/${nodeId}`,
+      foundingDate: String(data.founding_year),
+      ...(data.dissolution_year ? { dissolutionDate: String(data.dissolution_year) } : {}),
+    };
+  }, [data, metaTeamName, nodeId]);
+
+  useDocumentMeta({
+    title: metaTeamName ? `${metaTeamName}${metaYearSpan ? ` (${metaYearSpan})` : ''} — ChainLines` : 'Team History — ChainLines',
+    description: metaTeamName
+      ? `Historical timeline of ${metaTeamName}${metaYearSpan ? ` (${metaYearSpan})` : ''}: seasonal eras, sponsors, and lineage events on ChainLines.`
+      : 'Cycling team lineage and era history on ChainLines.',
+    canonicalPath: `/team/${nodeId}`,
+    jsonLd: teamJsonLd,
+  });
 
   if (isLoading) {
     return (

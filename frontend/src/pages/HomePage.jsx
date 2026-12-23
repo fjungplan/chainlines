@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTimeline } from '../hooks/useTeamData';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
 import TimelineGraph from '../components/TimelineGraph';
@@ -17,6 +18,7 @@ import {
 import './HomePage.css';
 
 function HomePage() {
+  useDocumentMeta({ canonicalPath: '/' });
   const currentYear = new Date().getFullYear();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersVersion, setFiltersVersion] = useState(0);
