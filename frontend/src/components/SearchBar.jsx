@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { formatYearRange } from '../utils/yearFormat';
 import './SearchBar.css';
 
 export default function SearchBar({ nodes, onTeamSelect }) {
@@ -121,8 +122,10 @@ export default function SearchBar({ nodes, onTeamSelect }) {
                 </div>
               )}
               <div className="result-meta">
-                {result.node.founding_year}
-                {result.node.dissolution_year ? ` - ${result.node.dissolution_year}` : ' - present'}
+                {formatYearRange(result.node.founding_year, result.node.dissolution_year, {
+                  separator: ' - ',
+                  activeSuffix: ' - present',
+                })}
               </div>
             </div>
           ))}

@@ -50,7 +50,9 @@ function TeamDetailPage() {
             {data?.legal_name && <div><strong>Legal Name:</strong> {data.legal_name}</div>}
             {data?.display_name && <div><strong>Display Name:</strong> {data.display_name}</div>}
             <div className="team-dates">
-              Founded: {data?.founding_year} {data?.dissolution_year ? `• Dissolved: ${data.dissolution_year}` : ''}
+              {data?.founding_year && data?.dissolution_year && Number(data.founding_year) === Number(data.dissolution_year)
+                ? `Season: ${data.founding_year}`
+                : `Founded: ${data?.founding_year}${data?.dissolution_year ? ` • Dissolved: ${data.dissolution_year}` : ''}`}
             </div>
           </div>
         }

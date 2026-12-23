@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { teamsApi } from '../../api/teams';
 import { LoadingSpinner } from '../Loading';
+import { formatYearRange } from '../../utils/yearFormat';
 import './TeamSearch.css';
 
 /**
@@ -141,7 +142,7 @@ export default function TeamSearch({
                             <div style={{ fontWeight: 500 }}>{team.legal_name}</div>
                             {team.founding_year && (
                                 <div className="team-meta">
-                                    Est. {team.founding_year} {team.dissolution_year ? `- ${team.dissolution_year}` : ''}
+                                    Est. {formatYearRange(team.founding_year, team.dissolution_year, { separator: ' - ' })}
                                 </div>
                             )}
                         </li>
