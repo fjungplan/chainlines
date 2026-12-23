@@ -21,17 +21,26 @@ import { OptimizedRenderer } from '../utils/optimizedRenderer';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import NavigationHint from './NavigationHint';
+import Button from './common/Button';
 import { version as appVersion } from '../../package.json';
 
 export default function TimelineGraph({
   data,
   fullData,
-  onYearRangeChange,
-  onTierFilterChange,
-  onFocusChange,
-  initialStartYear = 2020,
+  appliedFilters,
+  availableYearRange,
+  filterOptions,
+  filterStats,
+  filtersAreActive = false,
+  lineageRelativeIds,
+  dimLineage = true,
+  onDimLineageChange,
+  sortMode: sortModeProp,
+  onSortChange,
+  onApplyFilters,
+  onResetFilters,
+  initialStartYear = 1900,
   initialEndYear = new Date().getFullYear(),
-  initialTiers = [1, 2, 3],
   onEditSuccess,
   currentStartYear,
   currentEndYear,
@@ -77,7 +86,31 @@ export default function TimelineGraph({
     isSidebarCollapsed: true,
     isLeftSidebarCollapsed: true
   });
-  const [sortMode, setSortMode] = useState('END'); // 'START' or 'END'
+  const [localSortMode, setLocalSortMode] = useState('END'); // 'START' or 'END'
+  const sortMode = sortModeProp ?? localSortMode;
+  const handleSortChange = onSortChange ?? setLocalSortMode;
+
+  // Activity-triggered reveal for left (minimap) & right (filter) sidebar chevrons
+  const [controlsAwake, setControlsAwake] = useState(false);
+  const idleControlsTimer = useRef(null);
+
+  const wakeControls = useCallback(() => {
+    setControlsAwake(true);
+    if (idleControlsTimer.current) {
+      clearTimeout(idleControlsTimer.current);
+    }
+    idleControlsTimer.current = setTimeout(() => {
+      setControlsAwake(false);
+    }, 2000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (idleControlsTimer.current) {
+        clearTimeout(idleControlsTimer.current);
+      }
+    };
+  }, []);
 
   // Large padding to ensures ~30px clearance even at 0.05x zoom (600 * 0.05 = 30)
   // This prevents top/bottom nodes from being clipped by the decade ruler overlays
@@ -197,6 +230,15 @@ export default function TimelineGraph({
   useEffect(() => {
     if (!data || !data.nodes || !data.links) return;
 
+    if (data.nodes.length === 0) {
+      if (svgRef.current) {
+        d3.select(svgRef.current).selectAll('*').remove();
+      }
+      currentLayout.current = null;
+      setLayoutVersion(v => v + 1);
+      return;
+    }
+
     // Log raw API data to check for duplicates at source
     const nodeIds = data.nodes.map(n => n.id);
     const uniqueNodeIds = new Set(nodeIds);
@@ -211,7 +253,7 @@ export default function TimelineGraph({
     } catch (error) {
       console.error('Graph render error:', error);
     }
-  }, [data, precomputedLayouts]);
+  }, [data, precomputedLayouts, sortMode]);
 
   // Calculate full layout for Minimap when fullData is available
   useEffect(() => {
@@ -446,7 +488,7 @@ export default function TimelineGraph({
   useEffect(() => {
     if (currentStartYear !== undefined && currentEndYear !== undefined) {
       setCurrentFilters(prev => ({ ...prev, startYear: currentStartYear, endYear: currentEndYear }));
-      if (currentLayout.current) {
+      if (filtersVersion > 0 && currentLayout.current?.nodes?.length > 0) {
         setTimeout(() => {
           zoomToYearRange(currentStartYear, currentEndYear);
         }, 50);
@@ -1310,6 +1352,34 @@ export default function TimelineGraph({
     });
   }, [highlightedLineage]);
 
+  // Apply dimming for lineage relatives pulled in by Show Lineage when they don't directly match
+  useEffect(() => {
+    if (!svgRef.current) return;
+
+    const svg = d3.select(svgRef.current);
+    const g = svg.select('g');
+    const hasRelatives = Boolean(dimLineage && lineageRelativeIds && lineageRelativeIds.size > 0);
+
+    if (!hasRelatives) {
+      g.selectAll('.node').classed('lineage-relative', false);
+      g.selectAll('.link-fill').classed('lineage-relative', false);
+      return;
+    }
+
+    g.selectAll('.node').each(function (d) {
+      if (!d) return;
+      d3.select(this).classed('lineage-relative', lineageRelativeIds.has(String(d.id)));
+    });
+
+    g.selectAll('.link-fill').each(function (d) {
+      if (!d) return;
+      const sId = String((d.source && typeof d.source === 'object') ? d.source.id : d.source);
+      const tId = String((d.target && typeof d.target === 'object') ? d.target.id : d.target);
+      const touchesRelative = lineageRelativeIds.has(sId) || lineageRelativeIds.has(tId);
+      d3.select(this).classed('lineage-relative', touchesRelative);
+    });
+  }, [dimLineage, lineageRelativeIds, layoutVersion, transformVersion]);
+
   const handleNodeClick = (node) => {
     // Navigate to team detail page for all users (replacing old Edit wizard)
     navigate(`/team/${node.id}`);
@@ -1356,9 +1426,15 @@ export default function TimelineGraph({
     setTooltip({ visible: false, content: null, position: null });
   };
 
+  const isEmptyResult = Boolean(data?.nodes && data.nodes.length === 0);
+
   return (
-    <div className="timeline-layout">
-      <div className={`timeline-sidebar left ${currentFilters.isLeftSidebarCollapsed ? 'collapsed' : ''}`}>
+    <div
+      className="timeline-layout"
+      onPointerMove={wakeControls}
+      onWheel={wakeControls}
+    >
+      <div className={`timeline-sidebar left ${currentFilters.isLeftSidebarCollapsed ? 'collapsed' : ''} ${controlsAwake ? 'controls-awake' : ''}`}>
         <button
           className="sidebar-toggle-btn"
           onClick={() => setCurrentFilters(prev => ({ ...prev, isLeftSidebarCollapsed: !prev.isLeftSidebarCollapsed }))}
@@ -1408,46 +1484,54 @@ export default function TimelineGraph({
           © 2025-{new Date().getFullYear()} ChainLines v{appVersion} <span style={{ opacity: 0.4 }}>|</span> Code: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPLv3</a> • Content: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC-BY-SA 4.0</a> • <a href="https://github.com/fjungplan/chainlines" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
         </div>
         <svg ref={svgRef}></svg>
+        {isEmptyResult && (
+          <div className="timeline-empty-state" role="status">
+            <h3>No teams match your current filters</h3>
+            <p>Try widening the year range, switching match mode to Any (OR), or resetting filters.</p>
+            {onResetFilters && (
+              <Button variant="primary" size="sm" onClick={onResetFilters}>
+                Reset Filters
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
-      {isAdmin() && (
-        <div className={`timeline-sidebar right ${currentFilters.isSidebarCollapsed ? 'collapsed' : ''}`}>
-          <button
-            className="sidebar-toggle-btn"
-            onClick={() => setCurrentFilters(prev => ({ ...prev, isSidebarCollapsed: !prev.isSidebarCollapsed }))}
-            aria-label={currentFilters.isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={currentFilters.isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {currentFilters.isSidebarCollapsed ? (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M15 18l-6-6 6-6" />
-              </svg> // Left arrow (expand) - assumes sidebar on right
-            ) : (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M9 18l6-6-6-6" />
-              </svg> // Right arrow (collapse) - assumes sidebar on right
-            )}
-          </button>
+      <div className={`timeline-sidebar right ${currentFilters.isSidebarCollapsed ? 'collapsed' : ''} ${controlsAwake ? 'controls-awake' : ''}`}>
+        <button
+          className={`sidebar-toggle-btn ${filtersAreActive ? 'has-active-filters' : ''}`}
+          onClick={() => setCurrentFilters(prev => ({ ...prev, isSidebarCollapsed: !prev.isSidebarCollapsed }))}
+          aria-label={currentFilters.isSidebarCollapsed ? "Expand filters" : "Collapse filters"}
+          title={currentFilters.isSidebarCollapsed ? "Expand filters" : "Collapse filters"}
+        >
+          {currentFilters.isSidebarCollapsed ? (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M15 18l-6-6 6-6" />
+            </svg> // Left arrow (expand) - assumes sidebar on right
+          ) : (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 18l6-6-6-6" />
+            </svg> // Right arrow (collapse) - assumes sidebar on right
+          )}
+        </button>
 
-          <div className="sidebar-content">
+        <div className="sidebar-content">
+          {appliedFilters && (
             <ControlPanel
-              onYearRangeChange={onYearRangeChange}
-              onTierFilterChange={onTierFilterChange}
-              onZoomReset={handleZoomReset}
-              onTeamSelect={handleTeamSelect}
-              onFocusChange={onFocusChange}
-              searchNodes={data?.nodes || []}
-              initialStartYear={initialStartYear}
-              initialEndYear={initialEndYear}
-              initialTiers={initialTiers}
+              appliedFilters={appliedFilters}
+              availableYearRange={availableYearRange}
+              filterOptions={filterOptions}
+              filterStats={filterStats}
               sortMode={sortMode}
-              onSortChange={setSortMode}
+              dimLineage={dimLineage}
+              onApplyFilters={onApplyFilters}
+              onResetFilters={onResetFilters}
+              onSortChange={handleSortChange}
+              onDimLineageChange={onDimLineageChange}
             />
-
-
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       <Tooltip
         content={tooltip.content}

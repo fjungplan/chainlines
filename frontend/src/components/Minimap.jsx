@@ -2,6 +2,21 @@ import React, { useRef, useEffect, useState } from 'react';
 import * as d3 from 'd3';
 import './Minimap.css';
 
+/**
+ * Clamp a transform axis safely even when content is shorter than the viewport
+ * (where minBound > maxBound). Centering avoids locking vertical/horizontal drag.
+ * @param {number} value
+ * @param {number} minBound
+ * @param {number} maxBound
+ * @returns {number}
+ */
+export function clampTransformValue(value, minBound, maxBound) {
+    if (minBound > maxBound) {
+        return (minBound + maxBound) / 2;
+    }
+    return Math.max(minBound, Math.min(maxBound, value));
+}
+
 export default function Minimap({ layout, mainLayout, transform, containerDimensions, onNavigate }) {
     const svgRef = useRef(null);
     const viewportRef = useRef(null);
@@ -98,9 +113,9 @@ export default function Minimap({ layout, mainLayout, transform, containerDimens
 
                 const dxMainWorld = deltaYears * mainPixelsPerYear;
 
-                // Y: Use ratio
-                const miniContentHeight = miniMaxY - miniMinY;
-                const mainContentHeight = mainBounds.maxY - mainBounds.minY;
+                // Y: Use ratio (guard against single-row layouts where height delta is 0)
+                const miniContentHeight = Math.max(1, miniMaxY - miniMinY);
+                const mainContentHeight = Math.max(1, mainBounds.maxY - mainBounds.minY);
                 const yRatio = mainContentHeight / miniContentHeight;
                 const dyMainWorld = dyMiniWorld * yRatio;
 
@@ -129,8 +144,8 @@ export default function Minimap({ layout, mainLayout, transform, containerDimens
                     const minTransformY = -(paddedMaxY * k - containerDims.height);
                     const maxTransformY = -paddedMinY * k;
 
-                    newTransformX = Math.max(minTransformX, Math.min(maxTransformX, newTransformX));
-                    newTransformY = Math.max(minTransformY, Math.min(maxTransformY, newTransformY));
+                    newTransformX = clampTransformValue(newTransformX, minTransformX, maxTransformX);
+                    newTransformY = clampTransformValue(newTransformY, minTransformY, maxTransformY);
                 }
 
                 if (onNavigate) {
@@ -193,14 +208,14 @@ export default function Minimap({ layout, mainLayout, transform, containerDimens
             .join(
                 enter => enter.append('rect')
                     .attr('class', 'minimap-node')
-                    .attr('height', 0.5)
                     .attr('fill', '#888'),
                 update => update,
                 exit => exit.remove()
             )
             .attr('x', d => (d.x - xStart) * scaleX)
             .attr('y', d => (d.y - paddedMinY) * scaleY)
-            .attr('width', d => d.width * scaleX);
+            .attr('width', d => Math.max(1, d.width * scaleX))
+            .attr('height', d => Math.max(1.5, Math.min(6, (d.height || 20) * scaleY)));
 
         // Calculate Main Layout Bounds
         let mainBounds = null;

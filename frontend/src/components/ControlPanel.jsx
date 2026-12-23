@@ -1,141 +1,251 @@
 import { useEffect, useState } from 'react';
-import SearchBar from './SearchBar';
+import Button from './common/Button';
+import MultiSelectDropdown from './common/MultiSelectDropdown';
 import ToggleField from './admin/fields/ToggleField';
+import { areFiltersEqual, TIER_OPTIONS } from '../utils/timelineFilter';
 import './ControlPanel.css';
 
-const DEFAULT_TIERS = [1, 2, 3];
+/**
+ * Clamp a raw year input string cleanly into [min, max].
+ * @param {string|number} raw
+ * @param {number} min
+ * @param {number} max
+ * @param {number} fallback
+ * @returns {number}
+ */
+function parseClampedYear(raw, min, max, fallback) {
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
 
+/**
+ * Public timeline filter panel using draft state + explicit Apply Filters.
+ *
+ * @param {Object} props
+ * @param {Object} props.appliedFilters
+ * @param {{min: number, max: number}} props.availableYearRange
+ * @param {{tiers: Array, countries: Array, sponsors: Array, teams: Array}} props.filterOptions
+ * @param {{totalCount: number, seedCount: number, lineageCount: number, shownCount: number}} props.filterStats
+ * @param {'START'|'END'} props.sortMode
+ * @param {boolean} props.dimLineage
+ * @param {function(Object): void} props.onApplyFilters
+ * @param {function(): void} props.onResetFilters
+ * @param {function('START'|'END'): void} props.onSortChange
+ * @param {function(boolean): void} props.onDimLineageChange
+ */
 export default function ControlPanel({
-  onYearRangeChange,
-  onTierFilterChange,
-  onZoomReset,
-  onTeamSelect,
-  onFocusChange,
-  searchNodes = [],
-  initialStartYear = 2020,
-  initialEndYear = new Date().getFullYear(),
-  initialTiers = DEFAULT_TIERS,
-  sortMode = 'START',
-  onSortChange
+  appliedFilters,
+  availableYearRange,
+  filterOptions,
+  filterStats,
+  sortMode = 'END',
+  dimLineage = true,
+  onApplyFilters,
+  onResetFilters,
+  onSortChange,
+  onDimLineageChange,
 }) {
-  const currentYear = new Date().getFullYear();
-  const [startYear, setStartYear] = useState(initialStartYear);
-  const [endYear, setEndYear] = useState(initialEndYear);
-  const [selectedTiers, setSelectedTiers] = useState(initialTiers);
-  const [focusedNodeId, setFocusedNodeId] = useState(null);
+  const [draft, setDraft] = useState(appliedFilters);
+  const [startInput, setStartInput] = useState(String(appliedFilters.startYear));
+  const [endInput, setEndInput] = useState(String(appliedFilters.endYear));
 
-  // Keep local state in sync when parent updates
+  // Sync draft when applied filters change externally (e.g. Reset or URL hydration)
   useEffect(() => {
-    setStartYear(initialStartYear);
-    setEndYear(initialEndYear);
-    setSelectedTiers(initialTiers);
-  }, [initialStartYear, initialEndYear, initialTiers]);
+    setDraft(appliedFilters);
+    setStartInput(String(appliedFilters.startYear));
+    setEndInput(String(appliedFilters.endYear));
+  }, [appliedFilters]);
 
-  const handleApply = () => {
-    onYearRangeChange(startYear, endYear);
-    onTierFilterChange(selectedTiers);
-    // Call onFocusChange with current focused node (or null if none)
-    onFocusChange?.(focusedNodeId);
+  const minYear = availableYearRange?.min ?? 1900;
+  const maxYear = availableYearRange?.max ?? new Date().getFullYear();
+
+  const normalizedDraft = {
+    ...draft,
+    startYear: parseClampedYear(startInput, minYear, maxYear, minYear),
+    endYear: parseClampedYear(endInput, minYear, maxYear, maxYear),
+  };
+
+  if (normalizedDraft.startYear > normalizedDraft.endYear) {
+    normalizedDraft.startYear = minYear;
+    normalizedDraft.endYear = maxYear;
+  }
+
+  const isDirty = !areFiltersEqual(normalizedDraft, appliedFilters);
+
+  const handleApply = (event) => {
+    event?.preventDefault();
+    setStartInput(String(normalizedDraft.startYear));
+    setEndInput(String(normalizedDraft.endYear));
+    setDraft(normalizedDraft);
+    onApplyFilters?.(normalizedDraft);
   };
 
   const handleReset = () => {
-    // Reset to default values
-    setStartYear(1900);
-    setEndYear(currentYear);
-    setSelectedTiers([1, 2, 3]);
-    // Clear focused node
-    setFocusedNodeId(null);
-    // Apply reset filters
-    onYearRangeChange(1900, currentYear);
-    onTierFilterChange([1, 2, 3]);
-    // Clear team selection and reset zoom
-    onTeamSelect?.(null);
-    onZoomReset();
-    // Clear focus
-    onFocusChange?.(null);
+    onResetFilters?.();
   };
 
-  const toggleTier = (tier) => {
-    setSelectedTiers(prev =>
-      prev.includes(tier)
-        ? prev.filter(t => t !== tier)
-        : [...prev, tier].sort()
-    );
-  };
-
-  // Wrap onTeamSelect to track focused node
-  const handleTeamSelectInternal = (node) => {
-    setFocusedNodeId(node?.id || null);
-    onTeamSelect?.(node);
-  };
+  const stats = filterStats || { totalCount: 0, seedCount: 0, lineageCount: 0, shownCount: 0 };
 
   return (
-    <div className="control-panel">
-      <div className="control-section" style={{ marginBottom: '1rem' }}>
+    <form className="control-panel" onSubmit={handleApply}>
+      <div className="control-summary" aria-live="polite">
+        <span className="control-summary-count">
+          Showing <strong>{stats.shownCount}</strong> of {stats.totalCount} teams
+        </span>
+        {stats.lineageCount > 0 && (
+          <span className="control-summary-lineage">(+{stats.lineageCount} lineage)</span>
+        )}
+      </div>
+
+      <div className="control-section control-section-inline">
         <ToggleField
           label="Sort by End Year"
           value={sortMode === 'END'}
-          onChange={(checked) => onSortChange && onSortChange(checked ? 'END' : 'START')}
-          tooltip="Sort timeline by dissolution year (Ascending) instead of founding year."
+          onChange={(checked) => onSortChange?.(checked ? 'END' : 'START')}
+          tooltip="Sort timeline by dissolution year (ascending) instead of founding year."
         />
       </div>
-
-      {searchNodes.length > 0 && (
-        <div className="control-section">
-          <h3>Find Team</h3>
-          <SearchBar
-            nodes={searchNodes}
-            onTeamSelect={handleTeamSelectInternal}
-          />
-        </div>
-      )}
 
       <div className="control-section">
         <h3>Year Range</h3>
         <div className="year-inputs">
-          <label>
-            Start:
+          <label htmlFor="filter-year-start">
+            Start
             <input
+              id="filter-year-start"
               type="number"
-              value={startYear}
-              onChange={(e) => setStartYear(parseInt(e.target.value))}
-              min={1900}
-              max={endYear}
+              value={startInput}
+              min={minYear}
+              max={maxYear}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setStartInput(raw);
+                setDraft((prev) => ({
+                  ...prev,
+                  startYear: parseClampedYear(raw, minYear, maxYear, minYear),
+                }));
+              }}
             />
           </label>
-          <label>
-            End:
+          <label htmlFor="filter-year-end">
+            End
             <input
+              id="filter-year-end"
               type="number"
-              value={endYear}
-              onChange={(e) => setEndYear(parseInt(e.target.value))}
-              min={startYear}
-              max={currentYear}
+              value={endInput}
+              min={minYear}
+              max={maxYear}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setEndInput(raw);
+                setDraft((prev) => ({
+                  ...prev,
+                  endYear: parseClampedYear(raw, minYear, maxYear, maxYear),
+                }));
+              }}
             />
           </label>
         </div>
+      </div>
+
+      <div className="control-section control-selects">
+        <MultiSelectDropdown
+          id="filter-tier"
+          label="Tier"
+          placeholder="Select tiers"
+          options={filterOptions?.tiers || TIER_OPTIONS}
+          selectedValues={draft.tiers}
+          minSelected={1}
+          onChange={(tiers) => setDraft((prev) => ({ ...prev, tiers }))}
+        />
+
+        <MultiSelectDropdown
+          id="filter-country"
+          label="Country"
+          placeholder="All countries"
+          options={filterOptions?.countries || []}
+          selectedValues={draft.countries}
+          onChange={(countries) => setDraft((prev) => ({ ...prev, countries }))}
+        />
+
+        <MultiSelectDropdown
+          id="filter-sponsor"
+          label="Sponsor"
+          placeholder="All sponsors"
+          options={filterOptions?.sponsors || []}
+          selectedValues={draft.sponsors}
+          onChange={(sponsors) => setDraft((prev) => ({ ...prev, sponsors }))}
+        />
+
+        <MultiSelectDropdown
+          id="filter-team"
+          label="Find Team"
+          placeholder="Any team"
+          options={filterOptions?.teams || []}
+          selectedValues={draft.teamIds}
+          onChange={(teamIds) => setDraft((prev) => ({ ...prev, teamIds }))}
+        />
       </div>
 
       <div className="control-section">
-        <h3>Tier Filters</h3>
-        <div className="tier-checkboxes">
-          {[1, 2, 3].map(tier => (
-            <label key={tier}>
-              <input
-                type="checkbox"
-                checked={selectedTiers.includes(tier)}
-                onChange={() => toggleTier(tier)}
-              />
-              {tier === 1 ? 'WorldTour' : tier === 2 ? 'ProTeam' : 'Continental'}
-            </label>
-          ))}
+        <span className="control-sub-label">Match attributes</span>
+        <div className="match-mode-group" role="group" aria-label="Match mode">
+          <button
+            type="button"
+            className={`match-mode-btn ${draft.matchMode === 'ALL' ? 'active' : ''}`}
+            aria-pressed={draft.matchMode === 'ALL'}
+            onClick={() => setDraft((prev) => ({ ...prev, matchMode: 'ALL' }))}
+          >
+            All (AND)
+          </button>
+          <button
+            type="button"
+            className={`match-mode-btn ${draft.matchMode === 'ANY' ? 'active' : ''}`}
+            aria-pressed={draft.matchMode === 'ANY'}
+            onClick={() => setDraft((prev) => ({ ...prev, matchMode: 'ANY' }))}
+          >
+            Any (OR)
+          </button>
         </div>
       </div>
 
-      <div className="control-actions">
-        <button onClick={handleApply}>Apply Filters</button>
-        <button onClick={handleReset}>Reset Filters</button>
+      <div className="control-section control-lineage-section">
+        <ToggleField
+          label="Show lineage"
+          value={Boolean(draft.showLineage)}
+          onChange={(showLineage) => setDraft((prev) => ({ ...prev, showLineage }))}
+          tooltip="Include connected predecessor and successor teams even if outside the selected timeframe or attributes."
+        />
+
+        {Boolean(draft.showLineage) && (
+          <div className="lineage-legend">
+            <ToggleField
+              label="Dim lineage relatives"
+              value={dimLineage}
+              onChange={(checked) => onDimLineageChange?.(checked)}
+              tooltip="Fade connected relatives pulled in for context so direct filter matches stand out."
+            />
+            <div className="lineage-legend-swatches" aria-hidden="true">
+              <span className="legend-item">
+                <span className="legend-swatch seed" /> Direct match
+              </span>
+              <span className="legend-item">
+                <span className={`legend-swatch relative ${dimLineage ? 'dimmed' : ''}`} /> Lineage relative
+              </span>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="control-actions">
+        <Button type="submit" variant="primary" disabled={!isDirty}>
+          Apply Filters{isDirty ? ' *' : ''}
+        </Button>
+        <Button type="button" variant="outline" onClick={handleReset}>
+          Reset Filters
+        </Button>
+      </div>
+    </form>
   );
 }

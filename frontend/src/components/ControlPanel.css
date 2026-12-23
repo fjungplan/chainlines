@@ -1,130 +1,170 @@
 .control-panel {
   width: 100%;
-  background: #3a3a3a;
-  border: 1px solid #444;
-  border-radius: 8px;
-  padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 12px;
+  box-shadow: var(--shadow-md);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+.control-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.control-summary strong {
+  color: var(--color-text-light);
+}
+
+.control-summary-lineage {
+  font-size: 11px;
+  color: var(--color-primary);
+}
+
 .control-section {
-  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.control-section h3 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
+.control-section h3,
+.control-sub-label {
+  margin: 0;
+  font-size: 12px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--color-text-primary);
+  letter-spacing: 0.02em;
 }
 
-.control-section .search-bar {
-  width: 100%;
+.control-selects {
+  gap: 10px;
 }
 
 .year-inputs {
   display: flex;
   flex-direction: row;
-  gap: 12px;
+  gap: 8px;
 }
 
 .year-inputs label {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
-  color: #cccccc;
+  font-size: 11px;
+  color: var(--color-text-secondary);
   flex: 1;
 }
 
 .year-inputs input[type="number"] {
-  padding: 8px;
-  border: 1px solid #444;
-  border-radius: 4px;
-  font-size: 14px;
-  background: #2a2a2a;
-  color: #ffffff;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-light);
   width: 100%;
 }
 
-.year-inputs input[type="number"]:focus {
+.year-inputs input[type="number"]:focus-visible {
   outline: none;
-  border-color: #4A90E2;
-  background: #2a2a2a;
-  color: #ffffff;
+  border-color: var(--color-primary);
 }
 
-.tier-checkboxes {
+.match-mode-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.match-mode-btn {
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  font-family: inherit;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.match-mode-btn:hover {
+  color: var(--color-text-light);
+}
+
+.match-mode-btn.active {
+  background: var(--color-primary);
+  color: var(--color-text-light);
+}
+
+.control-lineage-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.lineage-legend {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  padding-left: 4px;
 }
 
-.tier-checkboxes label {
+.lineage-legend-swatches {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #cccccc;
-  cursor: pointer;
-  user-select: none;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
 }
 
-.tier-checkboxes input[type="checkbox"] {
-  cursor: pointer;
-  accent-color: #4A90E2;
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--color-primary);
+}
+
+.legend-swatch.relative.dimmed {
+  opacity: 0.45;
 }
 
 .control-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid #444;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
 }
 
-.control-actions button {
-  padding: 10px 16px;
-  border: none;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s;
+.control-actions .btn {
+  width: 100%;
+  justify-content: center;
 }
 
-.control-actions button:first-child {
-  background-color: var(--color-bg-primary);
-  /* #2a2a2a */
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-light);
-}
-
-.control-actions button:first-child:hover {
-  background-color: var(--color-bg-tertiary);
-  color: #ffffff;
-  border-color: #666;
-}
-
-.control-actions button:last-child {
-  background-color: var(--color-bg-tertiary);
-  /* #444 - maybe keep slightly distinct or force same? Let's make it consistent or just slightly lighter as it was 'last-child' implied secondary/reset? User said ALL buttons same. */
-  /* Actually, user said "same boring dark grey". I'll make them all standard. */
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-light);
-}
-
-.control-actions button:last-child:hover {
-  background-color: var(--color-bg-tertiary);
-}
-
-/* Responsive adjustments */
 @media (max-width: 768px) {
   .control-panel {
     border-radius: 0;

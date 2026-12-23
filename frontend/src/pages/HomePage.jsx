@@ -1,83 +1,129 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTimeline } from '../hooks/useTeamData';
 import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
 import TimelineGraph from '../components/TimelineGraph';
 import { ResolutionBlocker } from '../components/common/ResolutionBlocker';
+import {
+  createDefaultFilters,
+  extractFilterOptions,
+  filterTimelineData,
+  getAvailableYearRange,
+  hasActiveFilters,
+  parseFiltersFromSearchParams,
+  serializeFiltersToSearchParams,
+} from '../utils/timelineFilter';
 import './HomePage.css';
 
 function HomePage() {
   const currentYear = new Date().getFullYear();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [filtersVersion, setFiltersVersion] = useState(0);
-  const [fullData, setFullData] = useState(null); // State for full unfiltered data (for Minimap)
+  const [hydrated, setHydrated] = useState(false);
 
-  const [filters, setFilters] = useState({
-    start_year: 1900,
-    end_year: currentYear,
-    tier_filter: [1, 2, 3],
-    focus_node_id: null
-  });
+  // Fetch the full dataset once; all filtering/lineage BFS runs client-side
+  const fullQueryParams = useMemo(
+    () => ({ start_year: 1900, end_year: currentYear, tier_filter: [1, 2, 3] }),
+    [currentYear]
+  );
 
-  const { data, isLoading, error, refetch } = useTimeline(filters);
+  const { data: fullData, isLoading, error, refetch } = useTimeline(fullQueryParams);
 
-  // Cache full data on first successful load (initial filters are unfiltered range)
+  const availableYearRange = useMemo(
+    () => getAvailableYearRange(fullData?.nodes || []),
+    [fullData]
+  );
+
+  const defaultFilters = useMemo(
+    () => createDefaultFilters(availableYearRange),
+    [availableYearRange]
+  );
+
+  const [appliedFilters, setAppliedFilters] = useState(() =>
+    createDefaultFilters({ min: 1900, max: currentYear })
+  );
+  const [sortMode, setSortMode] = useState('END');
+  const [dimLineage, setDimLineage] = useState(true);
+  const initialSearchParamsRef = useRef(searchParams);
+
+  // Hydrate initial filter state from URL once fullData determines valid year bounds
   useEffect(() => {
-    if (data && !fullData && data.nodes?.length > 0) {
-      setFullData(data);
-      console.log('Cached full data for Minimap:', data.nodes.length, 'nodes');
+    if (!fullData?.nodes?.length || hydrated) return;
+    const parsed = parseFiltersFromSearchParams(initialSearchParamsRef.current, defaultFilters);
+    setAppliedFilters(parsed.filters);
+    setSortMode(parsed.sortMode);
+    setDimLineage(parsed.dimLineage);
+    setHydrated(true);
+  }, [fullData, hydrated, defaultFilters]);
+
+  // Sync non-default state to URL query params for shareable links
+  useEffect(() => {
+    if (!hydrated) return;
+    const nextParams = serializeFiltersToSearchParams(
+      appliedFilters,
+      defaultFilters,
+      sortMode,
+      dimLineage
+    );
+    if (nextParams.toString() !== searchParams.toString()) {
+      setSearchParams(nextParams, { replace: true });
     }
-  }, [data, fullData]);
+  }, [hydrated, appliedFilters, defaultFilters, sortMode, dimLineage, searchParams, setSearchParams]);
 
-  const handleYearRangeChange = (startYear, endYear) => {
-    setFilters(prev => ({
-      ...prev,
-      start_year: startYear,
-      end_year: endYear
-    }));
-    setFiltersVersion(v => v + 1); // force downstream refresh even if values unchanged
-  };
+  const filterOptions = useMemo(
+    () => extractFilterOptions(fullData?.nodes || []),
+    [fullData]
+  );
 
-  const handleTierFilterChange = (tiers) => {
-    setFilters(prev => ({
-      ...prev,
-      tier_filter: tiers.length > 0 ? tiers : null
-    }));
-  };
+  const filteredResult = useMemo(
+    () => filterTimelineData(fullData, appliedFilters),
+    [fullData, appliedFilters]
+  );
 
-  const handleFocusChange = (nodeId) => {
-    setFilters(prev => ({
-      ...prev,
-      focus_node_id: nodeId
-    }));
-  };
+  const filtersAreActive = useMemo(
+    () => hasActiveFilters(appliedFilters, defaultFilters),
+    [appliedFilters, defaultFilters]
+  );
 
-  if (isLoading) {
+  const handleApplyFilters = useCallback((nextFilters) => {
+    setAppliedFilters(nextFilters);
+    setFiltersVersion((v) => v + 1);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setAppliedFilters(defaultFilters);
+    setFiltersVersion((v) => v + 1);
+  }, [defaultFilters]);
+
+  if (isLoading && !fullData) {
     return <LoadingSpinner message="Loading timeline..." size="lg" />;
   }
 
-  if (error) {
+  if (error && !fullData) {
     return <ErrorDisplay error={error} onRetry={refetch} />;
   }
 
-  // Calculate start/end for blocker based on FULL data range if possible, or defaults
-  // Use data range (1900-2026) for blocker calculation
-  const blockerStart = filters.start_year;
-  const blockerEnd = filters.end_year;
-
   return (
-    <ResolutionBlocker startYear={blockerStart} endYear={blockerEnd}>
+    <ResolutionBlocker startYear={appliedFilters.startYear} endYear={appliedFilters.endYear}>
       <TimelineGraph
-        data={data}
+        data={filteredResult}
         fullData={fullData}
-        onYearRangeChange={handleYearRangeChange}
-        onTierFilterChange={handleTierFilterChange}
-        onFocusChange={handleFocusChange}
+        appliedFilters={appliedFilters}
+        availableYearRange={availableYearRange}
+        filterOptions={filterOptions}
+        filterStats={filteredResult.stats}
+        filtersAreActive={filtersAreActive}
+        lineageRelativeIds={filteredResult.lineageRelativeIds}
+        dimLineage={dimLineage}
+        onDimLineageChange={setDimLineage}
+        sortMode={sortMode}
+        onSortChange={setSortMode}
+        onApplyFilters={handleApplyFilters}
+        onResetFilters={handleResetFilters}
+        currentStartYear={appliedFilters.startYear}
+        currentEndYear={appliedFilters.endYear}
         filtersVersion={filtersVersion}
-        initialStartYear={filters.start_year}
-        initialEndYear={filters.end_year}
-        currentStartYear={filters.start_year}
-        currentEndYear={filters.end_year}
-        initialTiers={filters.tier_filter || [1, 2, 3]}
         onEditSuccess={refetch}
       />
     </ResolutionBlocker>
