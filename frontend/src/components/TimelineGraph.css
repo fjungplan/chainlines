@@ -13,8 +13,8 @@
 .timeline-graph-container {
   position: absolute;
   top: 0;
-  left: 0;
-  width: 100%;
+  left: 16px;
+  right: 16px;
   height: 100%;
   overflow: hidden;
   background-color: #1a1a1a;
@@ -294,7 +294,7 @@
 .timeline-copyright {
   position: absolute;
   bottom: 0px;
-  left: 20px;
+  left: 0;
   right: auto;
   font-size: 9px;
   color: #777;
@@ -304,8 +304,40 @@
   pointer-events: auto;
   z-index: 10;
   display: flex;
-  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
   border-top-right-radius: 4px;
+}
+
+.timeline-copyright-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 0;
+  opacity: 0;
+  margin-left: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: max-width 0.25s ease, opacity 0.2s ease, margin-left 0.2s ease;
+}
+
+.timeline-copyright.controls-awake .timeline-copyright-details,
+.timeline-copyright:hover .timeline-copyright-details,
+.timeline-copyright:focus-within .timeline-copyright-details {
+  max-width: 420px;
+  opacity: 1;
+  margin-left: 4px;
+  pointer-events: auto;
+}
+
+.timeline-copyright-sep {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-copyright-details {
+    transition: none;
+  }
 }
 
 .timeline-copyright a {
@@ -347,6 +379,13 @@
   filter: brightness(1.12);
   stroke: rgba(255, 255, 255, 0.85);
   stroke-width: 0.8;
+}
+
+.node-label,
+.node-year-label,
+.sponsor-band-label {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .node rect {

@@ -162,7 +162,7 @@ export class JerseyRenderer {
     // 2. Define sizing constants relative to node height
     // Standard ratio: Text takes up ~35% of height
     const baseFontSize = Math.max(h * 0.35, 1);
-    const minFontSize = baseFontSize * 0.6; // Allow shrinking to 60% of base
+    const minFontSize = baseFontSize * 0.28; // Allow shrinking enough for narrow single-season bars
 
     const yearFontSize = baseFontSize * 0.7;
     const lineHeight = 1.1; // em
@@ -170,6 +170,13 @@ export class JerseyRenderer {
     // 3. Helper to measure text width (approximate heuristic for standard fonts)
     // Avg char width is roughly 0.6em for mixed case
     const measureText = (text, size) => text.length * (size * 0.6);
+
+    const truncateToFit = (line, size, maxWidth) => {
+      if (measureText(line, size) <= maxWidth) return line;
+      const maxChars = Math.floor(maxWidth / (size * 0.6));
+      if (maxChars <= 1) return line.slice(0, 1);
+      return `${line.slice(0, maxChars - 1)}…`;
+    };
 
     // 4. Fitting strategy
     // Strategy A: Single Line
@@ -222,7 +229,10 @@ export class JerseyRenderer {
       }
     }
 
-    // 5. Render Team Name
+    // 5. Ensure no line spills past the node bounds on narrow single-season bars
+    lines = lines.map((line) => truncateToFit(line, finalFontSize, availableWidth));
+
+    // 6. Render Team Name
     const renderedNameWidth = Math.max(...lines.map((line) => measureText(line, finalFontSize)));
     const textGroup = nodeGroup.append('text')
       .attr('class', 'node-label')

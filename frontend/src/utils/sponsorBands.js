@@ -1,4 +1,5 @@
 import { getContrastColor, validateHexColor } from './colorUtils';
+import { LOD_PIXEL_THRESHOLDS } from './zoomLevelManager';
 
 const EPSILON = 0.001;
 
@@ -72,12 +73,15 @@ export function computeSponsorBands({ eras, nodeWidth, nodeHeight, effectiveEndY
       seenKeysThisEra.add(runKey);
 
       const previousRun = activeByKey.get(runKey);
-      const isContiguous = previousRun && Math.abs((previousRun.x + previousRun.width) - eraX) < EPSILON
+      const isContiguous = previousRun
+        && Math.abs(previousRun.rawEndX - eraX) < EPSILON
         && previousRun.endYear === era.year - 1;
 
       if (isContiguous) {
         previousRun.endYear = eraEndYear - 1;
-        previousRun.width = roundCoord(previousRun.width + eraWidth);
+        // Track exact unrounded end edge to avoid cumulative rounding drift across long runs
+        previousRun.rawEndX = eraX + eraWidth;
+        previousRun.width = roundCoord(previousRun.rawEndX - previousRun.rawX);
         previousRun.eras.push(era);
       } else {
         const band = {
@@ -92,6 +96,8 @@ export function computeSponsorBands({ eras, nodeWidth, nodeHeight, effectiveEndY
           y: roundCoord(y),
           width: roundCoord(eraWidth),
           height: roundCoord(sliceHeight),
+          rawX: eraX,
+          rawEndX: eraX + eraWidth,
           startYear: era.year,
           endYear: eraEndYear - 1,
           eras: [era],
@@ -118,17 +124,29 @@ export function computeSponsorBands({ eras, nodeWidth, nodeHeight, effectiveEndY
  * @param {Object} band - Sponsor band object with `brand`, `width`, `height`
  * @returns {{visible: boolean, text: string, fontSize: number, estimatedWidth: number}}
  */
-export function getSponsorBandLabelMetrics(band) {
+export function getSponsorBandLabelMetrics(band, scale = null) {
   const text = (band?.brand || '').trim();
   const width = band?.width || 0;
   const height = band?.height || 0;
+  const nodeHeight = band?.nodeHeight || height;
 
-  if (!text || height < 7 || width < 14) {
+  if (!text || height < Math.max(nodeHeight * 0.08, 4) || width < 14) {
     return { visible: false, text, fontSize: 0, estimatedWidth: 0 };
   }
 
-  const maxFontSize = Math.min(height * 0.56, 12);
-  const minFontSize = 3.2;
+  // Hide individual thin/narrow slices when their rendered screen pixels are unreadable
+  if (Number.isFinite(scale) && scale > 0) {
+    if (
+      height * scale < LOD_PIXEL_THRESHOLDS.BAND_LABEL_MIN_HEIGHT_PX
+      || width * scale < LOD_PIXEL_THRESHOLDS.BAND_LABEL_MIN_WIDTH_PX
+    ) {
+      return { visible: false, text, fontSize: 0, estimatedWidth: 0 };
+    }
+  }
+
+  // Size proportionally to slice and node height (world units scale automatically with zoom/display)
+  const maxFontSize = Math.min(height * 0.44, nodeHeight * 0.30);
+  const minFontSize = Math.max(maxFontSize * 0.28, 1);
   const charWidthFactor = 0.58;
   const availableWidth = width * 0.88;
 

@@ -1,4 +1,10 @@
-# Exhaustive Technical History (v0.1.0 - v1.0.0)
+# Exhaustive Technical History (v0.1.0 - v1.0.1)
+
+### v1.0.1 - 2026-12-23
+- **Timeline Sponsor Bands**: Removed the hardcoded `12` world-unit font-size ceiling in `getSponsorBandLabelMetrics()` so sponsor labels scale proportionally to slice/node height across all resolutions and team counts, and tracked unrounded `rawEndX` in `computeSponsorBands()` to eliminate floating-point drift splitting long identical runs (e.g. `Leopard 2014–2022`, `Riwal 2015–2020`).
+- **Narrow Team Labels**: Lowered `minFontSize` floor from `0.6` → `0.28` and added ellipsis truncation (`truncateToFit`) in `JerseyRenderer.addNodeLabel()` so single-season team names never overflow their bars.
+- **Physical-Pixel LOD**: Replaced zoom-range percentage interpolation in `calculateThresholds()` with screen-pixel thresholds (`DETAIL_VISIBLE: 16 px/yr`, `ANNUAL_GRID: 18 px/yr`, `HIGH_DETAIL: >= 48px` bar height & `>= 48 px/yr`, `GRID_DENSITY` / `RULER_DETAIL: 60 px/yr`) and hid individual sponsor labels below `10px` tall / `28px` wide on screen.
+- **Zoom & UX Polish**: Allowed deeper horizontal zoom (`MAX_ZOOM_YEAR_SPAN: 10 → 4`, `MAX_ZOOM_SWIMLANES: 2 → 1.5`), added `user-select: none` on timeline SVG labels, inset `.timeline-graph-container` by `16px` left/right so collapsed sidebars never clip edge labels, and auto-retracted `.timeline-copyright` details after 2 seconds (flush at `left: 0` against the minimap strip).
 
 ### v1.0.0 - 2026-12-23
 - **Tooltips (GH #77)**: Added `country_code` to timeline era DTO/schema and rendered country flag/fallback, UCI code, and historically accurate tier pills in both node and era tooltips (#106).

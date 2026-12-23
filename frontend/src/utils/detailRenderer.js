@@ -250,7 +250,13 @@ export class DetailRenderer {
             .attr('height', band.height)
             .attr('fill', band.color);
 
-          const labelMetrics = getSponsorBandLabelMetrics(band);
+          const labelMetrics = getSponsorBandLabelMetrics(
+            {
+              ...band,
+              nodeHeight: timelineHeight,
+            },
+            scale
+          );
           const labelEl = bandGroup.select('text.sponsor-band-label');
           if (labelMetrics.visible) {
             labelEl

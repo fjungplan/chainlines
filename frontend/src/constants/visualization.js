@@ -14,8 +14,8 @@ export const VISUALIZATION = {
   ZOOM_MAX_FALLBACK: 5,    // Absolute ceiling if calculation fails
 
   // Max zoom constraints (whichever is more restrictive)
-  MAX_ZOOM_YEAR_SPAN: 10,      // Show at least this many years width
-  MAX_ZOOM_SWIMLANES: 2,       // Show at least this many swimlanes height
+  MAX_ZOOM_YEAR_SPAN: 4,       // Show at least this many years width
+  MAX_ZOOM_SWIMLANES: 1.5,     // Show at least this many swimlanes height
 
   // Spacing
   YEAR_WIDTH: 120,  // Horizontal spacing per year

@@ -95,4 +95,47 @@ describe('sponsorBands', () => {
     const tiny = getSponsorBandLabelMetrics({ brand: 'TinyCo', width: 8, height: 4 });
     expect(tiny.visible).toBe(false);
   });
+
+  it('merges 7+ identical consecutive eras even when per-year widths are repeating decimals', () => {
+    // Reproduces live Leopard Pro Cycling (2014-2022) & Riwal (2015-2020) drift split
+    // nodeWidth=2000 over 11 years = 181.8181818... (accumulates >0.001 drift if rounded per step)
+    const allEras = [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022].map((year) => ({
+      year,
+      sponsors: year < 2014
+        ? [
+          { brand: 'Leopard', brand_id: 'b-l', master_id: 'm-l', color: '#76CED3', prominence: 60 },
+          { brand: 'Trek', brand_id: 'b-t', master_id: 'm-t', color: '#FF0000', prominence: 40 },
+        ]
+        : [
+          { brand: 'Leopard', brand_id: 'b-l', master_id: 'm-l', color: '#76CED3', prominence: 100 },
+          { brand: 'Trek', brand_id: 'b-t', master_id: 'm-t', color: '#FF0000', prominence: 0 },
+        ],
+    }));
+
+    const bands = computeSponsorBands({ eras: allEras, nodeWidth: 2000, nodeHeight: 120, effectiveEndYear: 2023 });
+    const leopardFullBands = bands.filter((b) => b.brand === 'Leopard' && b.height === 120);
+    expect(leopardFullBands).toHaveLength(1);
+    expect(leopardFullBands[0].startYear).toBe(2014);
+    expect(leopardFullBands[0].endYear).toBe(2022);
+  });
+
+  it('scales font size proportionally to slice height without a hardcoded 12px world-unit cap', () => {
+    const metrics = getSponsorBandLabelMetrics({
+      brand: 'Leopard',
+      width: 700,
+      height: 120,
+      nodeHeight: 120,
+    });
+    expect(metrics.visible).toBe(true);
+    expect(metrics.fontSize).toBeGreaterThan(24);
+    expect(metrics.fontSize).toBeLessThanOrEqual(42);
+  });
+
+  it('hides individual slice labels when rendered screen pixels are too small to read', () => {
+    const band = { brand: 'Segafredo', width: 60, height: 18, nodeHeight: 60 };
+    // At scale 0.4 -> 24px wide, 7.2px tall on screen (unreadable speck -> hide)
+    expect(getSponsorBandLabelMetrics(band, 0.4).visible).toBe(false);
+    // At scale 1.0 -> 60px wide, 18px tall on screen (readable -> show)
+    expect(getSponsorBandLabelMetrics(band, 1.0).visible).toBe(true);
+  });
 });

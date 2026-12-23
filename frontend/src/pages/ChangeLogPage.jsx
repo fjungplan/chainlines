@@ -14,6 +14,15 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.0.1 - 2026-12-23: Timeline Readability, Physical-Pixel LOD &amp; Zoom Polish</h2>
+                    <ul>
+                        <li><strong>Readable Sponsor Bands</strong>: Sponsor names now scale naturally with bar height across all screen sizes, and long unchanged sponsor runs merge cleanly into a single continuous label.</li>
+                        <li><strong>Smarter Zoom Transitions (LOD)</strong>: Switching between team names, era blocks, jersey slices, and sponsor names now responds to actual rendered pixel size — staying crisp on smaller screens and small datasets alike.</li>
+                        <li><strong>Deeper Zoom &amp; Cleaner Edges</strong>: You can now zoom in 2.5× closer on recent seasons, single-season team names stay neatly inside their bars, edge labels are no longer clipped by the collapsed minimap/filter strips, and the copyright bar tucks away after 2 seconds when idle.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.0.0 - 2026-12-23: Sponsor History Pages, Filters &amp; Discoverability</h2>
                     <ul>
                         <li><strong>Sponsor Details Pages</strong>: Click any sponsor on a team page — or directly on zoomed-in timeline bars — to explore its year-by-year sponsorship history across teams and sibling brands, with brand filter chips.</li>
