@@ -1,6 +1,32 @@
 import * as d3 from 'd3';
 import { ZOOM_THRESHOLDS } from './zoomLevelManager';
 import { JerseyRenderer } from './jerseyRenderer';
+import { computeSponsorBands, getSponsorBandLabelMetrics } from './sponsorBands';
+
+/**
+ * Resolve which era inside a merged sponsor band sits under a local X offset.
+ * @param {Object} band
+ * @param {number} localX
+ * @param {number} startYear
+ * @param {number} totalYears
+ * @param {number} nodeWidth
+ * @returns {Object}
+ */
+function findEraAtLocalX(band, localX, startYear, totalYears, nodeWidth) {
+  if (!band?.eras || band.eras.length <= 1 || !nodeWidth || totalYears <= 0) {
+    return band?.eras?.[0];
+  }
+  const hoveredYear = Math.floor(startYear + (localX / nodeWidth) * totalYears);
+  let matched = band.eras[0];
+  for (const era of band.eras) {
+    if (era.year <= hoveredYear) {
+      matched = era;
+    } else {
+      break;
+    }
+  }
+  return matched;
+}
 
 export class DetailRenderer {
   /**
@@ -32,19 +58,30 @@ export class DetailRenderer {
    * Add era timeline within node at detail level
    */
 
-  static renderEraTimeline(nodeGroup, node, scale, svg, onEraHover, onEraHoverEnd, thresholds = null) {
+  static renderEraTimeline(
+    nodeGroup,
+    node,
+    scale,
+    svg,
+    onEraHover,
+    onEraHoverEnd,
+    thresholds = null,
+    onSponsorClick = null
+  ) {
     // Use provided thresholds or fall back to static import
     const THRESHOLDS = thresholds || ZOOM_THRESHOLDS;
 
     const eras = node.eras;
     if (!eras || eras.length === 0) {
       nodeGroup.selectAll('.era-segment').remove();
-      return;
+      nodeGroup.selectAll('.sponsor-band').remove();
+      return false;
     }
 
     if (scale < THRESHOLDS.DETAIL_VISIBLE) {
       nodeGroup.selectAll('.era-segment').remove();
-      return;
+      nodeGroup.selectAll('.sponsor-band').remove();
+      return false;
     }
 
     // Use full height for eras
@@ -73,7 +110,7 @@ export class DetailRenderer {
 
     const totalYears = effectiveEndYear - startYear;
 
-    if (totalYears <= 0) return;
+    if (totalYears <= 0) return false;
 
     // Prepare data with pre-calculated positions to keep join clean
     const eraData = eras.map((era, index) => {
@@ -133,11 +170,7 @@ export class DetailRenderer {
             if (onEraHover) onEraHover(event, d.originalEra, node);
           })
           .on('mousemove', (event, d) => {
-            // Ensure tooltip follows mouse if handled by parent state
             if (onEraHover) onEraHover(event, d.originalEra, node);
-            // Note: optimization - parent usually tracks movement via separate handler or this one just updates position?
-            // TimelineGraph uses single Tooltip state. If we call onEraHover again it updates position.
-            // Actually TimelineGraph `handleEraHover` sets state. Calling it on mousemove updates position.
           })
           .on('mouseleave', (event) => {
             if (onEraHoverEnd) onEraHoverEnd(event);
@@ -150,5 +183,96 @@ export class DetailRenderer {
           .attr('fill', d => d.fill),
         exit => exit.remove()
       );
+
+    // At HIGH_DETAIL zoom, overlay merged clickable sponsor bands with name-only labels.
+    if (scale >= THRESHOLDS.HIGH_DETAIL) {
+      const bands = computeSponsorBands({
+        eras,
+        nodeWidth: node.width,
+        nodeHeight: timelineHeight,
+        effectiveEndYear,
+      });
+
+      const handleBandHover = (event, band) => {
+        if (!onEraHover) return;
+        const [localX] = d3.pointer(event, nodeGroup.node());
+        const hoveredEra = findEraAtLocalX(band, localX, startYear, totalYears, node.width);
+        if (hoveredEra) {
+          onEraHover(event, hoveredEra, node, band.sponsorKey);
+        }
+      };
+
+      nodeGroup.selectAll('.sponsor-band')
+        .data(bands, (b) => b.key)
+        .join(
+          enter => {
+            const bandGroup = enter.append('g')
+              .attr('class', 'sponsor-band')
+              .style('cursor', (b) => (b.masterId ? 'pointer' : 'default'));
+
+            bandGroup.append('rect')
+              .attr('class', 'sponsor-band-rect')
+              .attr('shape-rendering', 'crispEdges');
+
+            bandGroup.append('text')
+              .attr('class', 'sponsor-band-label')
+              .attr('text-anchor', 'middle')
+              .attr('dominant-baseline', 'middle')
+              .attr('font-family', 'Montserrat, sans-serif')
+              .attr('font-weight', '600')
+              .style('pointer-events', 'none');
+
+            return bandGroup;
+          },
+          update => update,
+          exit => exit.remove()
+        )
+        .each(function (band) {
+          const bandGroup = d3.select(this);
+          bandGroup
+            .style('cursor', band.masterId ? 'pointer' : 'default')
+            .on('mouseenter', (event) => handleBandHover(event, band))
+            .on('mousemove', (event) => handleBandHover(event, band))
+            .on('mouseleave', (event) => {
+              if (onEraHoverEnd) onEraHoverEnd(event);
+            })
+            .on('click', (event) => {
+              if (band.masterId && onSponsorClick) {
+                event.stopPropagation();
+                onSponsorClick(band);
+              }
+            });
+
+          bandGroup.select('rect.sponsor-band-rect')
+            .attr('x', band.x)
+            .attr('y', band.y)
+            .attr('width', band.width)
+            .attr('height', band.height)
+            .attr('fill', band.color);
+
+          const labelMetrics = getSponsorBandLabelMetrics(band);
+          const labelEl = bandGroup.select('text.sponsor-band-label');
+          if (labelMetrics.visible) {
+            labelEl
+              .style('display', null)
+              .attr('x', band.x + band.width / 2)
+              .attr('y', band.y + band.height / 2)
+              .attr('fill', band.textColor)
+              .attr('font-size', `${labelMetrics.fontSize}px`)
+              .attr('data-band-x', band.x)
+              .attr('data-band-width', band.width)
+              .attr('data-label-width', labelMetrics.estimatedWidth.toFixed(2))
+              .style('text-shadow', band.textColor === '#FFFFFF' ? '0 1px 2px rgba(0,0,0,0.65)' : 'none')
+              .text(labelMetrics.text);
+          } else {
+            labelEl.style('display', 'none').text('');
+          }
+        });
+
+      return bands.length > 0;
+    }
+
+    nodeGroup.selectAll('.sponsor-band').remove();
+    return false;
   }
 }

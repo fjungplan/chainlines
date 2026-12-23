@@ -1233,19 +1233,34 @@ export default function TimelineGraph({
             exit => exit.remove()
           );
 
-        // 3. Eras (High Detail) - DetailRenderer handles internal 1.2 threshold for gradients
+        // 3. Eras & merged clickable sponsor bands at HIGH_DETAIL
+        let hasSponsorBands = false;
         if (isHighDetail) {
-          DetailRenderer.renderEraTimeline(group, d, scale, svg, handleEraHover, handleEraHoverEnd, thresholds);
+          hasSponsorBands = DetailRenderer.renderEraTimeline(
+            group,
+            d,
+            scale,
+            svg,
+            handleEraHover,
+            handleEraHoverEnd,
+            thresholds,
+            handleSponsorBandClick
+          );
         } else {
           group.selectAll('.era-segment').remove();
+          group.selectAll('.sponsor-band').remove();
         }
+
+        // Hide team labels while zoomed-in sponsor bands show sponsor names only
+        group.selectAll('text.node-label, text.node-year-label')
+          .style('display', hasSponsorBands ? 'none' : null);
       });
 
     updateClampedLabels(g, currentTransform.current, containerRef.current?.clientWidth || 0);
   };
 
-  // Slide centered labels toward the visible edge on long zoomed-in nodes,
-  // keeping them strictly within each node's horizontal bounds.
+  // Slide centered labels toward the visible edge on long zoomed-in nodes and
+  // merged sponsor bands, keeping each strictly within its horizontal bounds.
   const updateClampedLabels = (g, transform, containerWidth) => {
     if (!g || g.empty() || !containerWidth) return;
     g.selectAll('.node').each(function (d) {
@@ -1263,6 +1278,21 @@ export default function TimelineGraph({
         });
         textEl.attr('x', clampedX);
         textEl.selectAll('tspan').attr('x', clampedX);
+      });
+      group.selectAll('text.sponsor-band-label').each(function () {
+        const textEl = d3.select(this);
+        const bandX = parseFloat(textEl.attr('data-band-x'));
+        const bandWidth = parseFloat(textEl.attr('data-band-width'));
+        if (!Number.isFinite(bandX) || !Number.isFinite(bandWidth)) return;
+        const labelWidth = parseFloat(textEl.attr('data-label-width')) || 0;
+        const clampedLocalX = computeClampedLabelX({
+          nodeX: d.x + bandX,
+          nodeWidth: bandWidth,
+          labelWidth,
+          transform,
+          containerWidth,
+        });
+        textEl.attr('x', bandX + clampedLocalX);
       });
     });
   };
@@ -1415,11 +1445,16 @@ export default function TimelineGraph({
     }
   };
 
-  const handleEraHover = (event, era, node) => {
-    // Show Era Tooltip
-    // Note: Event might need to be stopped from propagating if necessary, but SVG events are specific.
+  const handleSponsorBandClick = (band) => {
+    if (band?.masterId) {
+      navigate(`/sponsor/${band.masterId}`);
+    }
+  };
+
+  const handleEraHover = (event, era, node, highlightedSponsorKey = null) => {
+    // Show Era Tooltip (optionally highlighting the hovered sponsor row)
     event.stopPropagation();
-    const content = TooltipBuilder.buildEraTooltip(era, node);
+    const content = TooltipBuilder.buildEraTooltip(era, node, { highlightedSponsorKey });
     setTooltip({ visible: true, content, position: { x: event.clientX, y: event.clientY } });
   };
 

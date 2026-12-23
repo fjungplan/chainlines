@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field
 
 class SponsorComposition(BaseModel):
     brand: str
+    brand_id: Optional[str] = None
+    master_id: Optional[str] = None
     color: str = Field(pattern=r"^#([A-Fa-f0-9]{6})$")
     prominence: int = Field(ge=0, le=100)
 
