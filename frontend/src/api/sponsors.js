@@ -17,6 +17,11 @@ export const sponsorsApi = {
         return response.data;
     },
 
+    getMasterHistory: async (masterId) => {
+        const response = await apiClient.get(`/api/v1/sponsors/masters/${masterId}/history`);
+        return response.data;
+    },
+
     createMaster: async (data) => {
         const response = await apiClient.post('/api/v1/sponsors/masters', data);
         return response.data;

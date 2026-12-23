@@ -115,7 +115,7 @@ function TeamDetailPage() {
                                 const badge = (
                                   <div
                                     key={sIndex}
-                                    className={`sponsor-badge ${canEdit && sponsor.master_id ? 'clickable' : ''}`}
+                                    className={`sponsor-badge ${sponsor.master_id ? 'clickable' : ''}`}
                                     style={{
                                       backgroundColor: sponsor.color || '#ccc',
                                       borderLeft: `3px solid ${sponsor.color ? 'rgba(0,0,0,0.2)' : 'transparent'}`
@@ -125,13 +125,13 @@ function TeamDetailPage() {
                                   </div>
                                 );
 
-                                // Wrap in Link if user can edit and master_id is present
-                                return canEdit && sponsor.master_id ? (
+                                // Always link sponsor badges to public Sponsor Details page when master_id is present
+                                return sponsor.master_id ? (
                                   <Link
                                     key={sIndex}
-                                    to={`/maintenance/sponsors?edit=${sponsor.master_id}`}
+                                    to={`/sponsor/${sponsor.master_id}`}
                                     className="sponsor-badge-link"
-                                    title="Edit this sponsor"
+                                    title={`View ${sponsor.brand_name} sponsorship history`}
                                   >
                                     {badge}
                                   </Link>
