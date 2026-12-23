@@ -69,7 +69,6 @@ vi.mock('../../src/components/ControlPanel', () => ({
 
 vi.mock('../../src/utils/layoutCalculator', () => ({
   LayoutCalculator: class {
-    static fetchPrecomputedLayouts() { return Promise.resolve({}); }
     calculateLayout() { return { nodes: [], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
   }
 }));

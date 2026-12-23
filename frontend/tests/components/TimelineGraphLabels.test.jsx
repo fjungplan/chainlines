@@ -110,7 +110,6 @@ vi.mock('../../src/components/ControlPanel', () => ({ default: () => null }));
 vi.mock('../../src/components/Tooltip', () => ({ default: () => null }));
 vi.mock('../../src/utils/layoutCalculator', () => ({
     LayoutCalculator: class {
-        static fetchPrecomputedLayouts() { return Promise.resolve({}); }
         calculateLayout() { return { nodes: [{ id: 1 }], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
     }
 }));

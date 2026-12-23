@@ -80,7 +80,6 @@ vi.mock('../src/components/Minimap', () => ({
 
 vi.mock('../src/utils/layoutCalculator', () => ({
     LayoutCalculator: class {
-        static fetchPrecomputedLayouts() { return Promise.resolve(null); }
         constructor() { }
         calculateLayout() { return { nodes: [], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
     }
