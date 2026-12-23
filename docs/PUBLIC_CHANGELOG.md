@@ -1,5 +1,13 @@
 # ChainLines Project Change Log
 
+### v1.0.0 - 2026-12-23: Sponsor History Pages, Filters & Discoverability
+- **Sponsor Details Pages**: Click any sponsor on a team page — or directly on zoomed-in timeline bars — to explore its year-by-year sponsorship history across teams and sibling brands, with brand filter chips.
+- **Interactive Timeline Filters**: Filter the timeline by tier, country, sponsor, team, year range, and active status, with shareable URL links and improved minimap scaling.
+- **Richer Tooltips & Labels**: Added country flags, UCI codes, and historically accurate tier labels to timeline tooltips; long team and sponsor labels now stay visible inside the viewport while panning; single-season teams display a single year.
+- **Merged Timeline Engine**: Chain and family layout calculation now runs from one canonical backend source, eliminating frontend/backend desync bugs.
+- **Legal & Privacy Refresh**: Replaced the imprint and privacy policy with a concise, accurate bilingual (DE/EN) DDG & GDPR statement reflecting ChainLines' zero-tracker, self-hosted setup.
+- **Search & AI Discoverability**: Added `sitemap.xml`, `robots.txt`, `llms.txt`, Open Graph tags, structured JSON-LD data, and crawler-friendly HTML snapshots for team and sponsor pages.
+
 ### v0.9.7 - 2026-12-22: Performance, Caching & Infrastructure Hygiene
 - **Performance**: Faster timeline loading with database-level filtering, response compression (GZip), and automatic caching with instant updates after edits.
 - **Reliability**: Fixed an infinite re-render bug in the filter control panel and prevented stalled API requests if a login session expires during concurrent calls.

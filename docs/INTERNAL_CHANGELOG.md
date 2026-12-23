@@ -1,4 +1,13 @@
-# Exhaustive Technical History (v0.1.0 - v0.9.7)
+# Exhaustive Technical History (v0.1.0 - v1.0.0)
+
+### v1.0.0 - 2026-12-23
+- **Tooltips (GH #77)**: Added `country_code` to timeline era DTO/schema and rendered country flag/fallback, UCI code, and historically accurate tier pills in both node and era tooltips (#106).
+- **Timeline Filters (GH #75)**: Implemented client-side timeline filter panel (year range, tiers, countries, sponsors, teams, active-only, include-dissolved, lineage BFS dimming), shareable URL query sync, latch handles, and fixed `Minimap` vertical clamping and bar heights on filtered/small datasets (#107).
+- **Backend-Driven Chains (GH #71)**: Migrated chain construction and family layout computation to the backend API (`chains` + `families`), switched the frontend renderer to consume them directly, enabled by default, and removed the legacy JS `chainBuilder` solver (#108, #109, #110).
+- **Label UX Polish**: Added viewport-clamped ("rubber-banded") node labels for long zoomed-in bars via `computeClampedLabelX` and collapsed single-season year ranges (`YYYY–YYYY` → `YYYY`) via `formatYearRange` (#111).
+- **Sponsor Details & Bands (GH #70)**: Added public unauthenticated `GET /api/v1/sponsors/masters/{master_id}/history` (with canonical weak ETag + `Cache-Control: max-age=300`), `/sponsor/:masterId` page with multi-brand filter chips and descending year-by-year team rows, universal `TeamDetailPage` sponsor links, `brand_id`/`master_id` on timeline sponsor payloads, and zoomed-in clickable merged sponsor bands with name-only clamped labels and hovered-sponsor tooltip highlight (#112, #113).
+- **Legal & Privacy**: Replaced the online generator template in `ImprintPage` with concise bilingual (DE/EN) § 5 DDG / § 18 Abs. 2 MStV / GDPR text matching actual data flows (self-hosted assets, Hetzner hosting, `localStorage` auth tokens, Google SSO Limited Use, account deletion anonymization), shrinking the JS bundle by ~42 kB (#114).
+- **SEO & AI Discoverability (GEO)**: Added `public/robots.txt`, `public/llms.txt`, baseline meta/OG/Twitter tags and `WebSite` + `Dataset` JSON-LD in `index.html`, per-route `useDocumentMeta` hook, dynamic `GET /sitemap.xml`, and escaped semantic HTML + JSON-LD snapshots at `/seo/team/{node_id}` and `/seo/sponsor/{master_id}` (#115).
 
 ### v0.9.7 - 2026-12-22
 - **CI**: Added GitHub Actions `Frontend CI` workflow (Node 22, Vitest + Vite build) and cleaned up all 18 legacy quarantined test files to **73/73 passing (324 tests)** with no quarantine config (#99, #100).

@@ -14,6 +14,18 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.0.0 - 2026-12-23: Sponsor History Pages, Filters &amp; Discoverability</h2>
+                    <ul>
+                        <li><strong>Sponsor Details Pages</strong>: Click any sponsor on a team page — or directly on zoomed-in timeline bars — to explore its year-by-year sponsorship history across teams and sibling brands, with brand filter chips.</li>
+                        <li><strong>Interactive Timeline Filters</strong>: Filter the timeline by tier, country, sponsor, team, year range, and active status, with shareable URL links and improved minimap scaling.</li>
+                        <li><strong>Richer Tooltips &amp; Labels</strong>: Added country flags, UCI codes, and historically accurate tier labels to timeline tooltips; long team and sponsor labels now stay visible inside the viewport while panning; single-season teams display a single year.</li>
+                        <li><strong>Merged Timeline Engine</strong>: Chain and family layout calculation now runs from one canonical backend source, eliminating frontend/backend desync bugs.</li>
+                        <li><strong>Legal &amp; Privacy Refresh</strong>: Replaced the imprint and privacy policy with a concise, accurate bilingual (DE/EN) DDG &amp; GDPR statement reflecting ChainLines&apos; zero-tracker, self-hosted setup.</li>
+                        <li><strong>Search &amp; AI Discoverability</strong>: Added <code>sitemap.xml</code>, <code>robots.txt</code>, <code>llms.txt</code>, Open Graph tags, structured JSON-LD data, and crawler-friendly HTML snapshots for team and sponsor pages.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v0.9.7 - 2026-12-22: Performance, Caching &amp; Infrastructure Hygiene</h2>
                     <ul>
                         <li><strong>Performance</strong>: Faster timeline loading with database-level filtering, response compression (GZip), and automatic caching with instant updates after edits.</li>
