@@ -1,0 +1,28 @@
+# ChainLines
+
+> Interactive lineage timeline and historical database of professional cycling teams (1900–present), tracking team rebrands, legal transfers, mergers, splits, and jersey sponsors.
+
+## License
+- The curated cycling team history database is licensed under **CC-BY-SA 4.0** (Creative Commons Attribution-ShareAlike 4.0 International).
+- Individual historical facts are public domain.
+
+## Canonical Entity URLs
+- Main timeline: https://chainlines.cc/
+- Team history page: https://chainlines.cc/team/{node_id}
+- Sponsor history page: https://chainlines.cc/sponsor/{master_id}
+- Sitemap: https://chainlines.cc/sitemap.xml
+- About: https://chainlines.cc/about
+- Changelog: https://chainlines.cc/changelog
+- Legal / Privacy: https://chainlines.cc/imprint
+
+## Public Read-Only JSON API
+No authentication is required for these public read endpoints:
+- `GET /api/v1/timeline?start_year=1900&end_year=2026&tier_filter=1&tier_filter=2&tier_filter=3` — full timeline graph (nodes, eras, sponsors, lineage links, chains, families)
+- `GET /api/v1/teams?skip=0&limit=50` — paginated list of team nodes (supports `active_in_year`, `tier_level`, `search`)
+- `GET /api/v1/teams/{node_id}/history` — chronological eras, sponsors, and lineage events for a team
+- `GET /api/v1/sponsors/masters/{master_id}/history` — chronological sponsorship history across all brands of a sponsor master
+
+## Crawler-Friendly HTML Snapshots
+For non-JavaScript fetchers, search engines, and AI assistants:
+- `GET /seo/team/{node_id}` — semantic HTML + `SportsOrganization` JSON-LD for a team
+- `GET /seo/sponsor/{master_id}` — semantic HTML + `Organization` JSON-LD for a sponsor

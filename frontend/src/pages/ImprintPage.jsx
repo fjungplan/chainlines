@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import './ImprintPage.css';
 
 /**
@@ -263,6 +264,14 @@ const EnglishContent = () => (
  */
 function ImprintPage() {
   const [lang, setLang] = useState('de');
+
+  useDocumentMeta({
+    title: lang === 'de' ? 'Impressum & Datenschutz — ChainLines' : 'Legal Notice & Privacy — ChainLines',
+    description: lang === 'de'
+      ? 'Impressum (§ 5 DDG) und Datenschutzerklärung von ChainLines.'
+      : 'Legal notice (§ 5 DDG) and GDPR privacy policy for ChainLines.',
+    canonicalPath: '/imprint',
+  });
 
   const toggleLanguage = () => {
     setLang((prev) => (prev === 'de' ? 'en' : 'de'));

@@ -23,7 +23,12 @@ function collectSourceFiles(dir) {
 describe('GDPR & static asset hygiene', () => {
   it('loads no external CDN stylesheets in index.html', () => {
     const html = fs.readFileSync(INDEX_HTML_PATH, 'utf-8');
-    expect(html).not.toMatch(/<link[^>]+href=["']https?:\/\//i);
+    // Ignore metadata-only <link rel="canonical">; reject any external resource link
+    const linkTags = html.match(/<link\b[^>]*>/gi) || [];
+    const externalResourceLinks = linkTags.filter(
+      (tag) => /href=["']https?:\/\//i.test(tag) && !/\brel=["']canonical["']/i.test(tag)
+    );
+    expect(externalResourceLinks).toEqual([]);
   });
 
   it('references an existing local favicon file in frontend/public', () => {

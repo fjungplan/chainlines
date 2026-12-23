@@ -1,9 +1,15 @@
 import React from 'react';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import './AboutPage.css'; // Reuse AboutPage styles for consistency
 
 export default function ChangeLogPage() {
+    useDocumentMeta({
+        title: 'Change Log — ChainLines',
+        description: 'Release history and recent improvements to the ChainLines cycling team lineage timeline.',
+        canonicalPath: '/changelog',
+    });
     return (
         <CenteredPageLayout>
             <Card title="Project Change Log">
