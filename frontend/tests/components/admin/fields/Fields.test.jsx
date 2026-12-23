@@ -59,7 +59,8 @@ describe('NumberField', () => {
             />
         );
 
-        expect(screen.getByTitle('This is a helpful tip')).toBeInTheDocument();
+        fireEvent.mouseEnter(screen.getByText('ⓘ'));
+        expect(screen.getByRole('tooltip')).toHaveTextContent('This is a helpful tip');
     });
 });
 
@@ -131,17 +132,43 @@ describe('ToggleField', () => {
 });
 
 describe('InfoTooltip', () => {
-    it('renders info icon', () => {
+    it('renders info icon without native title attribute (avoids duplicate browser tooltip)', () => {
         render(<InfoTooltip content="Helpful information" />);
-        expect(screen.getByText('ⓘ')).toBeInTheDocument();
+        const icon = screen.getByText('ⓘ');
+        expect(icon).toBeInTheDocument();
+        expect(icon).not.toHaveAttribute('title');
     });
 
-    it('displays tooltip on hover', async () => {
-        render(<InfoTooltip content="Helpful information" />);
+    it('displays accessible tooltip in document.body portal on hover and hides on leave', () => {
+        const { container } = render(<InfoTooltip content="Helpful information" />);
 
         const icon = screen.getByText('ⓘ');
         fireEvent.mouseEnter(icon);
 
-        expect(screen.getByText('Helpful information')).toBeInTheDocument();
+        const tooltip = screen.getByRole('tooltip');
+        expect(tooltip).toHaveTextContent('Helpful information');
+        expect(tooltip.parentElement).toBe(document.body);
+        expect(container.contains(tooltip)).toBe(false);
+        expect(icon).toHaveAttribute('aria-describedby', tooltip.id);
+
+        fireEvent.mouseLeave(icon);
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('supports keyboard focus, Escape dismissal, and blur', () => {
+        render(<InfoTooltip content="Keyboard help" />);
+        const icon = screen.getByText('ⓘ');
+
+        fireEvent.focus(icon);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Keyboard help');
+
+        fireEvent.keyDown(icon, { key: 'Escape' });
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+        fireEvent.focus(icon);
+        expect(screen.getByRole('tooltip')).toHaveTextContent('Keyboard help');
+
+        fireEvent.blur(icon);
+        expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
     });
 });

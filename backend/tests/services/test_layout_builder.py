@@ -134,6 +134,45 @@ class TestAssignFamilyLanes:
 
         assert set(lanes.values()) == {0, 1}
 
+    def test_mid_chain_merge_does_not_make_late_parent_the_root(self):
+        """
+        Regression test (GH #71 PR B live check):
+        Aki (1995-1997) -> Vini (1998-2004) forms one primary chain [Aki, Vini].
+        Amica (1997-2000) -> Vini (2001) merges mid-chain, NOT at Aki's head.
+        Amica must NOT be treated as a parent of chain [Aki, Vini] (which pushed
+        Amica above Aki in BFS ordering).
+        """
+        chains = [
+            {
+                "id": "aki",
+                "nodes": [{"id": "aki"}, {"id": "vini"}],
+                "startTime": 1995,
+                "endTime": 2004,
+            },
+            {
+                "id": "amica",
+                "nodes": [{"id": "amica"}],
+                "startTime": 1997,
+                "endTime": 2000,
+            },
+            {
+                "id": "vini_dev",
+                "nodes": [{"id": "vini_dev"}],
+                "startTime": 2001,
+                "endTime": 2006,
+            },
+        ]
+        links = [
+            {"source": "aki", "target": "vini", "year": 1998, "type": "LEGAL_TRANSFER"},
+            {"source": "amica", "target": "vini", "year": 2001, "type": "SPIRITUAL_SUCCESSION"},
+            {"source": "vini", "target": "vini_dev", "year": 2001, "type": "SPLIT"},
+        ]
+
+        lanes = assign_family_lanes(chains, links, [])
+
+        assert lanes["aki"] == 0
+        assert lanes["amica"] > lanes["aki"]
+
     def test_ignores_bool_and_negative_normalization(self):
         chains = [
             {"id": "c1", "nodes": [{"id": "n1"}], "startTime": 1990, "endTime": 1995},

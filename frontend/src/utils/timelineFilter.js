@@ -265,12 +265,17 @@ export function findConnectedLineageIds(seedIds, links = []) {
 export function filterTimelineData(fullData, filters) {
   const allNodes = fullData?.nodes || [];
   const allLinks = fullData?.links || [];
+  const passthroughLayout = {
+    chains: fullData?.chains ?? null,
+    families: fullData?.families ?? null,
+  };
   const totalCount = allNodes.length;
 
   if (totalCount === 0 || !filters) {
     return {
       nodes: allNodes,
       links: allLinks,
+      ...passthroughLayout,
       seedIds: new Set(allNodes.map((n) => String(n.id))),
       lineageRelativeIds: new Set(),
       stats: { totalCount, seedCount: totalCount, lineageCount: 0, shownCount: totalCount },
@@ -298,6 +303,7 @@ export function filterTimelineData(fullData, filters) {
     return {
       nodes: allNodes,
       links: allLinks,
+      ...passthroughLayout,
       seedIds: new Set(allNodes.map((n) => String(n.id))),
       lineageRelativeIds: new Set(),
       stats: { totalCount, seedCount: totalCount, lineageCount: 0, shownCount: totalCount },
@@ -384,6 +390,7 @@ export function filterTimelineData(fullData, filters) {
   return {
     nodes: filteredNodes,
     links: filteredLinks,
+    ...passthroughLayout,
     seedIds,
     lineageRelativeIds,
     stats: {

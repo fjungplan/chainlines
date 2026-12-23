@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import Button from './common/Button';
 import MultiSelectDropdown from './common/MultiSelectDropdown';
 import ToggleField from './admin/fields/ToggleField';
@@ -47,15 +48,25 @@ export default function ControlPanel({
   onDimLineageChange,
 }) {
   const [draft, setDraft] = useState(appliedFilters);
+  const [draftSortMode, setDraftSortMode] = useState(sortMode);
+  const [draftDimLineage, setDraftDimLineage] = useState(dimLineage);
   const [startInput, setStartInput] = useState(String(appliedFilters.startYear));
   const [endInput, setEndInput] = useState(String(appliedFilters.endYear));
 
-  // Sync draft when applied filters change externally (e.g. Reset or URL hydration)
+  // Sync draft when applied values change externally (e.g. Reset or URL hydration)
   useEffect(() => {
     setDraft(appliedFilters);
     setStartInput(String(appliedFilters.startYear));
     setEndInput(String(appliedFilters.endYear));
   }, [appliedFilters]);
+
+  useEffect(() => {
+    setDraftSortMode(sortMode);
+  }, [sortMode]);
+
+  useEffect(() => {
+    setDraftDimLineage(dimLineage);
+  }, [dimLineage]);
 
   const minYear = availableYearRange?.min ?? 1900;
   const maxYear = availableYearRange?.max ?? new Date().getFullYear();
@@ -71,7 +82,10 @@ export default function ControlPanel({
     normalizedDraft.endYear = maxYear;
   }
 
-  const isDirty = !areFiltersEqual(normalizedDraft, appliedFilters);
+  const isDirty =
+    !areFiltersEqual(normalizedDraft, appliedFilters) ||
+    draftSortMode !== sortMode ||
+    draftDimLineage !== dimLineage;
 
   const handleApply = (event) => {
     event?.preventDefault();
@@ -79,9 +93,17 @@ export default function ControlPanel({
     setEndInput(String(normalizedDraft.endYear));
     setDraft(normalizedDraft);
     onApplyFilters?.(normalizedDraft);
+    if (draftSortMode !== sortMode) {
+      onSortChange?.(draftSortMode);
+    }
+    if (draftDimLineage !== dimLineage) {
+      onDimLineageChange?.(draftDimLineage);
+    }
   };
 
   const handleReset = () => {
+    setDraftSortMode('END');
+    setDraftDimLineage(true);
     onResetFilters?.();
   };
 
@@ -100,10 +122,10 @@ export default function ControlPanel({
 
       <div className="control-section control-section-inline">
         <ToggleField
-          label="Sort by End Year"
-          value={sortMode === 'END'}
-          onChange={(checked) => onSortChange?.(checked ? 'END' : 'START')}
-          tooltip="Sort timeline by dissolution year (ascending) instead of founding year."
+          label="Sort by Start Year"
+          value={draftSortMode === 'START'}
+          onChange={(checked) => setDraftSortMode(checked ? 'START' : 'END')}
+          tooltip="Sort timeline by founding year (ascending) instead of end year."
         />
       </div>
 
@@ -222,8 +244,8 @@ export default function ControlPanel({
           <div className="lineage-legend">
             <ToggleField
               label="Dim lineage relatives"
-              value={dimLineage}
-              onChange={(checked) => onDimLineageChange?.(checked)}
+              value={draftDimLineage}
+              onChange={(checked) => setDraftDimLineage(checked)}
               tooltip="Fade connected relatives pulled in for context so direct filter matches stand out."
             />
             <div className="lineage-legend-swatches" aria-hidden="true">
@@ -231,7 +253,7 @@ export default function ControlPanel({
                 <span className="legend-swatch seed" /> Direct match
               </span>
               <span className="legend-item">
-                <span className={`legend-swatch relative ${dimLineage ? 'dimmed' : ''}`} /> Lineage relative
+                <span className={`legend-swatch relative ${draftDimLineage ? 'dimmed' : ''}`} /> Lineage relative
               </span>
             </div>
           </div>
@@ -239,11 +261,18 @@ export default function ControlPanel({
       </div>
 
       <div className="control-actions">
-        <Button type="submit" variant="primary" disabled={!isDirty}>
-          Apply Filters{isDirty ? ' *' : ''}
+        <Button type="submit" variant="primary" disabled={!isDirty} className="control-apply-btn">
+          Apply Filters
         </Button>
-        <Button type="button" variant="outline" onClick={handleReset}>
-          Reset Filters
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleReset}
+          className="control-reset-btn"
+          aria-label="Reset Filters"
+          title="Reset Filters"
+        >
+          <RotateCcw size={16} aria-hidden="true" />
         </Button>
       </div>
     </form>

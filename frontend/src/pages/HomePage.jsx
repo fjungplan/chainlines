@@ -93,6 +93,8 @@ function HomePage() {
 
   const handleResetFilters = useCallback(() => {
     setAppliedFilters(defaultFilters);
+    setSortMode('END');
+    setDimLineage(true);
     setFiltersVersion((v) => v + 1);
   }, [defaultFilters]);
 
