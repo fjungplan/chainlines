@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import Minimap from '../../src/components/Minimap';
+import Minimap, { clampTransformValue } from '../../src/components/Minimap';
 import * as d3 from 'd3';
 
 // Mock D3
@@ -131,5 +131,38 @@ describe('Minimap Component', () => {
         });
 
         // We don't check aspect ratio preservation anymore because it's explicitly distorted
+    });
+
+    it('uses visible dynamic bar height instead of hardcoded 0.5px', async () => {
+        Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, value: 200 });
+        Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 200 });
+
+        render(
+            <Minimap
+                layout={mockLayout}
+                mainLayout={mockMainLayout}
+                transform={mockTransform}
+                containerDimensions={mockContainerDims}
+                onNavigate={mockOnNavigate}
+            />
+        );
+
+        await waitFor(() => {
+            const mockSelection = d3.select();
+            const heightCalls = mockSelection.attr.mock.calls.filter(([key]) => key === 'height');
+            const nodeHeightCall = heightCalls.find(([, val]) => typeof val === 'function');
+            expect(nodeHeightCall).toBeDefined();
+            expect(nodeHeightCall[1](mockLayout.nodes[0])).toBeGreaterThanOrEqual(1.5);
+        });
+    });
+
+    it('clamps transform safely even when content is shorter than viewport (minTransform > maxTransform)', () => {
+        // Normal range: min <= max
+        expect(clampTransformValue(-500, -300, 100)).toBe(-300);
+        expect(clampTransformValue(250, -300, 100)).toBe(100);
+        expect(clampTransformValue(-50, -300, 100)).toBe(-50);
+
+        // Inverted range (content shorter than viewport): centers instead of locking to minTransform
+        expect(clampTransformValue(0, 200, -100)).toBe(50);
     });
 });

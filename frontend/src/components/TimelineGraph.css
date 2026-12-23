@@ -96,31 +96,114 @@
   top: 0;
   height: 100%;
   /* Full vertical click area */
-  width: 12px;
-  /* Narrower hit strip to avoid content bleed */
+  width: 14px;
   transform: none;
-  background: transparent;
+  background-color: transparent;
   border: none;
-  color: #555;
+  border-radius: 0;
+  color: #888;
   cursor: pointer;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
-  transition: background 0.2s ease, color 0.2s ease;
   margin: 0;
+  overflow: visible;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .sidebar-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.05);
-  /* Subtle strip highlight */
+  background-color: var(--color-bg-tertiary);
   color: #fff;
+  border-radius: 0;
+}
+
+.sidebar-toggle-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .sidebar-toggle-btn svg {
+  position: relative;
+  z-index: 2;
   width: 14px;
   height: 14px;
+  transform: translateX(0) scale(1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+}
+
+/* Centered half-circle latch for collapsed bars (slides out on activity/hover, retracts after 2s) */
+.timeline-sidebar.collapsed .sidebar-toggle-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 25px;
+  height: 52px;
+  background-color: rgba(42, 42, 42, 0.95);
+  border: 1px solid #444;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, background-color 0.2s ease;
+}
+
+/* Unified hover highlight across both vertical bar and half-circle latch */
+.timeline-sidebar.collapsed .sidebar-toggle-btn:hover::before {
+  background-color: var(--color-bg-tertiary);
+}
+
+.timeline-sidebar.left.collapsed .sidebar-toggle-btn::before {
+  left: calc(100% - 1px);
+  border-left: none;
+  border-radius: 0 999px 999px 0;
+  transform-origin: left center;
+  transform: translateY(-50%) scaleX(0);
+}
+
+.timeline-sidebar.right.collapsed .sidebar-toggle-btn::before {
+  right: calc(100% - 1px);
+  border-right: none;
+  border-radius: 999px 0 0 999px;
+  transform-origin: right center;
+  transform: translateY(-50%) scaleX(0);
+}
+
+/* Reveal latch & grow chevron on pointer/scroll activity, hover, or focus (no color change) */
+.timeline-sidebar.left.collapsed.controls-awake .sidebar-toggle-btn::before,
+.timeline-sidebar.left.collapsed .sidebar-toggle-btn:hover::before,
+.timeline-sidebar.left.collapsed .sidebar-toggle-btn:focus-visible::before,
+.timeline-sidebar.right.collapsed.controls-awake .sidebar-toggle-btn::before,
+.timeline-sidebar.right.collapsed .sidebar-toggle-btn:hover::before,
+.timeline-sidebar.right.collapsed .sidebar-toggle-btn:focus-visible::before {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scaleX(1);
+}
+
+.timeline-sidebar.left.collapsed.controls-awake .sidebar-toggle-btn svg,
+.timeline-sidebar.left.collapsed .sidebar-toggle-btn:hover svg,
+.timeline-sidebar.left.collapsed .sidebar-toggle-btn:focus-visible svg {
+  transform: translateX(13px) scale(1.35);
+}
+
+.timeline-sidebar.right.collapsed.controls-awake .sidebar-toggle-btn svg,
+.timeline-sidebar.right.collapsed .sidebar-toggle-btn:hover svg,
+.timeline-sidebar.right.collapsed .sidebar-toggle-btn:focus-visible svg {
+  transform: translateX(-13px) scale(1.35);
+}
+
+/* Chevron itself glows when non-default filters are active */
+.sidebar-toggle-btn.has-active-filters svg {
+  filter: drop-shadow(0 0 3px rgba(74, 144, 226, 0.95))
+          drop-shadow(0 0 8px rgba(74, 144, 226, 0.75));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-toggle-btn svg,
+  .timeline-sidebar.collapsed .sidebar-toggle-btn::before {
+    transition: none;
+  }
 }
 
 /* Inner edge positioning */
@@ -268,14 +351,53 @@
   transition: opacity 0.3s ease;
 }
 
-.node:not(.faded) {
+/* Lineage Relatives Dimming (when Show Lineage pulls in non-seed teams) */
+.node.lineage-relative {
+  opacity: 0.45;
+  transition: opacity 0.25s ease;
+}
+
+.link-fill.lineage-relative {
+  opacity: 0.4;
+  transition: opacity 0.25s ease;
+}
+
+.node:not(.faded):not(.lineage-relative) {
   opacity: 1;
   transition: opacity 0.3s ease;
 }
 
-.link-fill:not(.faded) {
+.link-fill:not(.faded):not(.lineage-relative) {
   opacity: 1;
   transition: opacity 0.3s ease;
+}
+
+/* Empty filter result overlay (keeps sidebars mounted) */
+.timeline-empty-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(26, 26, 26, 0.86);
+  z-index: 25;
+}
+
+.timeline-empty-state h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--color-text-light);
+}
+
+.timeline-empty-state p {
+  margin: 0;
+  max-width: 360px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
 }
 
 
