@@ -92,16 +92,34 @@ describe('ControlPanel', () => {
     });
   });
 
-  it('applies Reset, Sort, and Dim Lineage immediately', () => {
+  it('keeps sort mode and dim lineage in draft state until Apply Filters is clicked (no asterisk)', () => {
     const props = renderPanel({
       filterStats: { totalCount: 100, seedCount: 10, lineageCount: 4, shownCount: 14 },
     });
 
-    fireEvent.click(screen.getByLabelText(/Sort by End Year/i));
-    expect(props.onSortChange).toHaveBeenCalledWith('START');
+    const sortToggle = screen.getByLabelText(/Sort by Start Year/i);
+    expect(sortToggle).not.toBeChecked(); // END is default
+
+    fireEvent.click(sortToggle);
+    expect(props.onSortChange).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByLabelText(/Dim lineage relatives/i));
+    expect(props.onDimLineageChange).not.toHaveBeenCalled();
+
+    const applyButton = screen.getByRole('button', { name: 'Apply Filters' });
+    expect(applyButton).not.toBeDisabled();
+    expect(applyButton.textContent.trim()).toBe('Apply Filters');
+
+    fireEvent.click(applyButton);
+    expect(props.onSortChange).toHaveBeenCalledWith('START');
     expect(props.onDimLineageChange).toHaveBeenCalledWith(false);
+    expect(props.onApplyFilters).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onResetFilters when clicking the Reset Filters icon button', () => {
+    const props = renderPanel({
+      filterStats: { totalCount: 100, seedCount: 10, lineageCount: 4, shownCount: 14 },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /Reset Filters/i }));
     expect(props.onResetFilters).toHaveBeenCalledTimes(1);

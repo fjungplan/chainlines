@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as d3 from 'd3';
 import { MarkerRenderer } from '../utils/markerRenderer';
 import { LayoutCalculator } from '../utils/layoutCalculator';
+import { hasBackendLayout } from '../utils/layout/backendLayout';
 import { validateGraphData } from '../utils/graphUtils';
 import { VISUALIZATION } from '../constants/visualization';
 import './TimelineGraph.css';
@@ -61,7 +62,6 @@ export default function TimelineGraph({
   const optimizedRenderer = useRef(null);
   const currentTransform = useRef(d3.zoomIdentity);
   const graphDataRef = useRef(null);
-  const fullLayoutRef = useRef(null); // Full unfiltered layout for Minimap
   const virtualizationTimeout = useRef(null);
 
   // Velocity-based zoom tracking
@@ -147,13 +147,17 @@ export default function TimelineGraph({
         performanceMonitor.current
       );
     }
+  }, []);
 
-    // Load precomputed layouts (R19)
+  // Only fetch legacy /api/v1/precomputed-layouts when backend chains/families are not supplied (GH #71)
+  useEffect(() => {
+    const source = fullData || data;
+    if (!source || hasBackendLayout(source) || precomputedLayouts) return;
     LayoutCalculator.fetchPrecomputedLayouts()
       .then(layouts => {
         setPrecomputedLayouts(layouts);
       });
-  }, []);
+  }, [data, fullData, precomputedLayouts]);
 
   // Helper to compute responsive minimum zoom
   // This is the "horizontal fit" scale - can't zoom out further than this
@@ -254,21 +258,6 @@ export default function TimelineGraph({
       console.error('Graph render error:', error);
     }
   }, [data, precomputedLayouts, sortMode]);
-
-  // Calculate full layout for Minimap when fullData is available
-  useEffect(() => {
-    if (!fullData || !fullData.nodes || fullData.nodes.length === 0) return;
-    if (!containerRef.current) return;
-
-    const container = containerRef.current;
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-
-    // Calculate layout from full data (no year filtering)
-    const calculator = new LayoutCalculator(fullData, width, height, null, 1, sortMode);
-    const layout = calculator.calculateLayout();
-    fullLayoutRef.current = layout;
-  }, [fullData, sortMode]);
 
   // Recalculate layout/zoom bounds on resize so minimum zoom remains responsive
   useEffect(() => {
@@ -702,8 +691,7 @@ export default function TimelineGraph({
 
     if (scaleX > scaleY * 1.001) {
       const stretchFactor = scaleX / scaleY;
-      calculator = new LayoutCalculator(dedupedData, width, height, filterYearRange, stretchFactor, sortMode);
-      layout = calculator.calculateLayout();
+      layout = calculator.recomputeForStretch(stretchFactor, layout.nodes);
     }
     performanceMonitor.current.endTiming('layout', layoutStart);
     performanceMonitor.current.metrics.nodeCount = layout.nodes.length;
@@ -1453,10 +1441,10 @@ export default function TimelineGraph({
         </button>
 
         <div className="sidebar-content minimap-wrapper">
-          {/* Minimap embedded here - uses FULL layout for complete timeline view */}
-          {fullLayoutRef.current && currentLayout.current && containerRef.current && !currentFilters.isLeftSidebarCollapsed && (
+          {/* Minimap mirrors currentLayout so it reflects active filters and stays 1:1 with drag navigation */}
+          {currentLayout.current && containerRef.current && !currentFilters.isLeftSidebarCollapsed && (
             <Minimap
-              layout={fullLayoutRef.current}
+              layout={currentLayout.current}
               mainLayout={currentLayout.current} // For viewport coordinate mapping
               transform={currentTransform.current}
               containerDimensions={{

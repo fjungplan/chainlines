@@ -6,6 +6,7 @@ import { checkCollision as checkCollisionUtil } from './layout/utils/collisionDe
 import { generateVerticalSegments } from './layout/utils/verticalSegments.js';
 import { calculateSingleChainCost, calculateCostDelta, getAffectedChains } from './layout/utils/costCalculator.js';
 import { buildFamilies, buildChains } from './layout/utils/chainBuilder.js';
+import { buildLayoutFromBackend, hasBackendLayout } from './layout/backendLayout.js';
 import { executePassSchedule } from './layout/orchestrator/layoutOrchestrator.js';
 import { Scoreboard } from './layout/analytics/layoutScoreboard.js';
 
@@ -25,6 +26,8 @@ export class LayoutCalculator {
   constructor(graphData, width, height, yearRange = null, stretchFactor = 1, sortMode = 'START') {
     this.nodes = graphData.nodes;
     this.links = graphData.links;
+    this.chains = graphData.chains ?? null;
+    this.families = graphData.families ?? null;
     this.width = width;
     this.height = height;
     this.stretchFactor = stretchFactor;
@@ -154,8 +157,59 @@ export class LayoutCalculator {
     }
   }
 
+  recomputeForStretch(stretchFactor, positionedNodes) {
+    this.stretchFactor = stretchFactor;
+    this.xScale = createXScale(this.width, this.yearRange, this.stretchFactor);
+
+    const padding = 50;
+    const availableWidth = this.width - 2 * padding;
+    const span = this.yearRange.max - this.yearRange.min;
+    this.pixelsPerYear = (availableWidth / span) * this.stretchFactor;
+    this.nodeHeight = this.pixelsPerYear * VISUALIZATION.HEIGHT_FACTOR;
+    this.rowHeight = this.nodeHeight * 1.5;
+
+    const rescaledNodes = positionedNodes.map((node) => ({
+      ...node,
+      x: this.xScale(node.founding_year),
+      width: this.calculateNodeWidth(node),
+      y: 50 + (node.laneIndex ?? 0) * this.rowHeight,
+      height: this.nodeHeight,
+    }));
+
+    const linkPaths = this.calculateLinkPaths(rescaledNodes);
+
+    return {
+      nodes: rescaledNodes,
+      links: linkPaths,
+      yearRange: this.yearRange,
+      xScale: this.xScale,
+      rowHeight: this.rowHeight,
+      nodeHeight: this.nodeHeight,
+      pixelsPerYear: this.pixelsPerYear,
+    };
+  }
+
   assignYPositions(nodes) {
-    // Phase 1: Chain Decomposition
+    // Fast path: backend-driven chains and family layouts (GH #71)
+    if (hasBackendLayout({ chains: this.chains, families: this.families })) {
+      const { laneByNodeId } = buildLayoutFromBackend(
+        { chains: this.chains, families: this.families },
+        nodes,
+        this.sortMode
+      );
+      const positionedNodes = nodes.map((node) => {
+        const laneIndex = laneByNodeId.get(String(node.id)) ?? 0;
+        return {
+          ...node,
+          laneIndex,
+          y: 50 + laneIndex * this.rowHeight,
+          height: this.nodeHeight,
+        };
+      });
+      return { positioned: positionedNodes, rowHeight: this.rowHeight };
+    }
+
+    // Legacy fallback: client-side chain decomposition and layout
     const chains = this.buildChains(nodes, this.links);
 
     // Phase 2: Macro-Level Organization (Family Stacking)
@@ -166,16 +220,21 @@ export class LayoutCalculator {
     // but we are doing stacked families.
 
     let globalYOffset = 50;
+    let globalLaneOffset = 0;
     const positionedNodes = [];
 
     families.forEach(family => {
       // Layout this family internally
       const familyHeight = this.layoutFamily(family);
+      let maxLaneInFamily = 0;
 
       // Assign final Y coordinates based on global stack
       family.chains.forEach(chain => {
+        const laneIndex = globalLaneOffset + chain.yIndex;
         const chainY = globalYOffset + (chain.yIndex * this.rowHeight);
+        if (chain.yIndex > maxLaneInFamily) maxLaneInFamily = chain.yIndex;
         chain.nodes.forEach(node => {
+          node.laneIndex = laneIndex;
           node.y = chainY;
           node.height = this.nodeHeight;
           positionedNodes.push(node);
@@ -184,6 +243,7 @@ export class LayoutCalculator {
 
       // No padding between families as requested by user
       globalYOffset += familyHeight;
+      globalLaneOffset += maxLaneInFamily + 1;
     });
 
     return { positioned: positionedNodes, rowHeight: this.rowHeight };

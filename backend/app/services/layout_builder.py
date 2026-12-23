@@ -175,7 +175,9 @@ def _build_chain_relationships(
         if src is None or tgt is None:
             continue
         p_chain = node_to_chain_id.get(src)
-        c_chain = first_node_to_chain.get(tgt) or node_to_chain_id.get(tgt)
+        # Only head-of-chain links create parent->child chain ordering (matching LayoutCalculator.js).
+        # Mid-chain merges must not make a later secondary parent look like a root above the primary chain.
+        c_chain = first_node_to_chain.get(tgt)
         if p_chain and c_chain and p_chain != c_chain:
             parents[c_chain].add(p_chain)
             children[p_chain].add(c_chain)

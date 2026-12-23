@@ -121,33 +121,26 @@
     user-select: none;
 }
 
-.info-tooltip:hover {
+.info-tooltip:hover,
+.info-tooltip:focus-visible {
     background: var(--color-primary);
     color: white;
+    outline: none;
 }
 
 .tooltip-content {
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    margin-bottom: 8px;
+    position: fixed;
+    max-width: 240px;
     padding: 0.5rem 0.75rem;
-    background: #333;
+    background: #2b2b2b;
+    border: 1px solid var(--color-border-light, #555);
     color: white;
-    font-size: 0.85rem;
-    border-radius: 4px;
-    white-space: nowrap;
-    z-index: 1000;
+    font-size: 0.78rem;
+    font-weight: 400;
+    line-height: 1.4;
+    border-radius: 6px;
+    white-space: normal;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    z-index: 2000;
     pointer-events: none;
-}
-
-.tooltip-content::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    border: 6px solid transparent;
-    border-top-color: #333;
 }
