@@ -11,7 +11,25 @@ Rules for chain building:
 3. Merge points (>1 predecessor) start a new chain
 """
 from typing import List, Dict, Any, Set, Optional
-from datetime import datetime
+from datetime import datetime, timezone
+
+from app.models.enums import LineageEventType
+
+
+def _link_parent_id(link: Dict[str, Any]) -> Optional[str]:
+    return link.get("parentId") if link.get("parentId") is not None else link.get("source")
+
+
+def _link_child_id(link: Dict[str, Any]) -> Optional[str]:
+    return link.get("childId") if link.get("childId") is not None else link.get("target")
+
+
+def _link_year(link: Dict[str, Any]) -> Optional[int]:
+    return link.get("year") if link.get("year") is not None else link.get("event_year")
+
+
+def _link_type(link: Dict[str, Any]) -> Any:
+    return link.get("type") if link.get("type") is not None else link.get("event_type")
 
 
 def build_chains(
@@ -23,18 +41,19 @@ def build_chains(
     Decompose nodes into linear "chains" (sequences of nodes).
     
     A chain is formed when nodes have 1:1 predecessor/successor relationships
-    and no visual overlap.
+    and no visual overlap. Accepts both optimizer link keys (parentId/childId)
+    and API link keys (source/target).
     
     Args:
         nodes: List of node dicts with id, founding_year, dissolution_year
-        links: List of link dicts with parentId, childId
+        links: List of link dicts with parentId/source and childId/target
         current_year: Optional current year for nodes without dissolution_year
         
     Returns:
         List of chain dicts with id, nodes, startTime, endTime
     """
     if current_year is None:
-        current_year = datetime.now().year
+        current_year = datetime.now(timezone.utc).year
     
     # Build node lookup map
     node_map: Dict[str, Dict] = {n["id"]: n for n in nodes}
@@ -44,8 +63,8 @@ def build_chains(
     succs: Dict[str, List[str]] = {n["id"]: [] for n in nodes}
     
     for link in links:
-        parent_id = link["parentId"]
-        child_id = link["childId"]
+        parent_id = _link_parent_id(link)
+        child_id = _link_child_id(link)
         
         if parent_id in node_map and child_id in node_map:
             preds[child_id].append(parent_id)
@@ -54,15 +73,21 @@ def build_chains(
     chains: List[Dict[str, Any]] = []
     visited: Set[str] = set()
 
-    from app.models.enums import LineageEventType
-
-    # Link lookup map: (parent, child) -> link object
+    # Link lookup map: (parent, child) -> normalized link dict
     # We prioritize LEGAL_TRANSFER links when multiple links exist between the same nodes
-    link_map: Dict[tuple, Dict] = {}
+    link_map: Dict[tuple, Dict[str, Any]] = {}
     for link in links:
-        key = (link["parentId"], link["childId"])
-        if key not in link_map or link.get("type") == LineageEventType.LEGAL_TRANSFER:
-            link_map[key] = link
+        parent_id = _link_parent_id(link)
+        child_id = _link_child_id(link)
+        if parent_id is None or child_id is None:
+            continue
+        key = (parent_id, child_id)
+        ltype = _link_type(link)
+        if key not in link_map or ltype == LineageEventType.LEGAL_TRANSFER:
+            link_map[key] = {
+                "year": _link_year(link),
+                "type": ltype,
+            }
     
     def get_end_year(node: Dict) -> int:
         """
@@ -219,7 +244,7 @@ def build_chains(
                     break
                 
                 # Symmetry check: handle merges
-                # The next node MUST choose MUST choose US as its primary predecessor
+                # The next node MUST choose US as its primary predecessor
                 if get_chosen_predecessor(next_id) != curr:
                     break
                 
@@ -248,5 +273,17 @@ def build_chains(
                     "startTime": first_node["founding_year"],
                     "endTime": get_end_year(last_node),
                 })
+
+    # Catch-up: emit any unvisited nodes (e.g. pure cycles with no chain starter)
+    for node in nodes:
+        node_id = node["id"]
+        if node_id not in visited:
+            visited.add(node_id)
+            chains.append({
+                "id": node_id,
+                "nodes": [node],
+                "startTime": node["founding_year"],
+                "endTime": get_end_year(node),
+            })
     
     return chains
