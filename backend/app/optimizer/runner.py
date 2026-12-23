@@ -4,7 +4,7 @@ Background runner for genetic optimization.
 import logging
 import asyncio
 from typing import List, Dict, Any, Set
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, or_
 
@@ -196,7 +196,7 @@ async def run_optimization(family_hashes: List[str], db: AsyncSession):
                         valid_links.append(link)
                 
                 from app.optimizer.chain_builder import build_chains
-                current_year = datetime.now().year
+                current_year = datetime.now(timezone.utc).year
                 
                 nodes_data = [
                     {
@@ -276,6 +276,8 @@ async def run_optimization(family_hashes: List[str], db: AsyncSession):
                 _optimization_status["active_hashes"].discard(original_hash)
         
         await db.commit()
+        from app.services.timeline_service import TimelineService
+        TimelineService.invalidate_cache()
         logger.info(f"Optimization complete. Updated {len(layouts)} families.")
         
     except Exception as e:

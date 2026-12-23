@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import logging
 from typing import Dict, List, Optional, Tuple, Set
 import time
@@ -6,9 +7,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from app.models.team import TeamNode, TeamEra
 from app.models.lineage import LineageEvent
+from app.models.precomputed_layout import PrecomputedLayout
 from app.repositories.timeline_repository import TimelineRepository
 from app.core.graph_builder import GraphBuilder
 from app.core.config import settings
+from app.services.layout_builder import build_layout_payload
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +33,15 @@ class TimelineService:
         tier_filter: Optional[List[int]] = None,
         focus_node_id: Optional[str] = None,
     ) -> Dict:
-        # Cache key based on query parameters
+        chains_enabled = bool(getattr(settings, "TIMELINE_BACKEND_CHAINS_ENABLED", False))
+        # Cache key based on query parameters and backend-chains feature flag
         key_parts = [
             f"start:{start_year}",
             f"end:{end_year}",
             f"dissolved:{include_dissolved}",
             f"tiers:{','.join(map(str, tier_filter))}" if tier_filter else "tiers:",
-            f"focus:{focus_node_id}" if focus_node_id else "focus:"
+            f"focus:{focus_node_id}" if focus_node_id else "focus:",
+            f"chains:{int(chains_enabled)}",
         ]
         cache_key = "timeline:" + "|".join(key_parts)
 
@@ -95,6 +100,17 @@ class TimelineService:
             "link_count": len(links),
         }
         result = {"nodes": nodes, "links": links, "meta": meta}
+        if chains_enabled:
+            layouts_res = await self.session.execute(select(PrecomputedLayout))
+            precomputed_layouts = layouts_res.scalars().all()
+            chains, families = build_layout_payload(
+                nodes,
+                links,
+                precomputed_layouts,
+                current_year=datetime.now(timezone.utc).year,
+            )
+            result["chains"] = chains
+            result["families"] = families
         # Store in cache
         if settings.TIMELINE_CACHE_ENABLED:
             ttl = getattr(settings, "TIMELINE_CACHE_TTL_SECONDS", self._CACHE_TTL_SECONDS)

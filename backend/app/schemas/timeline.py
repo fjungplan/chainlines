@@ -34,6 +34,23 @@ class TimelineLink(BaseModel):
     type: str
 
 
+class TimelineChain(BaseModel):
+    id: str
+    node_ids: List[str]
+    start_year: int
+    end_year: int
+    family_id: str
+    y_index: int
+
+
+class TimelineFamily(BaseModel):
+    id: str
+    chain_ids: List[str]
+    min_start: int
+    max_end: int
+    lane_count: int
+
+
 class TimelineMeta(BaseModel):
     year_range: List[int]
     node_count: int
@@ -44,3 +61,5 @@ class TimelineResponse(BaseModel):
     nodes: List[TimelineNode]
     links: List[TimelineLink]
     meta: TimelineMeta
+    chains: Optional[List[TimelineChain]] = None
+    families: Optional[List[TimelineFamily]] = None

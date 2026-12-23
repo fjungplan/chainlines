@@ -205,3 +205,107 @@ class TestChainBuilder:
         assert len(cilo_chain["nodes"]) == 1
         assert cilo_chain["nodes"][0]["id"] == "Cilo"
 
+    def test_accepts_source_target_and_string_event_types(self):
+        """
+        Matches GraphBuilder.build_links() output shape: source/target + string type.
+        Also covers Aki-Safi / Vini Caldirola merge parity with JS chainBuilder.js.
+        """
+        nodes = [
+            {"id": "aki", "founding_year": 1995, "dissolution_year": 1997},
+            {"id": "amica", "founding_year": 1997, "dissolution_year": 2000},
+            {"id": "vini", "founding_year": 1998, "dissolution_year": 2004},
+        ]
+        links = [
+            {"source": "aki", "target": "vini", "year": 1998, "type": "LEGAL_TRANSFER"},
+            {"source": "amica", "target": "vini", "year": 2001, "type": "SPIRITUAL_SUCCESSION"},
+        ]
+
+        chains = build_chains(nodes, links, current_year=2026)
+
+        assert len(chains) == 2
+        aki_chain = next(c for c in chains if c["id"] == "aki")
+        assert [n["id"] for n in aki_chain["nodes"]] == ["aki", "vini"]
+        amica_chain = next(c for c in chains if c["id"] == "amica")
+        assert [n["id"] for n in amica_chain["nodes"]] == ["amica"]
+
+    def test_split_with_unique_legal_transfer_continues_legal_branch(self):
+        """A split with one LEGAL_TRANSFER and one SPLIT continues only the LEGAL_TRANSFER."""
+        nodes = [
+            {"id": "parent", "founding_year": 1990, "dissolution_year": 1995},
+            {"id": "legal_child", "founding_year": 1996, "dissolution_year": 2000},
+            {"id": "split_child", "founding_year": 1996, "dissolution_year": 2000},
+        ]
+        links = [
+            {"source": "parent", "target": "legal_child", "event_year": 1996, "event_type": "LEGAL_TRANSFER"},
+            {"source": "parent", "target": "split_child", "event_year": 1996, "event_type": "SPLIT"},
+        ]
+
+        chains = build_chains(nodes, links, current_year=2026)
+
+        assert len(chains) == 2
+        parent_chain = next(c for c in chains if c["id"] == "parent")
+        assert [n["id"] for n in parent_chain["nodes"]] == ["parent", "legal_child"]
+
+    def test_duplicate_links_prioritize_legal_transfer(self):
+        """Duplicate links between same nodes should deduplicate and retain LEGAL_TRANSFER."""
+        nodes = [
+            {"id": "p", "founding_year": 1990, "dissolution_year": 1995},
+            {"id": "c1", "founding_year": 1996, "dissolution_year": 2000},
+            {"id": "c2", "founding_year": 1996, "dissolution_year": 2000},
+        ]
+        links = [
+            {"source": "p", "target": "c1", "year": 1996, "type": "SPIRITUAL_SUCCESSION"},
+            {"source": "p", "target": "c1", "year": 1996, "type": "LEGAL_TRANSFER"},
+            {"source": "p", "target": "c2", "year": 1996, "type": "SPIRITUAL_SUCCESSION"},
+        ]
+
+        chains = build_chains(nodes, links, current_year=2026)
+
+        p_chain = next(c for c in chains if c["id"] == "p")
+        assert [n["id"] for n in p_chain["nodes"]] == ["p", "c1"]
+
+    def test_zombie_and_active_node_end_years(self):
+        """Nodes without dissolution_year use last era year if present, else current_year."""
+        nodes = [
+            {
+                "id": "zombie",
+                "founding_year": 1990,
+                "dissolution_year": None,
+                "eras": [{"year": 1990}, {"year": 1995}],
+            },
+            {
+                "id": "active",
+                "founding_year": 2020,
+                "dissolution_year": None,
+                "eras": [],
+            },
+        ]
+
+        chains = build_chains(nodes, [], current_year=2026)
+        by_id = {c["id"]: c for c in chains}
+
+        assert by_id["zombie"]["endTime"] == 1995
+        assert by_id["active"]["endTime"] == 2026
+
+    def test_cycle_catchup_emits_unvisited_nodes(self):
+        """
+        Matches JS chainBuilder.js catch-up loop:
+        If dirty cyclic data leaves nodes with no chain starter, emit them instead of dropping them.
+        """
+        nodes = [
+            {"id": "A", "founding_year": 2000, "dissolution_year": 2000},
+            {"id": "B", "founding_year": 2001, "dissolution_year": 1999},
+        ]
+        # Force a mutual 1:1 cycle where A->B (2000+1 <= 2001) and B->A (1999+1 <= 2000)
+        links = [
+            {"source": "A", "target": "B", "year": 2001, "type": "LEGAL_TRANSFER"},
+            {"source": "B", "target": "A", "year": 2000, "type": "LEGAL_TRANSFER"},
+        ]
+
+        chains = build_chains(nodes, links, current_year=2026)
+        emitted_ids = {n["id"] for c in chains for n in c["nodes"]}
+
+        assert emitted_ids == {"A", "B"}
+        assert len(chains) == 2
+
+
