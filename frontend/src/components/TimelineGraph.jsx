@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as d3 from 'd3';
 import { MarkerRenderer } from '../utils/markerRenderer';
 import { LayoutCalculator } from '../utils/layoutCalculator';
-import { hasBackendLayout } from '../utils/layout/backendLayout';
 import { validateGraphData } from '../utils/graphUtils';
 import { VISUALIZATION } from '../constants/visualization';
 import './TimelineGraph.css';
@@ -74,7 +73,6 @@ export default function TimelineGraph({
   const [highlightedLineage, setHighlightedLineage] = useState(null);
   const [transformVersion, setTransformVersion] = useState(0); // Increment to force Minimap re-render on zoom/pan
   const [layoutVersion, setLayoutVersion] = useState(0); // Increment to force Minimap re-render on layout change
-  const [precomputedLayouts, setPrecomputedLayouts] = useState(null); // Cache for optimizer results
 
 
 
@@ -148,16 +146,6 @@ export default function TimelineGraph({
       );
     }
   }, []);
-
-  // Only fetch legacy /api/v1/precomputed-layouts when backend chains/families are not supplied (GH #71)
-  useEffect(() => {
-    const source = fullData || data;
-    if (!source || hasBackendLayout(source) || precomputedLayouts) return;
-    LayoutCalculator.fetchPrecomputedLayouts()
-      .then(layouts => {
-        setPrecomputedLayouts(layouts);
-      });
-  }, [data, fullData, precomputedLayouts]);
 
   // Helper to compute responsive minimum zoom
   // This is the "horizontal fit" scale - can't zoom out further than this
@@ -257,7 +245,7 @@ export default function TimelineGraph({
     } catch (error) {
       console.error('Graph render error:', error);
     }
-  }, [data, precomputedLayouts, sortMode]);
+  }, [data, sortMode]);
 
   // Recalculate layout/zoom bounds on resize so minimum zoom remains responsive
   useEffect(() => {
@@ -667,7 +655,6 @@ export default function TimelineGraph({
     const dedupedData = {
       ...graphData,
       nodes: deduplicatedNodes,
-      precomputedLayouts: precomputedLayouts // Inject cached layouts
     };
 
     const layoutStart = performanceMonitor.current.startTiming('layout');

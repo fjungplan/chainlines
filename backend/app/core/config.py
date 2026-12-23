@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     TIMELINE_CACHE_ENABLED: bool = False
     TIMELINE_CACHE_TTL_SECONDS: int = 300
     # Backend-driven chains & family layouts on GET /api/v1/timeline (GH #71)
-    TIMELINE_BACKEND_CHAINS_ENABLED: bool = False
+    TIMELINE_BACKEND_CHAINS_ENABLED: bool = True
 
     # Scraper settings
     SCRAPER_ENABLED: bool = False

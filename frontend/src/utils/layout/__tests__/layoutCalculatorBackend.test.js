@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { LayoutCalculator } from '../../layoutCalculator';
 import { filterTimelineData, createDefaultFilters } from '../../timelineFilter';
 
-describe('LayoutCalculator backend-driven mode (GH #71 PR B)', () => {
+describe('LayoutCalculator backend-driven mode (GH #71 PR C)', () => {
   const backendGraph = {
     nodes: [
       { id: 'aki', founding_year: 1995, dissolution_year: 1997, eras: [{ year: 1996, tier: 1, name: 'Aki' }] },
@@ -22,17 +22,9 @@ describe('LayoutCalculator backend-driven mode (GH #71 PR B)', () => {
     ],
   };
 
-  it('uses backend chains/families directly without invoking JS chain builder or dynamic solver', () => {
+  it('positions nodes directly from backend chains and families (preserving gaps when intact)', () => {
     const calc = new LayoutCalculator(backendGraph, 1200, 600, null, 1, 'START');
-    const chainSpy = vi.spyOn(calc, 'buildChains');
-    const familySpy = vi.spyOn(calc, 'buildFamilies');
-    const dynamicSpy = vi.spyOn(calc, 'layoutFamilyDynamic');
-
     const layout = calc.calculateLayout();
-
-    expect(chainSpy).not.toHaveBeenCalled();
-    expect(familySpy).not.toHaveBeenCalled();
-    expect(dynamicSpy).not.toHaveBeenCalled();
 
     const byId = Object.fromEntries(layout.nodes.map((n) => [n.id, n]));
     expect(byId.aki.y).toBeCloseTo(50 + 0 * layout.rowHeight);
@@ -40,6 +32,22 @@ describe('LayoutCalculator backend-driven mode (GH #71 PR B)', () => {
     expect(byId.amica.y).toBeCloseTo(50 + 2 * layout.rowHeight);
     expect(byId.aki.laneIndex).toBe(0);
     expect(byId.amica.laneIndex).toBe(2);
+    expect(layout.links.length).toBe(2);
+  });
+
+  it('falls back to safe stacking when backend chains/families are omitted', () => {
+    const calc = new LayoutCalculator(
+      { nodes: backendGraph.nodes, links: backendGraph.links },
+      1200,
+      600,
+      null,
+      1,
+      'START'
+    );
+    const layout = calc.calculateLayout();
+
+    expect(layout.nodes.length).toBe(3);
+    expect(new Set(layout.nodes.map((n) => n.laneIndex)).size).toBe(3);
   });
 
   it('recomputes X/Y scaling for stretchFactor without re-running assignYPositions', () => {
