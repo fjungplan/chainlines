@@ -1,5 +1,10 @@
 # ChainLines Project Change Log
 
+### v1.0.1 - 2026-12-23: Timeline Readability, Physical-Pixel LOD & Zoom Polish
+- **Readable Sponsor Bands**: Sponsor names now scale naturally with bar height across all screen sizes, and long unchanged sponsor runs (like `Leopard` and `Riwal`) merge cleanly into a single continuous label.
+- **Smarter Zoom Transitions (LOD)**: Switching between team names, era blocks, jersey slices, and sponsor names now responds to actual rendered pixel size — staying crisp on smaller screens and small datasets alike.
+- **Deeper Zoom & Cleaner Edges**: You can now zoom in 2.5× closer on recent seasons, single-season team names stay neatly inside their bars, edge labels are no longer clipped by the collapsed minimap/filter strips, and the copyright bar tucks away after 2 seconds when idle.
+
 ### v1.0.0 - 2026-12-23: Sponsor History Pages, Filters & Discoverability
 - **Sponsor Details Pages**: Click any sponsor on a team page — or directly on zoomed-in timeline bars — to explore its year-by-year sponsorship history across teams and sibling brands, with brand filter chips.
 - **Interactive Timeline Filters**: Filter the timeline by tier, country, sponsor, team, year range, and active status, with shareable URL links and improved minimap scaling.

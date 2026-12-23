@@ -264,7 +264,12 @@ export default function TimelineGraph({
 
           // Update dynamic thresholds in zoom manager
           if (zoomManager.current) {
-            zoomManager.current.setThresholds(minScale, maxScale, layout.pixelsPerYear);
+            zoomManager.current.setThresholds(
+              minScale,
+              maxScale,
+              layout.pixelsPerYear,
+              layout.nodes?.[0]?.height
+            );
           }
 
           zoomBehavior.current?.scaleExtent([minScale, maxScale]);
@@ -476,8 +481,8 @@ export default function TimelineGraph({
 
   const getGridInterval = (scale) => {
     const thresholds = getThresholds();
-    // Only years or decades based on zoom level (grid switches earlier)
-    return scale >= thresholds.HIGH_DETAIL ? 1 : 10;
+    // Switch to annual grid lines once individual years have enough screen width
+    return scale >= (thresholds.ANNUAL_GRID ?? thresholds.HIGH_DETAIL) ? 1 : 10;
   };
 
   const getLabelInterval = (scale) => {
@@ -705,7 +710,12 @@ export default function TimelineGraph({
 
     // Update dynamic thresholds in zoom manager
     if (zoomManager.current) {
-      zoomManager.current.setThresholds(minScale, maxScale, layout.pixelsPerYear);
+      zoomManager.current.setThresholds(
+        minScale,
+        maxScale,
+        layout.pixelsPerYear,
+        layout.nodes?.[0]?.height
+      );
     }
 
     zoomBehavior.current?.scaleExtent([minScale, maxScale]);
@@ -896,7 +906,12 @@ export default function TimelineGraph({
 
     // Update dynamic thresholds in zoom manager
     if (zoomManager.current) {
-      zoomManager.current.setThresholds(minScale, maxScale, layout.pixelsPerYear);
+      zoomManager.current.setThresholds(
+        minScale,
+        maxScale,
+        layout.pixelsPerYear,
+        layout.nodes?.[0]?.height
+      );
     }
 
     console.log('🔧 ZOOM SETUP:', {
@@ -1517,8 +1532,11 @@ export default function TimelineGraph({
       >
         <div className="timeline-ruler top" ref={rulerTopRef} aria-hidden="true" />
         <div className="timeline-ruler bottom" ref={rulerBottomRef} aria-hidden="true" />
-        <div className="timeline-copyright" aria-label="Copyright">
-          © 2025-{new Date().getFullYear()} ChainLines v{appVersion} <span style={{ opacity: 0.4 }}>|</span> Code: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPLv3</a> • Content: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC-BY-SA 4.0</a> • <a href="https://github.com/fjungplan/chainlines" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+        <div className={`timeline-copyright ${controlsAwake ? 'controls-awake' : ''}`} aria-label="Copyright">
+          <span className="timeline-copyright-base">© 2025-{new Date().getFullYear()} ChainLines v{appVersion}</span>
+          <span className="timeline-copyright-details">
+            <span className="timeline-copyright-sep">|</span> Code: <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener noreferrer">AGPLv3</a> • Content: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC-BY-SA 4.0</a> • <a href="https://github.com/fjungplan/chainlines" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+          </span>
         </div>
         <svg ref={svgRef}></svg>
         {isEmptyResult && (

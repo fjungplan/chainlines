@@ -85,7 +85,7 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down application...")
 
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 app = FastAPI(
     title="ChainLines API",

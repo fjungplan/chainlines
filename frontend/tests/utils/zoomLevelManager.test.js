@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ZoomLevelManager, ZOOM_LEVELS } from '../../src/utils/zoomLevelManager';
+import {
+  ZoomLevelManager,
+  ZOOM_LEVELS,
+  LOD_PIXEL_THRESHOLDS,
+  calculateThresholds,
+} from '../../src/utils/zoomLevelManager';
 
 describe('ZoomLevelManager', () => {
   describe('initialization', () => {
@@ -96,6 +101,46 @@ describe('ZoomLevelManager', () => {
       const manager = new ZoomLevelManager(() => { });
       manager.updateScale(1.5);
       expect(manager.shouldShowDetail()).toBe(true);
+    });
+  });
+
+  describe('calculateThresholds (physical screen pixels)', () => {
+    it('keeps identical physical pixel transitions regardless of viewport zoom bounds or team count', () => {
+      const basePpy = 120;
+      const baseNodeHeight = 80;
+
+      // Narrow pane / huge men's DB
+      const smallViewport = calculateThresholds(0.05, 2.0, basePpy, baseNodeHeight);
+      // Wide monitor / small women's DB
+      const largeViewport = calculateThresholds(0.3, 8.0, basePpy, baseNodeHeight);
+
+      expect(smallViewport.DETAIL_VISIBLE).toBeCloseTo(largeViewport.DETAIL_VISIBLE, 6);
+      expect(smallViewport.ANNUAL_GRID).toBeCloseTo(largeViewport.ANNUAL_GRID, 6);
+      expect(smallViewport.HIGH_DETAIL).toBeCloseTo(largeViewport.HIGH_DETAIL, 6);
+      expect(smallViewport.GRID_DENSITY).toBeCloseTo(largeViewport.GRID_DENSITY, 6);
+      expect(smallViewport.RULER_DETAIL).toBeCloseTo(largeViewport.RULER_DETAIL, 6);
+
+      // Verify actual rendered screen pixels at HIGH_DETAIL meet minimum readability
+      expect(smallViewport.HIGH_DETAIL * baseNodeHeight).toBeGreaterThanOrEqual(
+        LOD_PIXEL_THRESHOLDS.SPONSOR_BANDS_BAR_HEIGHT_PX - 0.001
+      );
+      expect(smallViewport.HIGH_DETAIL * basePpy).toBeGreaterThanOrEqual(
+        LOD_PIXEL_THRESHOLDS.SPONSOR_BANDS_PX_PER_YEAR - 0.001
+      );
+      expect(smallViewport.DETAIL_VISIBLE * basePpy).toBeCloseTo(
+        LOD_PIXEL_THRESHOLDS.ERA_COLORS_PX_PER_YEAR,
+        3
+      );
+      expect(smallViewport.RULER_DETAIL * basePpy).toBeCloseTo(
+        LOD_PIXEL_THRESHOLDS.RULER_LABELS_PX_PER_YEAR,
+        3
+      );
+    });
+
+    it('uses node height when bars are shorter than pixelsPerYear so slices stay readable', () => {
+      const thresholds = calculateThresholds(0.1, 4.0, 120, 48);
+      // 48px / 48 = 1.0x scale required (stricter than 48px / 120 = 0.4x)
+      expect(thresholds.HIGH_DETAIL).toBeCloseTo(1.0, 4);
     });
   });
 });
