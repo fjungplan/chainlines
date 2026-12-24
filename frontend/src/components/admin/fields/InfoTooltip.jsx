@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Info } from 'lucide-react';
 import './Fields.css';
 
 const VIEWPORT_MARGIN = 8;
@@ -72,6 +73,7 @@ export default function InfoTooltip({ content }) {
       ref={triggerRef}
       className="info-tooltip"
       tabIndex={0}
+      aria-label="Info"
       aria-describedby={visible ? tooltipId : undefined}
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
@@ -84,7 +86,7 @@ export default function InfoTooltip({ content }) {
         e.stopPropagation();
       }}
     >
-      ⓘ
+      <Info size={11} strokeWidth={1.75} aria-hidden="true" />
       {visible &&
         createPortal(
           <span

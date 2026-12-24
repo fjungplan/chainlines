@@ -1,6 +1,5 @@
 import React from 'react';
-import { getTierName } from './tierUtils';
-import { getCountryFlag, getCountryName } from './iocCodes';
+import EraMetaPills from '../components/common/EraMetaPills';
 import { formatYearRange } from './yearFormat';
 
 export class TooltipBuilder {
@@ -12,44 +11,7 @@ export class TooltipBuilder {
    */
   static buildMetaPills(era) {
     if (!era) return null;
-
-    const countryCode = era.country_code ? era.country_code.toUpperCase() : null;
-    const uciCode = era.uci_code || null;
-    const tier = era.tier ?? null;
-
-    if (!countryCode && !uciCode && !tier) return null;
-
-    const flagIso = countryCode ? getCountryFlag(countryCode) : null;
-    const eraYear = era.year ?? era.season_year;
-
-    return (
-      <div className="timeline-tooltip-meta-pills">
-        {countryCode && (
-          flagIso ? (
-            <span
-              className={`meta-pill flag-pill fi fi-${flagIso}`}
-              title={getCountryName(countryCode)}
-            />
-          ) : (
-            <span
-              className="meta-pill country-fallback"
-              title={countryCode}
-            >
-              {countryCode}
-            </span>
-          )
-        )}
-        {uciCode && <span className="meta-pill uci">{uciCode}</span>}
-        {tier && (
-          <span
-            className={`meta-pill tier tier-${tier}`}
-            title={`Tier ${tier}`}
-          >
-            {getTierName(tier, eraYear)}
-          </span>
-        )}
-      </div>
-    );
+    return <EraMetaPills era={era} className="timeline-tooltip-meta-pills" />;
   }
 
   static buildNodeTooltip(node) {

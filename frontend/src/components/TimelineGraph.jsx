@@ -1493,6 +1493,8 @@ export default function TimelineGraph({
           aria-label={currentFilters.isLeftSidebarCollapsed ? "Expand minimap" : "Collapse minimap"}
           title={currentFilters.isLeftSidebarCollapsed ? "Expand minimap" : "Collapse minimap"}
         >
+          <span className="sidebar-rail-spacer" aria-hidden="true" />
+          <span className="sidebar-rail-label" aria-hidden="true">Minimap</span>
           {currentFilters.isLeftSidebarCollapsed ? (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M9 18l6-6-6-6" />
@@ -1559,6 +1561,8 @@ export default function TimelineGraph({
           aria-label={currentFilters.isSidebarCollapsed ? "Expand filters" : "Collapse filters"}
           title={currentFilters.isSidebarCollapsed ? "Expand filters" : "Collapse filters"}
         >
+          <span className="sidebar-active-dot" aria-hidden="true" />
+          <span className="sidebar-rail-label" aria-hidden="true">Filters</span>
           {currentFilters.isSidebarCollapsed ? (
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M15 18l-6-6 6-6" />

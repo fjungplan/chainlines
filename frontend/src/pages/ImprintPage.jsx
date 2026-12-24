@@ -5,37 +5,30 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import './ImprintPage.css';
 
 /**
- * Compact split DE/EN flag toggle button.
+ * Compact DE / EN segmented text toggle button.
  * @param {Object} props
- * @param {Function} props.onClick
+ * @param {Function} props.onSelect
  * @param {'de'|'en'} props.currentLang
  */
-const SplitFlagButton = ({ onClick, currentLang }) => (
-  <button
-    onClick={onClick}
-    className="lang-toggle-btn"
-    aria-label="Switch to English / Deutsch"
-    title={currentLang === 'de' ? 'Switch to English' : 'Zu Deutsch wechseln'}
-  >
-    <svg viewBox="0 0 60 40" width="45" height="30" className="split-flag">
-      <defs>
-        <clipPath id="split-diagonal">
-          <polygon points="0,0 60,0 0,40" />
-        </clipPath>
-      </defs>
-      <rect x="0" y="0" width="60" height="40" fill="#00247d" />
-      <path d="M0,0 L60,40 M60,0 L0,40" stroke="white" strokeWidth="6" />
-      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#cf142b" strokeWidth="2" />
-      <path d="M30,0 L30,40 M0,20 L60,20" stroke="white" strokeWidth="10" />
-      <path d="M30,0 L30,40 M0,20 L60,20" stroke="#cf142b" strokeWidth="6" />
-      <g clipPath="url(#split-diagonal)">
-        <rect x="0" y="0" width="60" height="13.33" fill="black" />
-        <rect x="0" y="13.33" width="60" height="13.33" fill="#dd0000" />
-        <rect x="0" y="26.66" width="60" height="13.33" fill="#ffce00" />
-      </g>
-      <rect x="0" y="0" width="60" height="40" fill="none" stroke="#ccc" strokeWidth="1" />
-    </svg>
-  </button>
+const LanguageToggle = ({ onSelect, currentLang }) => (
+  <div className="lang-toggle-group" role="group" aria-label="Language switch">
+    <button
+      type="button"
+      className={`lang-toggle-option ${currentLang === 'de' ? 'active' : ''}`}
+      aria-pressed={currentLang === 'de'}
+      onClick={() => onSelect('de')}
+    >
+      DE
+    </button>
+    <button
+      type="button"
+      className={`lang-toggle-option ${currentLang === 'en' ? 'active' : ''}`}
+      aria-pressed={currentLang === 'en'}
+      onClick={() => onSelect('en')}
+    >
+      EN
+    </button>
+  </div>
 );
 
 const GermanContent = () => (
@@ -273,15 +266,11 @@ function ImprintPage() {
     canonicalPath: '/imprint',
   });
 
-  const toggleLanguage = () => {
-    setLang((prev) => (prev === 'de' ? 'en' : 'de'));
-  };
-
   return (
     <CenteredPageLayout>
       <Card
         title={lang === 'de' ? 'Impressum' : 'Legal Notice'}
-        headerActions={<SplitFlagButton onClick={toggleLanguage} currentLang={lang} />}
+        headerActions={<LanguageToggle onSelect={setLang} currentLang={lang} />}
       >
         {lang === 'de' ? <GermanContent /> : <EnglishContent />}
       </Card>

@@ -47,7 +47,7 @@ ChainLines is a non-commercial, open-source personal project that tracks the lin
 - **HTTP Client**: Axios
 - **Authentication**: @react-oauth/google
 - **Testing**: Vitest, Testing Library
-- **Typography**: Montserrat (self-hosted for GDPR compliance)
+- **Typography**: Inter + IBM Plex Mono (self-hosted for GDPR compliance)
 - **Icons**: `lucide-react` (bundled locally, no external icon CDN)
 
 ### Infrastructure
@@ -347,7 +347,7 @@ GitHub Actions workflows:
 This is a **non-commercial, open-source personal project** created for educational and historical documentation purposes. It is not affiliated with any commercial entity or professional cycling organization.
 
 ### Data Privacy (GDPR/DSGVO)
-- Self-hosted Montserrat fonts (no Google Fonts CDN)
+- Self-hosted Inter & IBM Plex Mono fonts (no Google Fonts CDN)
 - Transparent data collection and processing
 - User authentication via Google OAuth (Single Sign-On)
 - JWT tokens stored in browser LocalStorage
@@ -365,7 +365,7 @@ ChainLines is a dual-licensed project:
 See the [LICENSE](LICENSE) and [NOTICE](NOTICE) files for full details and third-party attributions.
 
 Key dependencies:
-- **Montserrat fonts** (OFL-1.1) - Self-hosted typeface
+- **Inter & IBM Plex Mono fonts** (OFL-1.1) - Self-hosted typefaces
 - **psycopg2-binary** (LGPL-3.0) - PostgreSQL adapter
 - **Beautiful Soup 4** (MIT) - Web scraping library
 - All other dependencies listed in `NOTICE`

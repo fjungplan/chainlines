@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="7" fill="#0f172a"/>
-  <path d="M6 21h7c3 0 3-10 6-10h7" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M6 11h10" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M16 21h10" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>
-  <circle cx="6" cy="11" r="2.2" fill="#f59e0b"/>
-  <circle cx="6" cy="21" r="2.2" fill="#38bdf8"/>
-  <circle cx="26" cy="11" r="2.2" fill="#38bdf8"/>
-  <circle cx="26" cy="21" r="2.2" fill="#22c55e"/>
+  <!-- Sharp 0px Deep Navy ground -->
+  <rect width="32" height="32" fill="#131A24"/>
+  <!-- Red (lane 2 straight, behind crossing) -->
+  <path d="M2 11H30" fill="none" stroke="#E0313A" stroke-width="3.2"/>
+  <!-- Top <-> Middle swap: pure Black (3 -> 1) and Blue (1 -> 3) with clean navy cutouts -->
+  <path d="M2 16H10C14 16 18 6 22 6H30" fill="none" stroke="#131A24" stroke-width="5.2"/>
+  <path d="M2 16H10C14 16 18 6 22 6H30" fill="none" stroke="#000000" stroke-width="3.2"/>
+  <path d="M2 6H10C14 6 18 16 22 16H30" fill="none" stroke="#131A24" stroke-width="5.2"/>
+  <path d="M2 6H10C14 6 18 16 22 16H30" fill="none" stroke="#1B82C5" stroke-width="3.2"/>
+  <!-- Bottom two swap: Green (5 -> 4) and Yellow (4 -> 5) -->
+  <path d="M2 26H10C14 26 18 21 22 21H30" fill="none" stroke="#131A24" stroke-width="5.2"/>
+  <path d="M2 26H10C14 26 18 21 22 21H30" fill="none" stroke="#229A52" stroke-width="3.2"/>
+  <path d="M2 21H10C14 21 18 26 22 26H30" fill="none" stroke="#131A24" stroke-width="5.2"/>
+  <path d="M2 21H10C14 21 18 26 22 26H30" fill="none" stroke="#EAB824" stroke-width="3.2"/>
 </svg>

@@ -1,153 +1,71 @@
+/* TeamDetailPage — 0px Sharp Minimal Deep Navy / Bone (pills live in EraMetaPills.css) */
+
 .team-header-details {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  font-size: 0.88rem;
 }
 
 .team-dates {
   margin-top: 4px;
-  opacity: 0.8;
-  font-size: 0.9em;
+  font-family: var(--font-family-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
 }
-
-/* Layout handled by CenteredPageLayout and Card */
 
 .timeline-list {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 0;
+  border: 1px solid var(--color-border-strong);
 }
 
 .timeline-era {
   display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 15px;
-  padding: 15px;
-  background-color: #2a2a2a;
-  border-radius: 6px;
-  border-left: 4px solid var(--color-primary);
-  border: 1px solid #444;
-  border-left-width: 4px;
+  grid-template-columns: 84px 1fr;
+  gap: 16px;
+  padding: 14px 16px;
+  background-color: var(--color-bg-secondary);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.timeline-era:last-child {
+  border-bottom: none;
 }
 
 .era-year {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-primary);
+  font-family: var(--font-family-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
   display: flex;
   align-items: center;
 }
 
-.era-details h4 {
+.era-details h4,
+.era-info h4 {
   margin: 0 0 8px 0;
-  color: #ffffff;
-  font-size: 1.125rem;
+  color: var(--color-text-light);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .era-details p {
   margin-bottom: 4px;
-  font-size: 0.875rem;
-  color: #aaa;
+  font-size: 0.86rem;
+  color: var(--color-text-secondary);
 }
 
 .era-content {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 18px;
   align-items: start;
-}
-
-.era-info h4 {
-  margin: 0 0 8px 0;
-  color: #ffffff;
-  font-size: 1.125rem;
-}
-
-.era-meta-pills {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.meta-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  /* Fixed height for perfect alignment */
-  padding: 0 10px;
-  box-sizing: border-box;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
-}
-
-.meta-pill.flag-pill {
-  width: 28px;
-  /* Fixed width */
-  height: 21px;
-  /* Match height of other pills logic context or keep 24px if forced parent */
-  /* Parent meta-pill enforces 24px height. Let's let it fill that or center it. */
-  /* Actually layout enforces 24px. */
-  border-radius: 4px;
-  background-size: cover;
-  background-position: center;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
-  /* Subtle inset border */
-  padding: 0;
-}
-
-.meta-pill.flag-placeholder {
-  width: 28px;
-  background: repeating-linear-gradient(45deg,
-      #444,
-      #444 2px,
-      #555 2px,
-      #555 4px);
-  border: 1px solid #666;
-  padding: 0;
-}
-
-.meta-pill.uci {
-  background-color: #333;
-  color: #ccc;
-  font-family: monospace;
-  border: 1px solid #555;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.meta-pill.tier {
-  /* Default fallback */
-  background-color: #555;
-  color: #fff;
-}
-
-/* Tier 1: Gold */
-.meta-pill.tier.tier-1 {
-  background: linear-gradient(135deg, #FFD700 0%, #DAA520 100%);
-  color: #2a2a2a;
-  border: 1px solid #B8860B;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-/* Tier 2: Silver */
-.meta-pill.tier.tier-2 {
-  background: linear-gradient(135deg, #E0E0E0 0%, #B0B0B0 100%);
-  color: #2a2a2a;
-  border: 1px solid #999;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-/* Tier 3: Bronze */
-.meta-pill.tier.tier-3 {
-  background: linear-gradient(135deg, #CD7F32 0%, #A0522D 100%);
-  color: #fff;
-  border: 1px solid #8B4513;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 .era-sponsors-container {
@@ -166,16 +84,16 @@
 .sponsor-badge {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  /* Match meta-pill height */
+  height: 22px;
   padding: 0 8px;
   box-sizing: border-box;
-  border-radius: 4px;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
 .sponsor-badge.clickable {
@@ -183,18 +101,17 @@
 }
 
 .sponsor-badge.clickable:hover {
-  filter: brightness(1.15);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  filter: brightness(1.12);
+  border-color: var(--color-text-light);
 }
 
 .sponsor-badge-link {
   text-decoration: none;
 }
 
-/* Admin Edit Link (pencil icon) */
 .admin-edit-link {
   margin-left: 8px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   opacity: 0.6;
   text-decoration: none;
   color: inherit;
@@ -202,63 +119,29 @@
 
 .admin-edit-link:hover {
   opacity: 1;
-  color: var(--color-accent, #646cff);
+  color: var(--color-accent);
 }
 
-/* Admin Edit Link (Name Wrapper) */
 .admin-edit-link-name {
   text-decoration: none;
   color: inherit;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
 .admin-edit-link-name:hover {
   text-decoration: none;
-  color: var(--color-primary);
-  filter: brightness(1.2);
-  /* Slight pop if primary matches background poorly */
+  color: var(--color-accent);
 }
 
 .era-status {
-  font-style: italic;
-  color: #888;
-  text-transform: capitalize;
+  font-family: var(--font-family-mono);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
   margin-top: 8px;
-  font-size: 0.8rem;
-}
-
-.data-preview {
-  margin-top: 30px;
-  padding: 15px;
-  background-color: #2a2a2a;
-  border-radius: 6px;
-  border: 1px solid #444;
-}
-
-.data-preview summary {
-  cursor: pointer;
-  font-weight: 500;
-  color: #ccc;
-  user-select: none;
-}
-
-.data-preview summary:hover {
-  color: var(--color-accent, #646cff);
-}
-
-.data-preview pre {
-  margin-top: 15px;
-  padding: 15px;
-  background-color: #1a1a1a;
-  border-radius: 4px;
-  overflow-x: auto;
-  font-size: 0.75rem;
-  max-height: 400px;
-  overflow-y: auto;
-  color: #ccc;
-  border: 1px solid #333;
+  font-size: 0.72rem;
 }
 
 @media (max-width: 600px) {
@@ -269,113 +152,82 @@
 }
 
 /* --- Timeline Events --- */
-
 .timeline-event {
   display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 15px;
-  padding: 10px 15px;
-  background-color: transparent;
-  /* Distinct from era cards */
-  border-radius: 6px;
-  /* border: 1px dashed #444; */
-  /* Optional: dashed border for connector feel */
+  grid-template-columns: 84px 1fr;
+  gap: 16px;
+  padding: 10px 16px;
+  background-color: var(--color-canvas);
+  border-bottom: 1px solid var(--color-border);
   align-items: center;
-  margin: -5px 0;
-  /* Tighten gap */
   position: relative;
 }
 
-/* Connector Line (concept) */
-/* .timeline-event::before {
-    content: '';
-    position: absolute;
-    left: 40px;
-    top: -15px;
-    bottom: -15px;
-    width: 2px;
-    background: #444;
-    z-index: 0;
-} */
+.timeline-event:last-child {
+  border-bottom: none;
+}
 
 .event-year {
-  font-size: 1rem;
+  font-family: var(--font-family-mono);
+  font-size: 0.85rem;
   font-weight: 500;
-  color: #888;
+  color: var(--color-text-muted);
   display: flex;
   justify-content: flex-end;
-  /* Right align year to act as annotation */
-  padding-right: 15px;
+  padding-right: 12px;
 }
 
 .event-content-wrapper {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: 15px;
-  border-left: 2px dashed #555;
-  /* Visual connection line */
+  padding-left: 14px;
+  border-left: 1px solid var(--color-border-strong);
 }
 
 .event-main-info {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #ddd;
-  font-size: 0.95rem;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
 }
 
 .event-icon {
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .event-label {
   font-weight: 500;
-  color: #ccc;
+  color: var(--color-text-secondary);
 }
 
 .event-related-team-link {
-  color: var(--color-accent, #646cff);
+  color: var(--color-accent);
   text-decoration: none;
   font-weight: 600;
 }
 
 .event-related-team-link:hover {
+  color: var(--color-text-light);
   text-decoration: underline;
 }
 
 .event-related-team {
   font-weight: 600;
-  color: #ccc;
+  color: var(--color-text-primary);
 }
 
 .event-sub-info {
-  font-size: 0.8rem;
-  color: #777;
-  margin-left: 28px;
-  /* Align with text start (icon width approx) */
+  font-family: var(--font-family-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  margin-left: 24px;
 }
 
 .event-notes {
-  font-size: 0.85rem;
-  font-style: italic;
-  color: #999;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
   margin-top: 2px;
-  margin-left: 28px;
-}
-
-/* Specific Event Types */
-.timeline-event.event-merge-in .event-content-wrapper {
-  border-left-color: #4caf50;
-  /* Green for incoming */
-}
-
-.timeline-event.event-merge-out .event-content-wrapper {
-  border-left-color: #ff9800;
-  /* Orange for outgoing */
-}
-
-.timeline-event.event-split .event-content-wrapper {
-  border-left-color: #2196f3;
-  /* Blue for splits */
+  margin-left: 24px;
 }

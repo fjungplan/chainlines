@@ -27,8 +27,9 @@ describe('ImprintPage', () => {
     it('switches to concise English content when language toggle is clicked', () => {
         render(<ImprintPage />);
 
-        const toggleButton = screen.getByRole('button', { name: /switch to english/i });
-        fireEvent.click(toggleButton);
+        const enButton = screen.getByRole('button', { name: 'EN' });
+        fireEvent.click(enButton);
+        expect(enButton).toHaveAttribute('aria-pressed', 'true');
 
         expect(screen.getByRole('heading', { name: 'Legal Notice' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeInTheDocument();

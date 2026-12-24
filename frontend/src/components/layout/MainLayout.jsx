@@ -20,7 +20,18 @@ function Layout() {
       <header className="layout-header">
         <div className="layout-header-content">
           <Link to="/" className="layout-title-link">
-            <h1 className="layout-title">ChainLines</h1>
+            <img
+              src="/favicon.svg"
+              alt=""
+              className="layout-logo-mark"
+              width="34"
+              height="34"
+              aria-hidden="true"
+            />
+            <span className="layout-brand">
+              <span className="layout-title">ChainLines</span>
+              <span className="layout-subtitle">Visualizing Pro Cycling Team History</span>
+            </span>
           </Link>
           <nav className="layout-nav">
             <HamburgerMenu />

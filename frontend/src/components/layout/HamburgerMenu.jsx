@@ -31,11 +31,18 @@ export default function HamburgerMenu() {
         title="Navigation"
         aria-label="Toggle navigation menu"
       >
-        <span className="hamburger-icon">
-          <span></span>
-          <span></span>
-          <span></span>
-        </span>
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="currentColor"
+          aria-hidden="true"
+          shapeRendering="crispEdges"
+        >
+          <rect x="0" y="2" width="16" height="2" />
+          <rect x="0" y="7" width="16" height="2" />
+          <rect x="0" y="12" width="16" height="2" />
+        </svg>
       </button>
 
       {isOpen && (

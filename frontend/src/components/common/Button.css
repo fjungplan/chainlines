@@ -1,146 +1,169 @@
-/* ===== BUTTONS ===== */
-/* Button Base - "Boring" Dark Grey / Anthracite for ALL buttons */
+/* ===== BUTTONS — 0px Sharp Minimal Deep Navy / Bone ===== */
 button,
 .btn {
-   font-family: inherit;
+   font-family: var(--font-family-mono);
    height: var(--input-height);
-   padding: 0 1.2rem;
-   font-size: 0.95rem;
+   padding: 0 1.1rem;
+   font-size: 0.74rem;
    font-weight: 600;
-   border-radius: var(--radius-md);
+   text-transform: uppercase;
+   letter-spacing: var(--tracking-label);
+   border-radius: 0;
    cursor: pointer;
-   transition: var(--transition-normal);
+   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
    display: inline-flex;
    align-items: center;
    justify-content: center;
+   gap: 0.45rem;
    white-space: nowrap;
 
-   /* Default / Base Style */
    background-color: var(--color-bg-primary);
-   /* #2a2a2a */
    border: 1px solid var(--color-border-light);
-   /* #555 */
    color: var(--color-text-primary);
-   /* #e0e0e0 */
 }
 
 button:hover,
 .btn:hover {
    background-color: var(--color-bg-tertiary);
-   /* #444 */
-   border-color: #666;
+   border-color: var(--color-border-strong);
    color: var(--color-text-light);
-   /* #fff */
 }
 
 button:disabled,
 .btn:disabled {
-   opacity: 0.5;
+   opacity: 0.42;
    cursor: not-allowed;
    pointer-events: none;
 }
 
 button:focus-visible,
 .btn:focus-visible {
-   outline: 2px solid var(--color-border-focus);
+   outline: 1px solid var(--color-border-focus);
    outline-offset: 2px;
 }
 
 /* === VARIANTS === */
 
-/* Primary, Secondary, Success, Danger - currently sharing 'Default' look effectively, 
-   but we explicitly define them to ensure consistency if base changes. 
-   Per user request/previous css: they were overrides to kill specific colors. */
+/* Primary CTA — high-contrast matte Bone block on Deep Navy */
+.btn-primary {
+   background-color: var(--color-cta-bg);
+   border: 1px solid var(--color-cta-bg);
+   color: var(--color-cta-fg);
+}
 
-.btn-primary,
-.btn-secondary,
-.btn-success,
-.btn-danger {
-   background-color: var(--color-bg-primary);
-   border: 1px solid var(--color-border-light);
+.btn-primary:hover {
+   background-color: var(--color-cta-hover);
+   border-color: var(--color-cta-hover);
+   color: var(--color-cta-fg);
+}
+
+/* Secondary — quiet elevated matte panel */
+.btn-secondary {
+   background-color: var(--color-bg-tertiary);
+   border: 1px solid var(--color-border-strong);
    color: var(--color-text-primary);
 }
 
-.btn-primary:hover,
-.btn-secondary:hover,
-.btn-success:hover,
-.btn-danger:hover {
-   background-color: var(--color-bg-tertiary);
-   border-color: #666;
+.btn-secondary:hover {
+   background-color: #283649;
+   border-color: var(--color-text-secondary);
    color: var(--color-text-light);
 }
 
-/* Outline (similar to default but maybe explicit transparent bg?) */
+/* Success — matte sage hairline */
+.btn-success {
+   background-color: var(--color-status-approved-bg);
+   border: 1px solid var(--color-status-approved-border);
+   color: var(--color-status-approved-text);
+}
+
+.btn-success:hover {
+   background-color: rgba(126, 170, 138, 0.24);
+   border-color: var(--color-status-approved);
+   color: var(--color-text-light);
+}
+
+/* Danger — matte rust hairline */
+.btn-danger {
+   background-color: transparent;
+   border: 1px solid var(--color-status-rejected-border);
+   color: var(--color-status-rejected-text);
+}
+
+.btn-danger:hover {
+   background-color: var(--color-status-rejected-bg);
+   border-color: var(--color-status-rejected);
+   color: var(--color-text-light);
+}
+
+/* Outline */
 .btn-outline {
    background-color: transparent;
    border: 1px solid var(--color-border-light);
-   color: var(--color-text-primary);
+   color: var(--color-text-secondary);
 }
 
 .btn-outline:hover {
-   background-color: rgba(255, 255, 255, 0.05);
-   border-color: var(--color-text-light);
+   background-color: var(--color-bg-tertiary);
+   border-color: var(--color-border-strong);
    color: var(--color-text-light);
 }
 
-/* Ghost / Text Button (No border, transparent bg) */
+/* Ghost */
 .btn-ghost {
    background-color: transparent;
    border: 1px solid transparent;
-   color: var(--color-text-primary);
+   color: var(--color-text-secondary);
 }
 
 .btn-ghost:hover {
-   background-color: rgba(255, 255, 255, 0.05);
+   background-color: var(--color-bg-tertiary);
    color: var(--color-text-light);
 }
 
-/* Icon Button (Square, centered) */
+/* Icon Button (Square) */
 .btn-icon {
    padding: 0;
    width: var(--input-height);
-   /* Square */
    background-color: transparent;
-   border: none;
+   border: 1px solid transparent;
    color: var(--color-text-secondary);
 }
 
 .btn-icon:hover {
-   background-color: rgba(255, 255, 255, 0.1);
+   background-color: var(--color-bg-tertiary);
+   border-color: var(--color-border);
    color: var(--color-text-light);
 }
 
 /* === SIZES === */
 
-/* Small */
 .btn-sm {
    height: 32px;
-   padding: 0 0.8rem;
-   font-size: 0.85rem;
+   padding: 0 0.75rem;
+   font-size: 0.68rem;
 }
 
 .btn-sm.btn-icon {
    width: 32px;
 }
 
-/* Large */
 .btn-lg {
-   height: 48px;
-   padding: 0 1.5rem;
-   font-size: 1.1rem;
+   height: 46px;
+   padding: 0 1.4rem;
+   font-size: 0.8rem;
 }
 
 /* === STATES === */
 
 .btn.active,
 .btn:active {
-   background-color: var(--color-primary);
-   border-color: var(--color-primary);
-   color: white;
+   background-color: var(--color-accent-soft);
+   border-color: var(--color-accent);
+   color: var(--color-text-light);
 }
 
 /* === TILE VARIANT === */
-/* Large clickable card/tile for admin panels and dashboards */
 .btn-tile {
    display: flex;
    flex-direction: row;
@@ -148,26 +171,29 @@ button:focus-visible,
    justify-content: flex-start;
    text-align: left;
    height: auto;
-   min-height: 100px;
+   min-height: 96px;
    padding: 1rem 1.25rem;
-   background-color: var(--color-bg-primary);
+   background-color: var(--color-bg-secondary);
    border: 1px solid var(--color-border-light);
-   border-radius: var(--radius-md);
+   border-radius: 0;
    color: var(--color-text-primary);
    text-decoration: none;
+   text-transform: none;
+   letter-spacing: normal;
+   font-family: var(--font-family-base);
    gap: 1rem;
-   transition: var(--transition-normal);
+   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .btn-tile:hover {
    background-color: var(--color-bg-tertiary);
-   border-color: #666;
+   border-color: var(--color-accent);
    color: var(--color-text-light);
    text-decoration: none;
 }
 
 .btn-tile:focus-visible {
-   outline: 2px solid var(--color-border-focus);
+   outline: 1px solid var(--color-border-focus);
    outline-offset: 2px;
 }
 
@@ -178,9 +204,9 @@ button:focus-visible,
    flex-shrink: 0;
    width: 48px;
    height: 48px;
-   font-size: 1.5rem;
-   color: var(--color-text-secondary, #aaa);
-   border-right: 1px solid var(--color-border-light);
+   font-size: 1.35rem;
+   color: var(--color-accent);
+   border-right: 1px solid var(--color-border);
    padding-right: 1rem;
 }
 
@@ -197,21 +223,23 @@ button:focus-visible,
 
 .btn-tile h3 {
    margin: 0;
-   font-size: 1rem;
-   font-weight: 600;
-   color: var(--color-text-light, #fff);
+   font-size: 0.92rem;
+   font-weight: 700;
+   text-transform: uppercase;
+   letter-spacing: 0.05em;
+   color: var(--color-text-light);
 }
 
 .btn-tile p {
    margin: 0;
-   font-size: 0.85rem;
+   font-size: 0.84rem;
    font-weight: 400;
-   color: var(--color-text-secondary, #aaa);
-   line-height: 1.3;
+   color: var(--color-text-secondary);
+   line-height: 1.4;
 }
 
 .btn-tile.disabled {
-   opacity: 0.5;
+   opacity: 0.42;
    cursor: not-allowed;
    pointer-events: none;
 }
@@ -220,83 +248,72 @@ button:focus-visible,
 .header-left {
    display: flex;
    align-items: center;
-   gap: 1.5rem;
+   gap: 1.25rem;
 }
 
-/* === BACK BUTTON === */
-.back-btn {
-   background: none;
-   border: none;
-   color: var(--color-text-secondary, #a0aec0);
+/* === BACK BUTTON / LINK === */
+.back-btn,
+.back-link {
+   background: transparent;
+   border: 1px solid var(--color-border);
+   color: var(--color-text-secondary);
    cursor: pointer;
    line-height: 1;
-   padding: 0.5rem;
-   border-radius: 50%;
-   transition: all 0.2s;
-   display: flex;
+   width: 34px;
+   height: 34px;
+   padding: 0;
+   border-radius: 0;
+   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+   display: inline-flex;
    align-items: center;
    justify-content: center;
-}
-
-.back-btn svg {
-   width: 28px;
-   height: 28px;
-}
-
-.back-btn:hover {
-   color: var(--color-text-light, #fff);
-   background-color: var(--color-bg-tertiary, #444);
-}
-
-/* Back Link (for <Link> elements) */
-.back-link {
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   color: var(--color-text-secondary, #a0aec0);
    text-decoration: none;
-   padding: 0.5rem;
-   border-radius: 50%;
-   transition: all 0.2s;
 }
 
+.back-btn svg,
 .back-link svg {
-   width: 28px;
-   height: 28px;
+   width: 18px;
+   height: 18px;
 }
 
+.back-btn:hover,
 .back-link:hover {
-   color: var(--color-text-light, #fff);
-   background-color: var(--color-bg-tertiary, #444);
+   color: var(--color-text-light);
+   background-color: var(--color-bg-tertiary);
+   border-color: var(--color-border-strong);
 }
 
-/* === PROTECTED/STATUS TOGGLE === */
+/* === PROTECTED / STATUS TOGGLE === */
 .protected-toggle,
 .status-toggle {
-   display: flex;
+   display: inline-flex;
    align-items: center;
    gap: 0.5rem;
-   color: var(--color-text-primary, #e2e8f0);
+   color: var(--color-text-primary);
    cursor: pointer;
-   font-size: 0.85rem;
-   background: var(--color-bg-primary, #2a2a2a);
-   padding: 2px 8px;
-   border-radius: 4px;
-   border: 1px solid var(--color-border-light, #444);
+   font-family: var(--font-family-mono);
+   font-size: 0.72rem;
+   text-transform: uppercase;
+   letter-spacing: var(--tracking-label);
+   background: var(--color-bg-primary);
+   padding: 4px 10px;
+   border-radius: 0;
+   border: 1px solid var(--color-border-light);
 }
 
 .protected-toggle:hover,
 .status-toggle:hover {
-   border-color: #666;
+   border-color: var(--color-border-strong);
 }
 
 .protected-toggle input,
 .status-toggle input {
    margin: 0;
+   accent-color: var(--color-accent);
 }
 
 .protected-toggle.disabled,
 .status-toggle.disabled {
-   opacity: 0.5;
+   opacity: 0.45;
    cursor: not-allowed;
 }

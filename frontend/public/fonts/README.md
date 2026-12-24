@@ -1,28 +1,24 @@
-# Self-Hosted Montserrat Fonts
+# Self-Hosted Fonts (Inter + IBM Plex Mono)
 
-This directory contains self-hosted Montserrat font files for GDPR compliance.
+This directory contains self-hosted WOFF2 fonts for GDPR compliance (zero external font CDN requests).
 
 ## Files
 
-- `Montserrat-Regular.woff2` / `Montserrat-Regular.woff` - Regular (400) weight
-- `Montserrat-SemiBold.woff2` / `Montserrat-SemiBold.woff` - SemiBold (600) weight
-- `Montserrat-Bold.woff2` / `Montserrat-Bold.woff` - Bold (700) weight
+### Inter Variable (`100 900`, normal & italic)
+- `inter-latin-wght-normal.woff2` / `inter-latin-ext-wght-normal.woff2`
+- `inter-latin-wght-italic.woff2` / `inter-latin-ext-wght-italic.woff2`
+
+### IBM Plex Mono (`400`, `500`, `600`, normal)
+- `ibm-plex-mono-latin-{400,500,600}-normal.woff2`
+- `ibm-plex-mono-latin-ext-{400,500,600}-normal.woff2`
 
 ## License
 
-Montserrat is licensed under the SIL Open Font License (OFL) 1.1.
-See: https://opensource.org/licenses/OFL-1.1
+Both **Inter** and **IBM Plex Mono** are licensed under the SIL Open Font License 1.1 (OFL-1.1):
+https://opensource.org/licenses/OFL-1.1
 
-## Download
-
-Montserrat fonts can be downloaded from:
-- GitHub: https://github.com/JulietaUlanova/Montserrat/releases
-- Google Fonts: https://fonts.google.com/specimen/Montserrat
-
-## GDPR Compliance
-
-These fonts are self-hosted (not served from Google Fonts CDN) to ensure compliance with GDPR regulations (German DSGVO). This prevents automatic IP address transmission to Google's servers.
+Files sourced from `@fontsource-variable/inter` (v5.3.2) and `@fontsource/ibm-plex-mono` (v5.3.2).
 
 ## Usage
 
-See `/src/index.css` for @font-face declarations and font usage across the site.
+See `/src/index.css` for `@font-face` declarations and `--font-family-base` / `--font-family-mono` tokens.

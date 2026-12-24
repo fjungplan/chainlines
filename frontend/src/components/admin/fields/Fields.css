@@ -1,146 +1,195 @@
-/* Field Components Styling */
+/* Field Components — 0px Sharp Minimal Deep Navy / Bone */
 
 .field-group {
-    margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .field-group label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-    color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
 }
 
 .field-group input[type="number"],
 .field-group input[type="text"] {
-    width: 100%;
-    padding: 0.5rem;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-    background: var(--color-bg-primary);
-    color: var(--color-text-primary);
-    font-size: 0.95rem;
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 0;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
 }
 
 .field-group input[type="number"]:focus,
 .field-group input[type="text"]:focus {
-    outline: none;
-    border-color: var(--color-primary);
+  outline: none;
+  border-color: var(--color-border-focus);
 }
 
 /* Slider Field */
 .slider-field .slider-container {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .slider-field input[type="range"] {
-    flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--color-border);
-    outline: none;
-    appearance: none;
-    -webkit-appearance: none;
+  flex: 1;
+  height: 2px;
+  border-radius: 0;
+  background: var(--color-border-strong);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .slider-field input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--color-primary);
-    cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--color-accent);
+  border: 1px solid var(--color-bg-primary);
+  cursor: pointer;
 }
 
 .slider-field input[type="range"]::-moz-range-thumb {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--color-primary);
-    cursor: pointer;
-    border: none;
+  width: 12px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--color-accent);
+  cursor: pointer;
+  border: 1px solid var(--color-bg-primary);
 }
 
 .slider-value {
-    min-width: 60px;
-    text-align: right;
-    font-family: 'Courier New', monospace;
-    color: var(--color-text-secondary);
+  min-width: 56px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
 }
 
-/* Toggle Field */
+/* Toggle Field — Sharp 0px Switch */
+.toggle-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+.toggle-field label {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
 .toggle-field input[type="checkbox"] {
-    width: 44px;
-    height: 24px;
-    appearance: none;
-    background: var(--color-border);
-    border-radius: 12px;
-    position: relative;
-    cursor: pointer;
-    transition: background 0.2s;
+  width: 36px;
+  height: 20px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 3px;
+  cursor: pointer;
+  margin: 0;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.toggle-field input[type="checkbox"]:hover {
+  border-color: var(--color-text-secondary);
 }
 
 .toggle-field input[type="checkbox"]:checked {
-    background: var(--color-primary);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .toggle-field input[type="checkbox"]::before {
-    content: '';
-    position: absolute;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: white;
-    top: 3px;
-    left: 3px;
-    transition: transform 0.2s;
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 0;
+  background: var(--color-text-secondary);
+  transform: translateX(0);
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
 }
 
 .toggle-field input[type="checkbox"]:checked::before {
-    transform: translateX(20px);
+  transform: translateX(16px);
+  background: var(--color-text-dark);
 }
 
-/* Info Tooltip */
+.toggle-field input[type="checkbox"]:focus-visible {
+  outline: 1px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+/* Info Tooltip — Clean borderless SVG sized to uppercase label cap height */
 .info-tooltip {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--color-border);
-    color: var(--color-text-secondary);
-    font-size: 0.75rem;
-    cursor: help;
-    user-select: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: help;
+  user-select: none;
+  transition: color var(--transition-fast);
+}
+
+.info-tooltip svg {
+  display: block;
 }
 
 .info-tooltip:hover,
 .info-tooltip:focus-visible {
-    background: var(--color-primary);
-    color: white;
-    outline: none;
+  color: var(--color-accent);
+  outline: none;
 }
 
 .tooltip-content {
-    position: fixed;
-    max-width: 240px;
-    padding: 0.5rem 0.75rem;
-    background: #2b2b2b;
-    border: 1px solid var(--color-border-light, #555);
-    color: white;
-    font-size: 0.78rem;
-    font-weight: 400;
-    line-height: 1.4;
-    border-radius: 6px;
-    white-space: normal;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    z-index: 2000;
-    pointer-events: none;
+  position: fixed;
+  max-width: 248px;
+  padding: 8px 10px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: normal;
+  border-radius: 0;
+  white-space: normal;
+  box-shadow: var(--shadow-lg);
+  z-index: 2000;
+  pointer-events: none;
 }
