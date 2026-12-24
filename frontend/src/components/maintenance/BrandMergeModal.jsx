@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { sponsorsApi } from '../../api/sponsors';
 import { LoadingSpinner } from '../Loading';
+import { ArrowRight, Merge } from 'lucide-react';
 import Button from '../common/Button';
+import Modal from '../common/Modal';
 import './SponsorEditor.css';
 
 /**
@@ -102,120 +104,17 @@ export default function BrandMergeModal({ isOpen, sourceBrand, onClose, onSucces
     if (!isOpen || !sourceBrand) return null;
 
     return (
-        <div className="editor-overlay" onClick={onClose}>
-            <div className="editor-modal" style={{ maxWidth: '600px' }} onClick={e => e.stopPropagation()}>
-                {/* Header */}
-                <div className="editor-header" style={{ borderBottom: '1px solid #444', padding: '1rem 1.5rem' }}>
-                    <div className="header-left">
-                        <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Merge Brand</h2>
-                    </div>
-                </div>
-
-                {/* Body */}
-                <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1, minHeight: '300px' }}>
-                    {error && <div className="error-banner">{error}</div>}
-
-                    {step === 'search' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '1rem' }}>
-                                You are merging <strong style={{ color: '#fed7aa' }}>{sourceBrand.brand_name}</strong>.
-                                <br />
-                                All links will be moved to the target brand, and this source brand will be deleted.
-                            </p>
-
-                            <div className="form-group">
-                                <label>Search Target Brand</label>
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search brands..."
-                                    autoFocus
-                                />
-                            </div>
-
-                            {searchLoading && <LoadingSpinner />}
-
-                            {!searchLoading && searchResults.length > 0 && (
-                                <div className="brands-list">
-                                    {searchResults.map(brand => (
-                                        <div
-                                            key={brand.brand_id}
-                                            className="brand-item"
-                                            onClick={() => handleSelectTarget(brand)}
-                                        >
-                                            <div className="brand-color" style={{ backgroundColor: brand.default_hex_color }}></div>
-                                            <div className="brand-info">
-                                                <div className="brand-name">{brand.brand_name}</div>
-                                                {brand.display_name && <div className="brand-display">{brand.display_name}</div>}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
+        <Modal
+            open={isOpen && !!sourceBrand}
+            title="Merge Brand"
+            size="md"
+            onClose={onClose}
+            footer={
+                <>
+                    <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
                     {step === 'confirm' && (
-                        <div style={{ textAlign: 'center' }}>
-                            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🔀</div>
-                            <h3>Confirm Merge</h3>
-
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '1rem',
-                                margin: '2rem 0',
-                                padding: '1rem',
-                                background: '#1e293b',
-                                borderRadius: '8px'
-                            }}>
-                                <span style={{ color: '#fca5a5' }}>{sourceBrand.brand_name}</span>
-                                <span style={{ color: '#94a3b8' }}>➔</span>
-                                <span style={{ color: '#86efac', fontWeight: 'bold' }}>{targetBrand.brand_name}</span>
-                            </div>
-
-                            <p style={{ color: '#e2e8f0', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                                This action is <strong>irreversible</strong>.
-                                <br />
-                                Any overlapping eras will combine prominence and keep the best rank.
-                            </p>
-
-                            <div className="form-group" style={{ textAlign: 'left' }}>
-                                <label htmlFor="merge-reason" style={{ display: 'block', marginBottom: '0.5rem', color: '#e2e8f0' }}>Justification / Source Notes</label>
-                                <textarea
-                                    id="merge-reason"
-                                    value={reason}
-                                    onChange={(e) => setReason(e.target.value)}
-                                    placeholder="Reason for merge (e.g. 'Duplicate brand', 'Official merger 2024')"
-                                    rows={3}
-                                    className="brand-editor-textarea"
-                                    style={{
-                                        width: '100%',
-                                        background: '#0f172a',
-                                        border: '1px solid #334155',
-                                        borderRadius: '4px',
-                                        color: 'white',
-                                        padding: '0.75rem',
-                                        resize: 'vertical'
-                                    }}
-                                />
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer */}
-                <div className="editor-footer" style={{ padding: '0.75rem 1.5rem' }}>
-                    <div className="footer-actions-left">
-                        <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
-                        {step === 'confirm' && (
+                        <>
                             <Button variant="secondary" onClick={() => setStep('search')} disabled={submitting}>Back</Button>
-                        )}
-                    </div>
-                    <div className="footer-actions-right">
-                        {step === 'confirm' && (
                             <Button
                                 variant="danger"
                                 onClick={handleMerge}
@@ -223,10 +122,95 @@ export default function BrandMergeModal({ isOpen, sourceBrand, onClose, onSucces
                             >
                                 {submitting ? 'Merging...' : 'Confirm Merge'}
                             </Button>
+                        </>
+                    )}
+                </>
+            }
+        >
+            <div style={{ minHeight: '260px' }}>
+                {error && <div className="error-banner">{error}</div>}
+
+                {step === 'search' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+                            You are merging <strong style={{ color: 'var(--color-accent)' }}>{sourceBrand.brand_name}</strong>.
+                            <br />
+                            All links will be moved to the target brand, and this source brand will be deleted.
+                        </p>
+
+                        <div className="form-group">
+                            <label>Search Target Brand</label>
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Search brands..."
+                                autoFocus
+                            />
+                        </div>
+
+                        {searchLoading && <LoadingSpinner />}
+
+                        {!searchLoading && searchResults.length > 0 && (
+                            <div className="brands-list">
+                                {searchResults.map(brand => (
+                                    <div
+                                        key={brand.brand_id}
+                                        className="brand-item"
+                                        onClick={() => handleSelectTarget(brand)}
+                                    >
+                                        <div className="brand-color" style={{ backgroundColor: brand.default_hex_color }}></div>
+                                        <div className="brand-info">
+                                            <div className="brand-name">{brand.brand_name}</div>
+                                            {brand.display_name && <div className="brand-display">{brand.display_name}</div>}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
                         )}
                     </div>
-                </div>
+                )}
+
+                {step === 'confirm' && (
+                    <div style={{ textAlign: 'center' }}>
+                        <Merge size={28} strokeWidth={1.75} style={{ color: 'var(--color-accent)', marginBottom: '0.75rem' }} aria-hidden="true" />
+                        <h3 style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Confirm Merge</h3>
+
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '1rem',
+                            margin: '1.5rem 0',
+                            padding: '1rem',
+                            background: 'var(--color-bg-primary)',
+                            border: '1px solid var(--color-border-strong)'
+                        }}>
+                            <span style={{ color: 'var(--color-status-rejected-text)' }}>{sourceBrand.brand_name}</span>
+                            <ArrowRight size={16} style={{ color: 'var(--color-text-muted)' }} aria-hidden="true" />
+                            <span style={{ color: 'var(--color-status-approved-text)', fontWeight: 600 }}>{targetBrand.brand_name}</span>
+                        </div>
+
+                        <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+                            This action is <strong>irreversible</strong>.
+                            <br />
+                            Any overlapping eras will combine prominence and keep the best rank.
+                        </p>
+
+                        <div className="form-group" style={{ textAlign: 'left' }}>
+                            <label htmlFor="merge-reason">Justification / Source Notes</label>
+                            <textarea
+                                id="merge-reason"
+                                value={reason}
+                                onChange={(e) => setReason(e.target.value)}
+                                placeholder="Reason for merge (e.g. 'Duplicate brand', 'Official merger 2024')"
+                                rows={3}
+                                style={{ width: '100%', resize: 'vertical' }}
+                            />
+                        </div>
+                    </div>
+                )}
             </div>
-        </div>
+        </Modal>
     );
 }

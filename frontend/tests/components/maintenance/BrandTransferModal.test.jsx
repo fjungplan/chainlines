@@ -85,9 +85,9 @@ describe('BrandTransferModal Cleanup', () => {
             reason: '' // reason is empty in the test setup unless we set it
         });
 
-        // 5. Check Close Button position (visual check/selector check)
+        // 5. Check Close Button uses shared Modal close primitive
         const closeBtn = screen.getByRole('button', { name: /close/i });
-        expect(closeBtn).toHaveClass('back-btn');
+        expect(closeBtn).toHaveClass('ui-modal-close');
 
         // 6. Expect prompt
         await waitFor(() => {

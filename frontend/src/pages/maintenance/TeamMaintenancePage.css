@@ -74,27 +74,6 @@
   width: 100px;
 }
 
-.edit-button {
-  background-color: transparent;
-  border: 1px solid var(--color-border-light);
-  color: var(--color-text-secondary);
-  height: 28px;
-  padding: 0 0.65rem;
-  font-family: var(--font-family-mono);
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  border-radius: 0;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.edit-button:hover:not(:disabled) {
-  background-color: var(--color-bg-tertiary);
-  color: var(--color-text-light);
-  border-color: var(--color-border-strong);
-}
-
 /* Split View Layouts */
 .team-split-view {
   display: flex;

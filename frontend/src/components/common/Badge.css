@@ -1,0 +1,74 @@
+/* Centralized Badge — identical 22px height, 0px Sharp Minimal matte tones */
+
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border-radius: 0;
+  font-family: var(--font-family-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  white-space: nowrap;
+}
+
+.ui-badge-dot {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  background-color: currentColor;
+}
+
+.ui-badge-neutral {
+  background-color: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border-light);
+  color: var(--color-text-secondary);
+}
+
+.ui-badge-pending {
+  background-color: var(--color-status-pending-bg);
+  border: 1px solid var(--color-status-pending-border);
+  color: var(--color-status-pending-text);
+}
+
+.ui-badge-approved {
+  background-color: var(--color-status-approved-bg);
+  border: 1px solid var(--color-status-approved-border);
+  color: var(--color-status-approved-text);
+}
+
+.ui-badge-rejected {
+  background-color: var(--color-status-rejected-bg);
+  border: 1px solid var(--color-status-rejected-border);
+  color: var(--color-status-rejected-text);
+}
+
+.ui-badge-reverted {
+  background-color: var(--color-status-reverted-bg);
+  border: 1px solid var(--color-status-reverted-border);
+  color: var(--color-status-reverted-text);
+}
+
+.ui-badge-info {
+  background-color: var(--color-tier-2-bg);
+  border: 1px solid var(--color-tier-2-border);
+  color: var(--color-tier-2-text);
+}
+
+.ui-badge-gold {
+  background-color: var(--color-tier-1-bg);
+  border: 1px solid var(--color-tier-1-border);
+  color: var(--color-tier-1-text);
+}
+
+.ui-badge-bronze {
+  background-color: var(--color-tier-3-bg);
+  border: 1px solid var(--color-tier-3-border);
+  color: var(--color-tier-3-text);
+}

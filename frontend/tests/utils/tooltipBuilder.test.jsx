@@ -115,7 +115,7 @@ describe('TooltipBuilder', () => {
       expect(container.querySelector('.timeline-tooltip-meta-pills')).toBeNull();
     });
 
-    it('highlights the hovered sponsor row without changing era tooltip content', () => {
+    it('highlights the hovered sponsor badge and omits percentages', () => {
       const era = {
         year: 2024,
         name: 'Team Visma',
@@ -128,10 +128,42 @@ describe('TooltipBuilder', () => {
       const { container } = render(
         TooltipBuilder.buildEraTooltip(era, {}, { highlightedSponsorKey: 'b-c' })
       );
-      const items = container.querySelectorAll('.timeline-tooltip-sponsor-list li');
-      expect(items).toHaveLength(2);
-      expect(items[0].className).not.toContain('highlighted');
-      expect(items[1].className).toContain('highlighted');
+      const badges = container.querySelectorAll('.sponsor-badge');
+      expect(badges).toHaveLength(2);
+      expect(badges[0].className).not.toContain('highlighted');
+      expect(badges[1].className).toContain('highlighted');
+      expect(container.textContent).not.toContain('60%');
+      expect(container.textContent).not.toContain('40%');
+      expect(container.querySelector('.timeline-tooltip-sponsor-divider')).toBeNull();
+    });
+
+    it('separates named sponsors (>0%) and 0% sponsors with a horizontal divider without showing percentages', () => {
+      const node = {
+        id: 'node-3',
+        founding_year: 2020,
+        dissolution_year: null,
+        eras: [
+          {
+            year: 2024,
+            name: 'Alpecin - Deceuninck',
+            sponsors: [
+              { brand: 'Alpecin', color: '#1e40af', prominence: 60 },
+              { brand: 'Canyon', color: '#000000', prominence: 0 },
+              { brand: 'Deceuninck', color: '#1d4ed8', prominence: 40 },
+              { brand: 'Zwift', color: '#f97316', prominence: 0 },
+            ]
+          }
+        ]
+      };
+
+      const { container } = render(TooltipBuilder.buildNodeTooltip(node));
+      expect(container.querySelector('.timeline-tooltip-sponsor-divider')).not.toBeNull();
+      expect(container.textContent).not.toContain('%');
+
+      const primary = container.querySelectorAll('.timeline-tooltip-sponsor-group-primary .sponsor-badge');
+      const secondary = container.querySelectorAll('.timeline-tooltip-sponsor-group-secondary .sponsor-badge');
+      expect(Array.from(primary).map(el => el.textContent)).toEqual(['Alpecin', 'Deceuninck']);
+      expect(Array.from(secondary).map(el => el.textContent)).toEqual(['Canyon', 'Zwift']);
     });
   });
 

@@ -1,9 +1,22 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpDown, ArrowUpNarrowWide, ArrowDownWideNarrow, Settings } from 'lucide-react';
+import Badge from '../components/common/Badge';
+import Button from '../components/common/Button';
+import Modal from '../components/common/Modal';
 import { useAuth } from '../contexts/AuthContext';
 import { optimizerApi } from '../api/optimizer';
 import '../components/common/Button.css';
+
+const OPTIMIZER_STATUS_TONES = {
+    cached: 'approved',
+    completed: 'approved',
+    stale: 'pending',
+    optimizing: 'info',
+    running: 'info',
+    failed: 'rejected',
+    pending: 'reverted',
+};
 
 const POLLING_INTERVAL = 5000;
 
@@ -331,18 +344,18 @@ export default function AdminOptimizer() {
                                                         })() : '-'}
                                                     </td>
                                                     <td>
-                                                        <span className={`status-badge status-${f.status || 'pending'}`}>
+                                                        <Badge tone={OPTIMIZER_STATUS_TONES[f.status] || 'reverted'} dot>
                                                             {f.status || 'UNKNOWN'}
-                                                        </span>
+                                                        </Badge>
                                                     </td>
                                                     <td className="actions-col">
-                                                        <button
-                                                            className="btn btn-secondary btn-sm"
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
                                                             onClick={() => handleViewLogs(f.family_hash)}
-                                                            style={{ padding: '0.25rem 0.5rem', minWidth: 'auto' }}
                                                         >
                                                             Logs
-                                                        </button>
+                                                        </Button>
                                                     </td>
                                                 </tr>
                                             ))
@@ -355,39 +368,33 @@ export default function AdminOptimizer() {
                 </div>
 
                 {/* Log Modal */}
-                {showLogModal && (
-                    <div className="modal-overlay">
-                        <div className="modal-content log-viewer-modal">
-                            <div className="modal-header">
-                                <h2>Optimizer Execution Log - Family {selectedFamilyHash?.substring(0, 8)}</h2>
-                                <button
-                                    onClick={() => {
-                                        setShowLogModal(false);
-                                        setSelectedFamilyHash(null);
-                                    }}
-                                    className="close-btn"
-                                    title="Close"
-                                >
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                                    </svg>
-                                </button>
-                            </div>
-                            <div className="log-modal-body">
-                                <div className="log-container" ref={logContainerRef}>
-                                    <pre>{loadingLog ? "Loading logs..." : (logContent || "No logs found for this run.")}</pre>
-                                </div>
-                            </div>
-                            <div className="modal-footer">
-                                <button className="btn btn-secondary" onClick={() => {
-                                    setShowLogModal(false);
-                                    setSelectedFamilyHash(null);
-                                }}>Close Viewer</button>
-                            </div>
+                <Modal
+                    open={showLogModal}
+                    size="xl"
+                    flush
+                    title={`Optimizer Execution Log — Family ${selectedFamilyHash?.substring(0, 8) || ''}`}
+                    onClose={() => {
+                        setShowLogModal(false);
+                        setSelectedFamilyHash(null);
+                    }}
+                    footer={
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setShowLogModal(false);
+                                setSelectedFamilyHash(null);
+                            }}
+                        >
+                            Close Viewer
+                        </Button>
+                    }
+                >
+                    <div className="log-modal-body" style={{ flex: 1, overflow: 'hidden', background: 'var(--color-canvas)', display: 'flex', flexDirection: 'column' }}>
+                        <div className="log-container" ref={logContainerRef}>
+                            <pre>{loadingLog ? "Loading logs..." : (logContent || "No logs found for this run.")}</pre>
                         </div>
                     </div>
-                )}
+                </Modal>
 
                 <style jsx="true">{`
                 .spin {
@@ -397,31 +404,7 @@ export default function AdminOptimizer() {
                 @keyframes spin {
                     100% { transform: rotate(360deg); }
                 }
-                
-                /* Import Scraper parity styles if not globally available */
-                .status-badge {
-                    display: inline-block;
-                    padding: 0.25rem 0.5rem;
-                    border-radius: var(--radius-sm);
-                    font-size: 0.75rem;
-                    font-weight: 600;
-                    text-transform: uppercase;
-                }
-                .status-cached { background-color: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
-                .status-stale { background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-                .status-optimizing { background-color: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
-                .status-pending { background-color: rgba(107, 114, 128, 0.2); color: #d1d5db; border: 1px solid rgba(107, 114, 128, 0.4); }
-
-                /* Action Column Parity */
                 .actions-col { text-align: right; width: 80px; }
-
-                /* Force no underline for button-styled links */
-                .btn {
-                    text-decoration: none !important;
-                }
-                .btn:hover {
-                    text-decoration: none !important;
-                }
             `}</style>
             </div>
         </div>

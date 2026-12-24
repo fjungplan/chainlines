@@ -94,18 +94,8 @@
   font-size: 0.74rem;
 }
 
-.entity-type-badge {
-  display: inline-block;
-  padding: 0.15rem 0.5rem;
-  background: var(--color-bg-tertiary);
-  border: 1px solid var(--color-border-light);
-  border-radius: 0;
-  font-family: var(--font-family-mono);
-  font-size: 0.66rem;
-  letter-spacing: var(--tracking-label);
-  color: var(--color-text-secondary);
+.entity-type-badge-spacing {
   margin-right: 0.5rem;
-  text-transform: uppercase;
   vertical-align: middle;
 }
 
@@ -113,39 +103,4 @@
   height: 1px;
   background: var(--color-border);
   margin: 0.25rem 0;
-}
-
-/* Moderation Footer Buttons (Matte semantic hairlines) */
-.audit-log-editor-page .footer-btn.btn-danger {
-  background-color: var(--color-status-rejected-bg);
-  border-color: var(--color-status-rejected-border);
-  color: var(--color-status-rejected-text);
-  font-weight: 600;
-}
-
-.audit-log-editor-page .footer-btn.btn-danger:hover:not(:disabled) {
-  background-color: rgba(207, 104, 97, 0.24);
-  border-color: var(--color-status-rejected);
-  color: var(--color-text-light);
-}
-
-.audit-log-editor-page .footer-btn.btn-success {
-  background-color: var(--color-status-approved-bg);
-  border-color: var(--color-status-approved-border);
-  color: var(--color-status-approved-text);
-  font-weight: 600;
-}
-
-.audit-log-editor-page .footer-btn.btn-success:hover:not(:disabled) {
-  background-color: rgba(126, 170, 138, 0.24);
-  border-color: var(--color-status-approved);
-  color: var(--color-text-light);
-}
-
-.audit-log-editor-page .footer-btn:disabled {
-  opacity: 0.42;
-  cursor: not-allowed;
-  background-color: var(--color-bg-primary);
-  border-color: var(--color-border);
-  color: var(--color-text-muted);
 }

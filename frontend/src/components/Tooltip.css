@@ -67,39 +67,26 @@
 }
 
 .timeline-tooltip-sponsor-list {
-  list-style: none;
-  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
   margin: 4px 0 0 0;
   background: var(--color-canvas);
   border: 1px solid var(--color-border);
   border-radius: 0;
 }
 
-.timeline-tooltip-sponsor-list li {
+.timeline-tooltip-sponsor-group {
   display: flex;
-  align-items: center;
-  margin: 2px 0;
-  padding: 3px 6px;
-  border-radius: 0;
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  font-weight: 500;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
-.timeline-tooltip-sponsor-list li.highlighted {
-  background: var(--color-bg-tertiary);
-  color: var(--color-text-light);
-  font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--color-accent);
-}
-
-.timeline-tooltip-sponsor-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 0;
-  margin-right: 8px;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+.timeline-tooltip-sponsor-divider {
+  height: 1px;
+  width: 100%;
+  background: var(--color-border-strong);
 }
 
 .timeline-tooltip-hint {

@@ -1,10 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
+import Modal from '../../components/common/Modal';
 import { scraperApi } from '../../api/scraper';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatDateTime } from '../../utils/dateUtils';
 import './ScraperMaintenancePage.css';
+
+const SCRAPER_STATUS_TONES = {
+    completed: 'approved',
+    running: 'info',
+    pending: 'reverted',
+    paused: 'pending',
+    failed: 'rejected',
+    aborted: 'rejected',
+};
 
 const ScraperMaintenancePage = () => {
     const navigate = useNavigate();
@@ -318,32 +329,33 @@ const ScraperMaintenancePage = () => {
                                     </div>
 
                                     {activeRun && (
-                                        <button
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
                                             onClick={() => handleViewLogs(activeRun.run_id)}
-                                            className="live-output-btn"
                                         >
                                             <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
                                                 <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H2z" />
                                                 <path d="M4 11.794V4.206l6.897 3.794L4 11.794z" />
                                             </svg>
                                             View Logs
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
 
                                 <div className="status-controls">
                                     {/* Combined Start/Resume Button */}
                                     {activeRun && activeRun.status === 'PAUSED' ? (
-                                        <button
-                                            className="control-btn btn-resume"
+                                        <Button
+                                            variant="success"
                                             onClick={handleResume}
                                         >
                                             <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.7 8a.7.7 0 0 0-.2-.6l-9-5A.7.7 0 0 0 2.5 3v10a.7.7 0 0 0 1 .6l9-5z" /></svg>
                                             Resume
-                                        </button>
+                                        </Button>
                                     ) : (
-                                        <button
-                                            className="control-btn btn-start"
+                                        <Button
+                                            variant="success"
                                             onClick={handleStart}
                                             disabled={isRunning}
                                         >
@@ -356,26 +368,26 @@ const ScraperMaintenancePage = () => {
                                                 <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" /></svg>
                                             )}
                                             {resume ? 'Resume' : 'Start'}
-                                        </button>
+                                        </Button>
                                     )}
 
-                                    <button
-                                        className="control-btn btn-pause"
+                                    <Button
+                                        variant="warning"
                                         onClick={handlePause}
                                         disabled={!activeRun || activeRun.status !== 'RUNNING'}
                                     >
                                         <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z" /></svg>
                                         Pause
-                                    </button>
+                                    </Button>
 
-                                    <button
-                                        className="control-btn btn-abort"
+                                    <Button
+                                        variant="danger"
                                         onClick={handleAbort}
                                         disabled={!activeRun}
                                     >
                                         <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M2.5 1h11a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 13.5v-11A1.5 1.5 0 0 1 2.5 1z" /></svg>
                                         Stop
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         </div>
@@ -410,9 +422,9 @@ const ScraperMaintenancePage = () => {
                                             <td className="text-center">{run.end_year || "-"}</td>
                                             <td className="text-center">{run.dry_run ? "Yes" : "No"}</td>
                                             <td>
-                                                <span className={`status-badge status-${run.status.toLowerCase()}`}>
+                                                <Badge tone={SCRAPER_STATUS_TONES[run.status.toLowerCase()] || 'neutral'}>
                                                     {run.status}
-                                                </span>
+                                                </Badge>
                                             </td>
                                             <td className="actions-col">
                                                 <Button
@@ -438,47 +450,42 @@ const ScraperMaintenancePage = () => {
             </div>
 
             {/* Log Modal */}
-            {showLogModal && (
-                <div className="modal-overlay">
-                    <div className="modal-content log-viewer-modal">
-                        <div className="modal-header">
-                            <h2>
-                                Scraper Execution log - {selectedRunMetadata ? (
-                                    <>
-                                        {formatDateTime(selectedRunMetadata.started_at)} - {selectedRunMetadata.status}
-                                    </>
-                                ) : "Loading..."}
-                            </h2>
-                            <button
-                                onClick={() => {
-                                    setShowLogModal(false);
-                                    setSelectedRunMetadata(null);
-                                    setSelectedRunId(null);
-                                }}
-                                className="close-btn"
-                                title="Close"
-                            >
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                                </svg>
-                            </button>
-                        </div>
-                        <div className="log-modal-body">
-                            <div className="log-container" ref={logContainerRef}>
-                                <pre>{logContent || "Connecting to live logs..."}</pre>
-                            </div>
-                        </div>
-                        <div className="modal-footer">
-                            <Button variant="secondary" onClick={() => {
-                                setShowLogModal(false);
-                                setSelectedRunMetadata(null);
-                                setSelectedRunId(null);
-                            }}>Close Viewer</Button>
-                        </div>
+            <Modal
+                open={showLogModal}
+                size="xl"
+                flush
+                title={
+                    <>
+                        Scraper Execution Log -{' '}
+                        {selectedRunMetadata
+                            ? `${formatDateTime(selectedRunMetadata.started_at)} - ${selectedRunMetadata.status}`
+                            : 'Loading...'}
+                    </>
+                }
+                onClose={() => {
+                    setShowLogModal(false);
+                    setSelectedRunMetadata(null);
+                    setSelectedRunId(null);
+                }}
+                footer={
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            setShowLogModal(false);
+                            setSelectedRunMetadata(null);
+                            setSelectedRunId(null);
+                        }}
+                    >
+                        Close Viewer
+                    </Button>
+                }
+            >
+                <div className="log-modal-body">
+                    <div className="log-container" ref={logContainerRef}>
+                        <pre>{logContent || "Connecting to live logs..."}</pre>
                     </div>
                 </div>
-            )}
+            </Modal>
         </div>
     );
 };

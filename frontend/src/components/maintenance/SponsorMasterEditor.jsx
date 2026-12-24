@@ -4,6 +4,7 @@ import { sponsorsApi } from '../../api/sponsors';
 import { editsApi } from '../../api/edits';
 import { LoadingSpinner } from '../Loading';
 import Input from '../common/Input';
+import Badge from '../common/Badge';
 import Button from '../common/Button';
 import BrandTransferModal from './BrandTransferModal';
 import BrandMergeModal from './BrandMergeModal';
@@ -370,7 +371,7 @@ export default function SponsorMasterEditor({ masterId, onClose, onSuccess }) {
                                         <span>Protected Record</span>
                                     </label>
                                 )}
-                                {isProtected && <span className="badge badge-warning">Protected (Read Only)</span>}
+                                {isProtected && <Badge tone="pending">Protected (Read Only)</Badge>}
                             </div>
                         ) : (
                             <div className="column-header">
@@ -385,7 +386,7 @@ export default function SponsorMasterEditor({ masterId, onClose, onSuccess }) {
                                         <span>Protected Record</span>
                                     </label>
                                 )}
-                                {isProtected && <span className="badge badge-warning">Protected (Read Only)</span>}
+                                {isProtected && <Badge tone="pending">Protected (Read Only)</Badge>}
                             </div>
                         )}
 
@@ -627,9 +628,7 @@ export default function SponsorMasterEditor({ masterId, onClose, onSuccess }) {
                                 {isBrandMode ? (
                                     currentBrand && (
                                         <Button
-                                            variant="outline"
-                                            className="footer-btn"
-                                            style={{ borderColor: '#991b1b', color: '#fca5a5' }}
+                                            variant="danger"
                                             onClick={handleDeleteBrand}
                                             disabled={submitting || isProtected}
                                         >
@@ -639,9 +638,7 @@ export default function SponsorMasterEditor({ masterId, onClose, onSuccess }) {
                                 ) : (
                                     masterId && (
                                         <Button
-                                            variant="outline"
-                                            className="footer-btn"
-                                            style={{ borderColor: '#991b1b', color: '#fca5a5' }}
+                                            variant="danger"
                                             onClick={handleDeleteMaster}
                                             disabled={submitting || isProtected}
                                         >
@@ -653,7 +650,6 @@ export default function SponsorMasterEditor({ masterId, onClose, onSuccess }) {
                         )}
                         <Button
                             variant="secondary"
-                            className="footer-btn"
                             onClick={handleBack}
                             disabled={submitting}
                         >
@@ -665,15 +661,13 @@ export default function SponsorMasterEditor({ masterId, onClose, onSuccess }) {
                             <>
                                 <Button
                                     variant="primary"
-                                    className="footer-btn"
                                     onClick={() => isBrandMode ? handleSaveBrand(false) : handleSaveMaster(false)}
                                     disabled={submitting}
                                 >
                                     {saveBtnLabel}
                                 </Button>
                                 <Button
-                                    variant="primary"
-                                    className="footer-btn"
+                                    variant="secondary"
                                     onClick={() => isBrandMode ? handleSaveBrand(true) : handleSaveMaster(true)}
                                     disabled={submitting}
                                 >

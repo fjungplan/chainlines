@@ -3,9 +3,22 @@ import { sponsorsApi } from '../../api/sponsors';
 import { LoadingSpinner } from '../Loading';
 import './SponsorManagerModal.css';
 import Button from '../common/Button';
+import Modal from '../common/Modal';
 
 export default function SponsorManagerModal({ isOpen, onClose, eraId, onUpdate, seasonYear, registeredName }) {
     if (!isOpen) return null;
+    return (
+        <SponsorManagerModalContent
+            onClose={onClose}
+            eraId={eraId}
+            onUpdate={onUpdate}
+            seasonYear={seasonYear}
+            registeredName={registeredName}
+        />
+    );
+}
+
+function SponsorManagerModalContent({ onClose, eraId, onUpdate, seasonYear, registeredName }) {
 
     const [links, setLinks] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -235,220 +248,209 @@ export default function SponsorManagerModal({ isOpen, onClose, eraId, onUpdate, 
     };
 
     return (
-        <div className="modal-overlay">
-            <div className="modal-content sponsor-manager-modal">
-                {/* Header ... */}
-                <div className="modal-header">
-                    <h2>Manage Sponsors - {seasonYear}{registeredName ? ` (${registeredName})` : ''}</h2>
-                    <Button variant="ghost" className="close-btn" onClick={handleClose} title="Close">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M18 6L6 18M6 6l12 12" />
-                        </svg>
-                    </Button>
+        <Modal
+            open
+            title={`Manage Sponsors - ${seasonYear}${registeredName ? ` (${registeredName})` : ''}`}
+            size="lg"
+            flush
+            onClose={handleClose}
+            className="sponsor-manager-modal"
+        >
+            {/* LEFT COLUMN: List */}
+            <div className="modal-column-left">
+                <div className="prominence-bar">
+                    <div className="bar-track">
+                        <div className="bar-fill" style={{ width: `${Math.min(totalProminence, 100)}%`, background: totalProminence > 100 ? 'var(--color-status-rejected)' : 'var(--color-status-approved)' }}></div>
+                    </div>
+                    <span>Total Prominence: {totalProminence}%</span>
                 </div>
 
-                <div className="modal-body">
-                    {/* LEFT COLUMN: List */}
-                    <div className="modal-column-left">
-                        <div className="prominence-bar">
-                            <div className="bar-track">
-                                <div className="bar-fill" style={{ width: `${Math.min(totalProminence, 100)}%`, background: totalProminence > 100 ? '#ef4444' : '#10b981' }}></div>
-                            </div>
-                            <span>Total Prominence: {totalProminence}%</span>
-                        </div>
-
-                        {loading ? <LoadingSpinner /> : (
-                            <div className="sponsors-list">
-                                <table className="mini-table">
-                                    <thead>
-                                        <tr>
-                                            <th style={{ width: '40px' }}></th>
-                                            <th style={{ width: '50px' }}>Rank</th>
-                                            <th>Brand</th>
-                                            <th>%</th>
-                                            <th></th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {links.map((link, index) => (
-                                            <tr
-                                                key={link.link_id}
-                                                draggable
-                                                onDragStart={(e) => handleDragStart(e, index)}
-                                                onDragOver={(e) => handleDragOver(e, index)}
-                                                onDrop={(e) => handleDrop(e, index)}
-                                                onDragEnd={handleDragEnd}
-                                                onClick={() => handleEditClick(link)}
-                                                className={editingLink?.link_id === link.link_id ? 'selected-row' : ''}
-                                                style={{ cursor: 'grab' }}
-                                            >
-                                                <td className="drag-handle">
-                                                    <div className="drag-handle-icon">
-                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="2">
-                                                            <path d="M4 8h16M4 16h16" />
-                                                        </svg>
-                                                    </div>
-                                                </td>
-                                                <td>{link.rank_order}</td>
-                                                <td>
-                                                    <div className="brand-cell">
-                                                        <div className="color-dot" style={{ background: link.hex_color_override || link.brand?.default_hex_color }}></div>
-                                                        {link.brand?.brand_name}
-                                                    </div>
-                                                </td>
-                                                <td>{link.prominence_percent}%</td>
-                                                <td>
-                                                    <Button
-                                                        variant="icon"
-                                                        className="delete"
-                                                        onClick={(e) => { e.stopPropagation(); handleRemoveLink(link.link_id); }}
-                                                        title="Remove Sponsor"
-                                                    >
-                                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                            <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" />
-                                                        </svg>
-                                                    </Button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="modal-column-right">
-                        {error && <div className="error-banner">{error}</div>}
-
-                        <div className="add-sponsor-container">
-                            <div className="form-header-row">
-                                <h4>{editingLink ? 'Edit Sponsor' : 'Add Sponsor'}</h4>
-                                {editingLink && (
-                                    <Button variant="ghost" size="sm" onClick={handleAddClick}>
-                                        + New
-                                    </Button>
-                                )}
-                            </div>
-                            <div className="add-sponsor-form">
-                                <div className="form-group search-group">
-                                    <label>Brand *</label>
-                                    <input
-                                        type="text"
-                                        value={searchTerm}
-                                        onChange={e => {
-                                            setSearchTerm(e.target.value);
-                                            if (selectedBrand && e.target.value !== selectedBrand.brand_name) {
-                                                // If start typing new name, clear selection
-                                                setSelectedBrand(null);
-                                            }
-                                        }}
-                                        placeholder="Type brand name..."
-                                        disabled={!!editingLink} // Lock brand when editing existing link
-                                    />
-                                    {searchResults.length > 0 && (
-                                        <ul className="dropdown-results">
-                                            {searchResults.map(b => (
-                                                <li key={b.brand_id} onClick={() => handleSelectBrand(b)}>
-                                                    {b.brand_name}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </div>
-
-                                <div className="form-row-group" style={{ display: 'flex', gap: '1rem' }}>
-                                    <div className="form-group" style={{ flex: 1 }}>
-                                        <label>Prominence % *</label>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                max="100"
-                                                value={prominence}
-                                                onChange={e => setProminence(parseInt(e.target.value))}
-                                                style={{ flex: 1 }}
-                                            />
-                                            <span style={{ color: '#666', fontSize: '0.9rem' }}>%</span>
-                                        </div>
-                                    </div>
-                                    <div className="form-group" style={{ flex: 1 }}>
-                                        <label>Brand Color Override</label>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                            <div className="color-input-group" style={{ flex: 1 }}>
-                                                <div className="color-preview-wrapper" style={{ backgroundColor: colorOverride }}>
-                                                    <input
-                                                        type="color"
-                                                        value={colorOverride}
-                                                        onChange={e => setColorOverride(e.target.value)}
-                                                        title="Choose color"
-                                                        style={{ position: 'absolute', top: '-50%', left: '-50%', width: '200%', height: '200%', padding: 0, margin: 0, border: 'none', cursor: 'pointer', opacity: 0 }}
-                                                    />
-                                                </div>
-                                                <input
-                                                    type="text"
-                                                    value={colorOverride}
-                                                    onChange={e => setColorOverride(e.target.value)}
-                                                    placeholder="#RRGGBB"
-                                                    style={{ flex: 1, fontFamily: 'monospace' }}
-                                                />
+                {loading ? <LoadingSpinner /> : (
+                    <div className="sponsors-list">
+                        <table className="mini-table">
+                            <thead>
+                                <tr>
+                                    <th style={{ width: '40px' }}></th>
+                                    <th style={{ width: '50px' }}>Rank</th>
+                                    <th>Brand</th>
+                                    <th>%</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {links.map((link, index) => (
+                                    <tr
+                                        key={link.link_id}
+                                        draggable
+                                        onDragStart={(e) => handleDragStart(e, index)}
+                                        onDragOver={(e) => handleDragOver(e, index)}
+                                        onDrop={(e) => handleDrop(e, index)}
+                                        onDragEnd={handleDragEnd}
+                                        onClick={() => handleEditClick(link)}
+                                        className={editingLink?.link_id === link.link_id ? 'selected-row' : ''}
+                                        style={{ cursor: 'grab' }}
+                                    >
+                                        <td className="drag-handle">
+                                            <div className="drag-handle-icon">
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                    <path d="M4 8h16M4 16h16" />
+                                                </svg>
                                             </div>
+                                        </td>
+                                        <td>{link.rank_order}</td>
+                                        <td>
+                                            <div className="brand-cell">
+                                                <div className="color-dot" style={{ background: link.hex_color_override || link.brand?.default_hex_color }}></div>
+                                                {link.brand?.brand_name}
+                                            </div>
+                                        </td>
+                                        <td>{link.prominence_percent}%</td>
+                                        <td>
                                             <Button
-                                                variant="ghost"
-                                                className="icon-btn"
-                                                onClick={() => selectedBrand && setColorOverride(selectedBrand.default_hex_color)}
-                                                title="Reset to Brand Default"
-                                                disabled={!selectedBrand}
-                                                style={{ padding: '0.25rem', height: '36px', width: '36px' }}
+                                                variant="icon"
+                                                size="sm"
+                                                className="delete"
+                                                onClick={(e) => { e.stopPropagation(); handleRemoveLink(link.link_id); }}
+                                                title="Remove Sponsor"
                                             >
-                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                    <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" />
                                                 </svg>
                                             </Button>
-                                        </div>
-                                    </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            <div className="modal-column-right">
+                {error && <div className="error-banner">{error}</div>}
+
+                <div className="add-sponsor-container">
+                    <div className="form-header-row">
+                        <h4>{editingLink ? 'Edit Sponsor' : 'Add Sponsor'}</h4>
+                        {editingLink && (
+                            <Button variant="ghost" size="sm" onClick={handleAddClick}>
+                                + New
+                            </Button>
+                        )}
+                    </div>
+                    <div className="add-sponsor-form">
+                        <div className="form-group search-group">
+                            <label>Brand *</label>
+                            <input
+                                type="text"
+                                value={searchTerm}
+                                onChange={e => {
+                                    setSearchTerm(e.target.value);
+                                    if (selectedBrand && e.target.value !== selectedBrand.brand_name) {
+                                        // If start typing new name, clear selection
+                                        setSelectedBrand(null);
+                                    }
+                                }}
+                                placeholder="Type brand name..."
+                                disabled={!!editingLink} // Lock brand when editing existing link
+                            />
+                            {searchResults.length > 0 && (
+                                <ul className="dropdown-results">
+                                    {searchResults.map(b => (
+                                        <li key={b.brand_id} onClick={() => handleSelectBrand(b)}>
+                                            {b.brand_name}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+
+                        <div className="form-row-group" style={{ display: 'flex', gap: '1rem' }}>
+                            <div className="form-group" style={{ flex: 1 }}>
+                                <label>Prominence % *</label>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        max="100"
+                                        value={prominence}
+                                        onChange={e => setProminence(parseInt(e.target.value))}
+                                        style={{ flex: 1 }}
+                                    />
+                                    <span style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>%</span>
                                 </div>
-                                <div className="form-actions" style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid #444' }}>
+                            </div>
+                            <div className="form-group" style={{ flex: 1 }}>
+                                <label>Brand Color Override</label>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <div className="color-input-group" style={{ flex: 1 }}>
+                                        <div className="color-preview-wrapper" style={{ backgroundColor: colorOverride }}>
+                                            <input
+                                                type="color"
+                                                value={colorOverride}
+                                                onChange={e => setColorOverride(e.target.value)}
+                                                title="Choose color"
+                                                style={{ position: 'absolute', top: '-50%', left: '-50%', width: '200%', height: '200%', padding: 0, margin: 0, border: 'none', cursor: 'pointer', opacity: 0 }}
+                                            />
+                                        </div>
+                                        <input
+                                            type="text"
+                                            value={colorOverride}
+                                            onChange={e => setColorOverride(e.target.value)}
+                                            placeholder="#RRGGBB"
+                                            style={{ flex: 1, fontFamily: 'var(--font-family-mono)' }}
+                                        />
+                                    </div>
                                     <Button
-                                        variant="secondary"
-                                        className="footer-btn"
-                                        onClick={() => {
-                                            setSelectedBrand(null);
-                                            setSearchTerm('');
-                                            setEditingLink(null);
-                                        }}
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button
-                                        variant="primary"
-                                        // className="footer-btn save" // Redundant if using variant primary
-                                        className="footer-btn"
-                                        onClick={handleSaveLink}
+                                        variant="icon"
+                                        onClick={() => selectedBrand && setColorOverride(selectedBrand.default_hex_color)}
+                                        title="Reset to Brand Default"
                                         disabled={!selectedBrand}
-                                        title={!selectedBrand ? "Select a brand first" : (editingLink ? "Update Link" : "Add Link")}
                                     >
-                                        {editingLink ? 'Update' : 'Add'}
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
                                     </Button>
                                 </div>
                             </div>
                         </div>
-
-                        {/* New Footer for Modal Exit */}
-                        <div className="modal-footer-action">
+                        <div className="form-actions" style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    setSelectedBrand(null);
+                                    setSearchTerm('');
+                                    setEditingLink(null);
+                                }}
+                            >
+                                Cancel
+                            </Button>
                             <Button
                                 variant="primary"
-                                className={`save-close-btn ${canClose ? 'active' : 'disabled'}`}
-                                onClick={handleSaveAndClose}
-                                disabled={!canClose || submitting}
-                                title={canClose ? "Save & Close" : "Total prominence must be 100%"}
+                                onClick={handleSaveLink}
+                                disabled={!selectedBrand}
+                                title={!selectedBrand ? "Select a brand first" : (editingLink ? "Update Link" : "Add Link")}
                             >
-                                {submitting ? 'Saving...' : 'Save & Close'}
+                                {editingLink ? 'Update' : 'Add'}
                             </Button>
-                            {!canClose && <div className="prominence-warning">Total must be 100%</div>}
                         </div>
                     </div>
                 </div>
+
+                {/* New Footer for Modal Exit */}
+                <div className="modal-footer-action">
+                    <Button
+                        variant="primary"
+                        className="save-close-btn"
+                        onClick={handleSaveAndClose}
+                        disabled={!canClose || submitting}
+                        title={canClose ? "Save & Close" : "Total prominence must be 100%"}
+                    >
+                        {submitting ? 'Saving...' : 'Save & Close'}
+                    </Button>
+                    {!canClose && <div className="prominence-warning">Total must be 100%</div>}
+                </div>
             </div>
-        </div>
+        </Modal>
     );
 }

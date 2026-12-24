@@ -3,7 +3,9 @@ import { sponsorsApi } from '../../api/sponsors';
 import { editsApi } from '../../api/edits';
 import { LoadingSpinner } from '../Loading';
 import { useAuth } from '../../contexts/AuthContext';
+import { AlertTriangle } from 'lucide-react';
 import Button from '../common/Button';
+import Modal from '../common/Modal';
 import './SponsorEditor.css';
 
 /**
@@ -184,210 +186,186 @@ export default function BrandTransferModal({ isOpen, receivingMasterId, receivin
     if (!isOpen) return null;
 
     return (
-        <div className="editor-overlay" onClick={onClose}>
-            <div className="editor-modal" style={{ maxWidth: '600px', maxHeight: '80vh' }} onClick={e => e.stopPropagation()}>
-                {/* Header */}
-                <div className="editor-header">
-                    <div className="header-left">
-                        <h2>Import Brands</h2>
+        <Modal
+            open={isOpen}
+            title="Import Brands"
+            size="md"
+            onClose={onClose}
+            footer={
+                <>
+                    {step !== 'delete_prompt' && (
+                        <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
+                    )}
+                    {step === 'delete_prompt' && (
+                        <Button variant="secondary" onClick={() => { if (onSuccess) onSuccess(); onClose(); }} disabled={submitting}>
+                            No, Keep Empty
+                        </Button>
+                    )}
+                    {step === 'select' && (
+                        <Button variant="primary" onClick={handleConfirmStep} disabled={selectedBrandIds.size === 0}>
+                            Review Import ({selectedBrandIds.size})
+                        </Button>
+                    )}
+                    {step === 'confirm' && (
+                        <Button variant="primary" onClick={handleTransfer} disabled={submitting}>
+                            {submitting ? 'Submitting...' : (canDirectEdit ? 'Confirm Import' : 'Request Import')}
+                        </Button>
+                    )}
+                    {step === 'delete_prompt' && (
+                        <Button variant="danger" onClick={handleDeleteSource} disabled={submitting}>
+                            Yes, Delete Empty Sponsor
+                        </Button>
+                    )}
+                </>
+            }
+        >
+            <div>
+                {error && <div className="error-banner">{error}</div>}
+
+                {/* Step 1: Search */}
+                {step === 'search' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+                            Search for the sponsor you want to import brands FROM into <strong style={{ color: 'var(--color-text-light)' }}>{receivingMasterName}</strong>.
+                        </p>
+                        <div className="form-group">
+                            <label>Search Sponsors</label>
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Type at least 2 characters..."
+                                autoFocus
+                            />
+                        </div>
+                        {searchLoading && <LoadingSpinner />}
+                        {!searchLoading && searchResults.length > 0 && (
+                            <div className="brands-list" style={{ marginTop: '1rem' }}>
+                                {searchResults.map(sponsor => (
+                                    <div
+                                        key={sponsor.master_id}
+                                        className="brand-item"
+                                        onClick={() => handleSelectSource(sponsor)}
+                                    >
+                                        <div className="brand-info">
+                                            <div className="brand-name">{sponsor.legal_name}</div>
+                                            <div className="brand-display">{sponsor.industry_sector || 'Unknown Industry'}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                     </div>
-                    <button className="back-btn" onClick={onClose} title="Close">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M19 6.41L17.59 5L12 10.59L6.41 5L5 6.41L10.59 12L5 17.59L6.41 19L12 13.41L17.59 19L19 17.59L13.41 12L19 6.41Z" fill="currentColor" />
-                        </svg>
-                    </button>
-                </div>
+                )}
 
-                {/* Body */}
-                <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
-                    {error && <div className="error-banner">{error}</div>}
+                {/* Step 2: Select Brands */}
+                {step === 'select' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>
+                            Select brands to import from <strong style={{ color: 'var(--color-text-light)' }}>{selectedSourceSponsor?.legal_name}</strong>:
+                        </p>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => { setStep('search'); setSelectedSourceSponsor(null); setSourceBrands([]); }}
+                            style={{ marginBottom: '1rem' }}
+                        >
+                            ← Change Source Sponsor
+                        </Button>
 
-                    {/* Step 1: Search */}
-                    {step === 'search' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '1rem' }}>
-                                Search for the sponsor you want to import brands FROM into <strong style={{ color: '#fff' }}>{receivingMasterName}</strong>.
-                            </p>
-                            <div className="form-group">
-                                <label>Search Sponsors</label>
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Type at least 2 characters..."
-                                    autoFocus
+                        {brandsLoading && <LoadingSpinner />}
+                        {!brandsLoading && sourceBrands.length === 0 && (
+                            <div className="empty-panel">No brands found for this sponsor.</div>
+                        )}
+                        {!brandsLoading && sourceBrands.length > 0 && (
+                            <div className="brands-list">
+                                {sourceBrands.map(brand => (
+                                    <label
+                                        key={brand.brand_id}
+                                        className={`brand-item ${selectedBrandIds.has(brand.brand_id) ? 'active' : ''}`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedBrandIds.has(brand.brand_id)}
+                                            onChange={() => toggleBrandSelection(brand.brand_id)}
+                                            style={{ marginRight: '0.75rem' }}
+                                        />
+                                        <div
+                                            className="brand-color"
+                                            style={{ backgroundColor: brand.default_hex_color || '#888' }}
+                                        />
+                                        <div className="brand-info">
+                                            <div className="brand-name">{brand.brand_name}</div>
+                                            <div className="brand-display">{brand.display_name || ''}</div>
+                                        </div>
+                                    </label>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* Step 3: Confirm */}
+                {step === 'confirm' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+                            You are about to transfer <strong style={{ color: 'var(--color-text-light)' }}>{selectedBrandIds.size}</strong> brand(s) from{' '}
+                            <strong style={{ color: 'var(--color-text-light)' }}>{selectedSourceSponsor?.legal_name}</strong> to <strong style={{ color: 'var(--color-text-light)' }}>{receivingMasterName}</strong>.
+                        </p>
+                        <ul style={{ color: 'var(--color-text-primary)', marginBottom: '1rem', paddingLeft: '1.5rem' }}>
+                            {sourceBrands.filter(b => selectedBrandIds.has(b.brand_id)).map(brand => (
+                                <li key={brand.brand_id}>
+                                    <span style={{
+                                        display: 'inline-block',
+                                        width: '12px',
+                                        height: '12px',
+                                        backgroundColor: brand.default_hex_color || '#888',
+                                        marginRight: '0.5rem',
+                                        verticalAlign: 'middle'
+                                    }} />
+                                    {brand.brand_name}
+                                </li>
+                            ))}
+                        </ul>
+
+                        {showReasonField && (
+                            <div className="form-group reason-group">
+                                <label>Reason for Request *</label>
+                                <textarea
+                                    value={reason}
+                                    onChange={e => setReason(e.target.value)}
+                                    placeholder="Please explain why you are making this change..."
+                                    required
+                                    rows={2}
+                                    style={{ borderColor: 'var(--color-status-pending-border)' }}
                                 />
                             </div>
-                            {searchLoading && <LoadingSpinner />}
-                            {!searchLoading && searchResults.length > 0 && (
-                                <div className="brands-list" style={{ marginTop: '1rem' }}>
-                                    {searchResults.map(sponsor => (
-                                        <div
-                                            key={sponsor.master_id}
-                                            className="brand-item"
-                                            onClick={() => handleSelectSource(sponsor)}
-                                        >
-                                            <div className="brand-info">
-                                                <div className="brand-name">{sponsor.legal_name}</div>
-                                                <div className="brand-display">{sponsor.industry_sector || 'Unknown Industry'}</div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Step 2: Select Brands */}
-                    {step === 'select' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '0.5rem' }}>
-                                Select brands to import from <strong style={{ color: '#fff' }}>{selectedSourceSponsor?.legal_name}</strong>:
-                            </p>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => { setStep('search'); setSelectedSourceSponsor(null); setSourceBrands([]); }}
-                                style={{ marginBottom: '1rem' }}
-                            >
-                                ← Change Source Sponsor
-                            </Button>
-
-                            {brandsLoading && <LoadingSpinner />}
-                            {!brandsLoading && sourceBrands.length === 0 && (
-                                <div className="empty-panel">No brands found for this sponsor.</div>
-                            )}
-                            {!brandsLoading && sourceBrands.length > 0 && (
-                                <div className="brands-list">
-                                    {sourceBrands.map(brand => (
-                                        <label
-                                            key={brand.brand_id}
-                                            className={`brand-item ${selectedBrandIds.has(brand.brand_id) ? 'active' : ''}`}
-                                            style={{ cursor: 'pointer' }}
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedBrandIds.has(brand.brand_id)}
-                                                onChange={() => toggleBrandSelection(brand.brand_id)}
-                                                style={{ marginRight: '0.75rem' }}
-                                            />
-                                            <div
-                                                className="brand-color-swatch"
-                                                style={{
-                                                    width: '20px',
-                                                    height: '20px',
-                                                    backgroundColor: brand.default_hex_color || '#888',
-                                                    borderRadius: '3px',
-                                                    marginRight: '0.75rem',
-                                                    border: '1px solid #555'
-                                                }}
-                                            />
-                                            <div className="brand-info">
-                                                <div className="brand-name">{brand.brand_name}</div>
-                                                <div className="brand-display">{brand.display_name || ''}</div>
-                                            </div>
-                                        </label>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Step 3: Confirm */}
-                    {step === 'confirm' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '1rem' }}>
-                                You are about to transfer <strong style={{ color: '#fff' }}>{selectedBrandIds.size}</strong> brand(s) from
-                                <strong style={{ color: '#fff' }}> {selectedSourceSponsor?.legal_name}</strong> to <strong style={{ color: '#fff' }}>{receivingMasterName}</strong>.
-                            </p>
-                            <ul style={{ color: '#e2e8f0', marginBottom: '1rem', paddingLeft: '1.5rem' }}>
-                                {sourceBrands.filter(b => selectedBrandIds.has(b.brand_id)).map(brand => (
-                                    <li key={brand.brand_id}>
-                                        <span style={{
-                                            display: 'inline-block',
-                                            width: '12px',
-                                            height: '12px',
-                                            backgroundColor: brand.default_hex_color || '#888',
-                                            borderRadius: '2px',
-                                            marginRight: '0.5rem',
-                                            verticalAlign: 'middle'
-                                        }} />
-                                        {brand.brand_name}
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {showReasonField && (
-                                <div className="form-group reason-group">
-                                    <label>Reason for Request *</label>
-                                    <textarea
-                                        value={reason}
-                                        onChange={e => setReason(e.target.value)}
-                                        placeholder="Please explain why you are making this change..."
-                                        required
-                                        rows={2}
-                                        style={{ borderColor: '#fcd34d' }}
-                                    />
-                                </div>
-                            )}
-
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => setStep('select')}
-                            >
-                                ← Back to Selection
-                            </Button>
-                        </div>
-                    )}
-
-                    {/* Step 4: Delete Prompt */}
-                    {step === 'delete_prompt' && (
-                        <div>
-                            <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-                                <h3 style={{ margin: '0 0 1rem 0' }}>Sponsor Cleanup</h3>
-                                <p style={{ color: '#e2e8f0', marginBottom: '1.5rem', fontSize: '1.1rem' }}>
-                                    The source sponsor <strong>'{selectedSourceSponsor?.legal_name}'</strong> is now empty.
-                                    <br />
-                                    Would you like to delete it?
-                                </p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer */}
-                <div className="editor-footer" style={{ padding: '0.75rem 1.5rem' }}>
-                    <div className="footer-actions-left">
-                        {step !== 'delete_prompt' && (
-                            <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
                         )}
-                        {step === 'delete_prompt' && (
-                            <Button variant="secondary" onClick={() => { if (onSuccess) onSuccess(); onClose(); }} disabled={submitting}>
-                                No, Keep Empty
-                            </Button>
-                        )}
+
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setStep('select')}
+                        >
+                            ← Back to Selection
+                        </Button>
                     </div>
-                    <div className="footer-actions-right">
-                        {step === 'select' && (
-                            <Button variant="primary" onClick={handleConfirmStep} disabled={selectedBrandIds.size === 0}>
-                                Review Import ({selectedBrandIds.size})
-                            </Button>
-                        )}
-                        {step === 'confirm' && (
-                            <Button variant="primary" onClick={handleTransfer} disabled={submitting}>
-                                {submitting ? 'Submitting...' : (canDirectEdit ? 'Confirm Import' : 'Request Import')}
-                            </Button>
-                        )}
-                        {step === 'delete_prompt' && (
-                            <Button variant="danger" onClick={handleDeleteSource} disabled={submitting}>
-                                Yes, Delete Empty Sponsor
-                            </Button>
-                        )}
+                )}
+
+                {/* Step 4: Delete Prompt */}
+                {step === 'delete_prompt' && (
+                    <div style={{ textAlign: 'center', padding: '1rem 0' }}>
+                        <AlertTriangle size={28} strokeWidth={1.75} style={{ color: 'var(--color-accent)', marginBottom: '0.75rem' }} aria-hidden="true" />
+                        <h3 style={{ margin: '0 0 0.75rem 0', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sponsor Cleanup</h3>
+                        <p style={{ color: 'var(--color-text-primary)', marginBottom: '0.5rem', fontSize: '0.95rem' }}>
+                            The source sponsor <strong>'{selectedSourceSponsor?.legal_name}'</strong> is now empty.
+                            <br />
+                            Would you like to delete it?
+                        </p>
                     </div>
-                </div>
+                )}
             </div>
-        </div>
+        </Modal>
     );
 }
