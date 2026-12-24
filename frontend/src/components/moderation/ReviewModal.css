@@ -1,156 +1,151 @@
-/* Modal */
+/* ReviewModal — 0px Sharp Minimal Deep Navy / Bone */
+
 .modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 18, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
 }
 
 .modal-content.review-modal {
-    background: #1e1e1e;
-    border: 1px solid #333;
-    border-radius: 12px;
-    max-width: 500px;
-    width: 90%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    /* Clear global padding */
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  max-width: 500px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
 }
 
-/* Scoped Header */
 .review-modal .modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 16px 24px 0 24px;
-    /* Reduced top padding */
-    margin-bottom: 20px;
-    /* Spacer instead of padding */
-    border: none;
-    background: transparent;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-tertiary);
 }
 
 .review-modal .modal-header h2 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #ffffff;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-light);
 }
 
 .review-modal .modal-header button {
-    background: none;
-    border: none;
-    font-size: 24px;
-    line-height: 1;
-    cursor: pointer;
-    color: #666;
-    padding: 4px;
-    border-radius: 4px;
-    transition: all 0.2s;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  font-size: 18px;
+  line-height: 1;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  padding: 0;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .review-modal .modal-header button:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.1);
+  color: var(--color-text-light);
+  background: var(--color-bg-primary);
+  border-color: var(--color-border-strong);
 }
 
-/* Scoped Body */
 .review-modal .modal-body {
-    padding: 0 24px 8px 24px;
-    /* Internal padding */
-    color: #cfcfcf;
-    flex: 1;
+  padding: 20px;
+  color: var(--color-text-primary);
+  flex: 1;
 }
 
 .review-modal .review-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .review-modal .reason-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: #a0a0a0;
-    margin-bottom: 4px;
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
+  margin-bottom: 2px;
 }
 
 .review-modal .modal-body textarea {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid transparent;
-    background: #2a2a2a;
-    color: #ffffff;
-    border-radius: 8px;
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.5;
-    resize: vertical;
-    transition: all 0.2s;
-    outline: none;
-    margin: 0;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-primary);
+  color: var(--color-text-light);
+  border-radius: 0;
+  font-family: var(--font-family-base);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  margin: 0;
 }
 
 .review-modal .modal-body textarea:focus {
-    background: #333;
-    border-color: var(--color-primary, #3b82f6);
-    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  border-color: var(--color-border-focus);
 }
 
 .review-modal .modal-body textarea.validation-error {
-    border-color: #ef5350;
-    background: rgba(239, 83, 80, 0.05);
+  border-color: var(--color-status-rejected);
+  background: var(--color-status-rejected-bg);
 }
 
 .review-modal .error-message {
-    color: #ef5350;
-    font-size: 13px;
-    margin-top: 6px;
-    font-weight: 500;
+  color: var(--color-status-rejected-text);
+  font-family: var(--font-family-mono);
+  font-size: 0.74rem;
+  margin-top: 4px;
 }
 
-/* Scoped Footer */
 .review-modal .modal-footer {
-    padding: 16px 24px 24px 24px;
-    border: none;
-    background: transparent;
-    display: flex;
-    gap: 12px;
-    justify-content: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-tertiary);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
 }
 
-/* Vibrant Button Overrides for Modal */
 .review-modal .modal-footer .btn-danger {
-    background-color: #ef4444;
-    border-color: #ef4444;
-    color: #ffffff;
-    box-shadow: 0 4px 6px rgba(239, 68, 68, 0.2);
+  background-color: var(--color-status-rejected-bg);
+  border-color: var(--color-status-rejected-border);
+  color: var(--color-status-rejected-text);
 }
 
 .review-modal .modal-footer .btn-danger:hover:not(:disabled) {
-    background-color: #dc2626;
-    border-color: #dc2626;
+  background-color: rgba(207, 104, 97, 0.24);
+  border-color: var(--color-status-rejected);
+  color: var(--color-text-light);
 }
 
 .review-modal .modal-footer .btn-success {
-    background-color: #22c55e;
-    border-color: #22c55e;
-    color: #ffffff;
-    box-shadow: 0 4px 6px rgba(34, 197, 94, 0.2);
+  background-color: var(--color-status-approved-bg);
+  border-color: var(--color-status-approved-border);
+  color: var(--color-status-approved-text);
 }
 
 .review-modal .modal-footer .btn-success:hover:not(:disabled) {
-    background-color: #16a34a;
-    border-color: #16a34a;
+  background-color: rgba(126, 170, 138, 0.24);
+  border-color: var(--color-status-approved);
+  color: var(--color-text-light);
 }

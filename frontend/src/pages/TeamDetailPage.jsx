@@ -73,6 +73,14 @@ function TeamDetailPage() {
     <CenteredPageLayout>
       <Card
         title={data?.current_name || "Team History"}
+        headerActions={canEdit && (
+          <Link
+            to={`/maintenance/teams?nodeId=${nodeId}`}
+            className="btn btn-outline btn-sm team-edit-link"
+          >
+            Edit Team
+          </Link>
+        )}
         subtitle={
           <div className="team-header-details">
             {data?.legal_name && <div><strong>Legal Name:</strong> {data.legal_name}</div>}

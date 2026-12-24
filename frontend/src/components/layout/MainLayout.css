@@ -125,8 +125,8 @@
 }
 
 .nav-link.login-link:hover {
-  background-color: var(--color-cta-hover);
-  border-color: var(--color-cta-hover);
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
   color: var(--color-cta-fg);
 }
 
