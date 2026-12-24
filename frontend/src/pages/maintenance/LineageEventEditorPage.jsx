@@ -346,13 +346,16 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                                 )}
                             </div>
 
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 0.5rem', marginBottom: '0' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '0' }}>
                                 <label style={{
                                     opacity: 0,
                                     pointerEvents: 'none',
-                                    marginBottom: '0.5rem',
-                                    fontSize: '0.9rem',
-                                    fontWeight: 500,
+                                    marginBottom: '0.45rem',
+                                    fontFamily: 'var(--font-family-mono)',
+                                    fontSize: '0.7rem',
+                                    lineHeight: 'var(--line-height-base)',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: 'var(--tracking-label)',
                                     display: 'block',
                                     whiteSpace: 'nowrap'
                                 }}>Swap</label>
@@ -366,8 +369,8 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                                     }}
                                     title="Swap Predecessor and Successor"
                                     style={{
-                                        width: '42px',
-                                        height: '42px', // Matches global --input-height
+                                        width: 'var(--input-height)',
+                                        height: 'var(--input-height)',
                                         padding: 0,
                                         display: 'flex',
                                         alignItems: 'center',
@@ -434,7 +437,7 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                                     placeholder="Please provide a source or reason for this change..."
                                     required
                                     rows={2}
-                                    style={{ borderColor: '#fcd34d' }}
+                                    style={{ borderColor: 'var(--color-status-pending-border)' }}
                                 />
                             </div>
                         )}
@@ -446,9 +449,8 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                 <div className="footer-actions-left">
                     {isEditMode && isAdmin && (
                         <Button
-                            variant="outline"
+                            variant="danger"
                             className="footer-btn"
-                            style={{ borderColor: '#991b1b', color: '#fca5a5' }}
                             onClick={handleDelete}
                             disabled={submitting}
                         >

@@ -64,6 +64,11 @@ describe('TeamDetailPage', () => {
             </MemoryRouter>
         );
 
+        // Check for header Edit Team button
+        const editTeamLink = screen.getByRole('link', { name: 'Edit Team' });
+        expect(editTeamLink).toBeInTheDocument();
+        expect(editTeamLink).toHaveAttribute('href', '/maintenance/teams?nodeId=node-123');
+
         // Check for Era Edit Link
         const eraLink = screen.getByRole('link', { name: /Test Team 2024/i });
         expect(eraLink).toBeInTheDocument();
@@ -95,6 +100,9 @@ describe('TeamDetailPage', () => {
                 </Routes>
             </MemoryRouter>
         );
+
+        // Guests must NOT see Edit Team button
+        expect(screen.queryByRole('link', { name: 'Edit Team' })).not.toBeInTheDocument();
 
         // Era name should just be text
         expect(screen.getByText('Test Team 2024')).toBeInTheDocument();

@@ -225,20 +225,20 @@ export default function AdminOptimizer() {
 
                 <div className="optimizer-dashboard" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '1.5rem' }}>
                     {isOptimizing && (
-                        <div className="alert alert-info" style={{ marginBottom: '1rem', padding: '1rem', backgroundColor: 'rgba(59, 130, 246, 0.1)', borderLeft: '4px solid #3b82f6', color: '#93c5fd' }}>
+                        <div className="alert alert-info" style={{ marginBottom: '1rem', padding: '0.85rem 1rem', backgroundColor: 'var(--color-bg-tertiary)', border: '1px solid var(--color-border-strong)', color: 'var(--color-text-light)' }}>
                             <Settings size={16} className="spin" style={{ marginRight: '0.5rem', verticalAlign: 'middle' }} aria-hidden="true" />
                             Optimization in progress... {status.active_tasks} tasks active.
                         </div>
                     )}
 
                     {message && (
-                        <div className="alert alert-success" style={{ marginBottom: '1rem', padding: '1rem', backgroundColor: 'rgba(34, 197, 94, 0.1)', borderLeft: '4px solid #22c55e', color: '#86efac' }}>
+                        <div className="alert alert-success" style={{ marginBottom: '1rem', padding: '0.85rem 1rem', backgroundColor: 'var(--color-status-approved-bg)', border: '1px solid var(--color-status-approved-border)', color: 'var(--color-status-approved-text)' }}>
                             {message}
                         </div>
                     )}
 
                     {status.last_error && (
-                        <div className="alert alert-error" style={{ marginBottom: '1rem', padding: '1rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', borderLeft: '4px solid #ef4444', color: '#fca5a5' }}>
+                        <div className="alert alert-error" style={{ marginBottom: '1rem', padding: '0.85rem 1rem', backgroundColor: 'var(--color-status-rejected-bg)', border: '1px solid var(--color-status-rejected-border)', color: 'var(--color-status-rejected-text)' }}>
                             <strong>Last Error:</strong> {status.last_error}
                         </div>
                     )}

@@ -1,283 +1,244 @@
-/* Audit Log Page Styles */
+/* Audit Log Page — 0px Sharp Minimal Deep Navy / Bone */
 
-/* Controls - Matching .team-controls */
 .audit-controls {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 1rem;
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 5px;
-    /* Scrollbar space if needed */
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1rem;
+  width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
 }
 
 .audit-controls input[type="text"] {
-    width: 200px;
-    flex-shrink: 0;
-    padding: 0.75rem;
-    /* Match Input.css */
-    border: 1px solid var(--border-color, #444);
-    border-radius: 4px;
-    /* Match Input.css */
-    background-color: var(--bg-surface, #2d2d2d);
-    color: var(--text-primary, #ffffff);
-    font-size: 1rem;
-    font-family: inherit;
-    transition: border-color 0.2s;
+  width: 220px;
+  flex-shrink: 0;
+  height: var(--input-height);
+  padding: 0 0.8rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 0;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-light);
+  font-size: 0.88rem;
+  font-family: inherit;
+  transition: border-color var(--transition-fast);
 }
 
 .audit-controls input[type="text"]:focus {
-    outline: none;
-    border-color: var(--primary-color, #ff4d00);
+  outline: none;
+  border-color: var(--color-border-focus);
 }
 
 .filter-select {
-    min-width: 150px;
-    /* Allow it to be slightly wider */
+  min-width: 150px;
 }
 
-/* Filters embedded in controls */
 .filter-group {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .filter-divider {
-    width: 1px;
-    height: 24px;
-    background: var(--color-border);
-    margin: 0 0.5rem;
+  width: 1px;
+  height: 22px;
+  background: var(--color-border);
+  margin: 0 0.35rem;
 }
 
 .filter-date-group {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .filter-input-date {
-    width: 130px;
-    /* Force compact width */
-    padding: 0.75rem;
-    /* Match Input.css */
-    border: 1px solid var(--border-color, #444);
-    border-radius: 4px;
-    /* Match Input.css */
-    background-color: var(--bg-surface, #2d2d2d);
-    color: var(--color-text-primary, #ffffff);
-    /* Fallback to standard color */
-    font-family: inherit;
-    font-size: 0.9rem;
-    /* Slight reduction for date inputs context */
+  width: 136px;
+  height: var(--input-height);
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 0;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-mono);
+  font-size: 0.78rem;
 }
 
 .filter-input-date:focus {
-    outline: none;
-    border-color: var(--primary-color, #ff4d00);
+  outline: none;
+  border-color: var(--color-border-focus);
 }
 
 /* Filter Buttons */
 .filter-btn-group {
-    display: flex;
-    gap: 0.25rem;
+  display: flex;
+  gap: 4px;
 }
 
-.filter-btn.status-pending {
-    --btn-active-bg: var(--color-warning);
-    --btn-active-text: #000;
+.filter-btn.status-pending.active {
+  background: var(--color-status-pending-bg);
+  border-color: var(--color-status-pending-border);
+  color: var(--color-status-pending-text);
 }
 
-.filter-btn.status-approved {
-    --btn-active-bg: var(--color-success);
-    --btn-active-text: #000;
+.filter-btn.status-approved.active {
+  background: var(--color-status-approved-bg);
+  border-color: var(--color-status-approved-border);
+  color: var(--color-status-approved-text);
 }
 
-.filter-btn.status-rejected {
-    --btn-active-bg: var(--color-danger);
-    --btn-active-text: #fff;
+.filter-btn.status-rejected.active {
+  background: var(--color-status-rejected-bg);
+  border-color: var(--color-status-rejected-border);
+  color: var(--color-status-rejected-text);
 }
 
-.filter-btn.status-reverted {
-    --btn-active-bg: var(--color-info);
-    --btn-active-text: #fff;
+.filter-btn.status-reverted.active {
+  background: var(--color-status-reverted-bg);
+  border-color: var(--color-status-reverted-border);
+  color: var(--color-status-reverted-text);
 }
 
-/* Table Container - Matching .team-list / .user-list */
+/* Table Container */
 .audit-list {
-    flex: 1;
-    overflow-y: auto;
-    margin-top: 0;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background-color: var(--color-bg-primary);
-    display: flex;
-    flex-direction: column;
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  background-color: var(--color-bg-primary);
+  display: flex;
+  flex-direction: column;
 }
 
 .audit-list-table-wrapper {
-    flex: 1;
-    overflow-y: auto;
+  flex: 1;
+  overflow-y: auto;
 }
 
 .audit-log-table {
-    width: 100%;
-    border-collapse: collapse;
+  width: 100%;
+  border-collapse: collapse;
 }
 
 .audit-log-table th {
-    position: sticky;
-    top: 0;
-    background-color: var(--color-bg-secondary);
-    z-index: 10;
-    text-align: left;
-    padding: 0.75rem 1rem;
-    color: var(--color-text-secondary);
-    font-weight: 500;
-    border-bottom: 2px solid var(--color-bg-secondary);
-    white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background-color: var(--color-bg-tertiary);
+  z-index: 10;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  font-family: var(--font-family-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border-strong);
+  white-space: nowrap;
 }
 
 .audit-log-table th.sortable {
-    cursor: pointer;
-    user-select: none;
+  cursor: pointer;
+  user-select: none;
 }
 
 .audit-log-table th.sortable:hover {
-    color: var(--color-text-light);
+  color: var(--color-text-light);
 }
 
 .audit-log-table td {
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--color-bg-code);
-    vertical-align: middle;
-    color: var(--color-text-primary);
-    font-size: 0.95rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
 }
 
 .audit-log-table tr:hover {
-    background-color: var(--color-bg-tertiary);
-    cursor: pointer;
+  background-color: var(--color-bg-secondary);
+  cursor: pointer;
 }
 
-/* Specific Cell Styles */
 .entity-cell {
-    display: flex;
-    flex-direction: column;
+  display: flex;
+  flex-direction: column;
 }
 
 .entity-type {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    color: var(--color-text-secondary);
-    margin-bottom: 2px;
+  font-family: var(--font-family-mono);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-muted);
+  margin-bottom: 2px;
 }
 
 .entity-name {
-    font-weight: 500;
-    color: var(--color-text-light);
+  font-weight: 600;
+  color: var(--color-text-light);
 }
 
 .summary-cell {
-    max-width: 250px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--color-text-secondary);
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
 }
-
-/* Status Badges - Keeping existing colors but ensuring standard sizing */
-.status-badge {
-    display: inline-block;
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.8rem;
-    font-weight: 500;
-    text-transform: uppercase;
-}
-
-.status-badge.status-pending {
-    background-color: rgba(245, 158, 11, 0.2);
-    color: #fca5a5;
-    /* pending often associated with attention */
-    color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.4);
-}
-
-.status-badge.status-approved {
-    background-color: rgba(34, 197, 94, 0.2);
-    color: #86efac;
-    border: 1px solid rgba(34, 197, 94, 0.4);
-}
-
-.status-badge.status-rejected {
-    background-color: rgba(239, 68, 68, 0.2);
-    color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.4);
-}
-
-.status-badge.status-reverted {
-    background-color: rgba(139, 92, 246, 0.2);
-    color: #d8b4fe;
-    border: 1px solid rgba(139, 92, 246, 0.4);
-}
-
-/* Pagination Bar - Removed in favor of Infinite Scroll */
-/* 
-.pagination-bar {
-    ...
-} 
-*/
 
 .end-of-list {
-    display: block;
-    text-align: center;
-    padding: 1rem;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-    font-style: italic;
+  display: block;
+  text-align: center;
+  padding: 1rem;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
 }
 
 .spinner-small {
-    width: 16px;
-    height: 16px;
-    border: 2px solid var(--color-text-secondary);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: spin 1s linear infinite;
-    display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-border-light);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
 }
 
 @keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* Empty State */
 .empty-message {
-    padding: 3rem;
-    text-align: center;
-    color: var(--color-text-secondary);
+  padding: 3rem;
+  text-align: center;
+  font-family: var(--font-family-mono);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-muted);
 }
 
-/* Responsive adjustments */
 @media (max-width: 768px) {
-    .audit-controls {
-        flex-direction: column;
-        align-items: stretch;
-    }
+  .audit-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-    .filter-divider {
-        display: none;
-    }
+  .filter-divider {
+    display: none;
+  }
 
-    .audit-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1rem;
-    }
+  .audit-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
 }

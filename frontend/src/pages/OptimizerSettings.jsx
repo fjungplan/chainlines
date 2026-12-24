@@ -179,29 +179,29 @@ export default function OptimizerSettings() {
                                 className={`profile-tab-btn ${activeTab === tabId ? 'active' : ''}`}
                                 onClick={() => handleSwitchTab(tabId)}
                                 style={{
-                                    padding: '8px 24px',
-                                    border: '1px solid var(--color-border)',
-                                    borderRadius: '4px 4px 0 0',
+                                    padding: '8px 20px',
+                                    border: '1px solid var(--color-border-light)',
+                                    borderRadius: 0,
                                     backgroundColor: activeTab === tabId ? 'var(--color-bg-primary)' : 'var(--color-bg-tertiary)',
-                                    color: activeTab === tabId ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                                    color: activeTab === tabId ? 'var(--color-accent)' : 'var(--color-text-secondary)',
                                     cursor: 'pointer',
                                     fontWeight: '600',
                                     position: 'relative',
-                                    borderBottom: activeTab === tabId ? '2px solid var(--color-primary)' : '1px solid var(--color-border)'
+                                    borderBottom: activeTab === tabId ? '1px solid var(--color-accent)' : '1px solid var(--color-border-light)'
                                 }}
                             >
                                 {tabId === 'live' ? 'Live Timeline' : `Profile ${tabId}`}
                                 {tabId !== 'live' && profilesData.active_profile === tabId && (
                                     <span style={{
                                         position: 'absolute',
-                                        top: '-8px',
-                                        right: '-8px',
-                                        backgroundColor: '#22c55e',
-                                        color: 'white',
-                                        fontSize: '0.6rem',
-                                        padding: '2px 6px',
-                                        borderRadius: '10px',
-                                        boxShadow: '0 2px 4px rgba(0,0,0,0.3)'
+                                        top: '-7px',
+                                        right: '-4px',
+                                        backgroundColor: 'var(--color-status-approved-bg)',
+                                        border: '1px solid var(--color-status-approved-border)',
+                                        color: 'var(--color-status-approved-text)',
+                                        fontSize: '0.58rem',
+                                        padding: '1px 5px',
+                                        borderRadius: 0
                                     }}>ACTIVE</span>
                                 )}
                             </button>
@@ -235,13 +235,13 @@ export default function OptimizerSettings() {
                                     className="btn btn-primary"
                                     onClick={handleActivate}
                                     disabled={activating || saving}
-                                    style={{ backgroundColor: '#22c55e', borderColor: '#22c55e' }}
+                                    style={{ backgroundColor: 'var(--color-status-approved-bg)', borderColor: 'var(--color-status-approved-border)', color: 'var(--color-status-approved-text)' }}
                                 >
                                     {activating ? 'Activating...' : `Activate Profile ${activeTab}`}
                                 </button>
                             )}
                             {isActive && (
-                                <div style={{ color: '#22c55e', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <div style={{ color: 'var(--color-status-approved-text)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     <CircleCheck size={16} aria-hidden="true" /> Currently Active
                                 </div>
                             )}

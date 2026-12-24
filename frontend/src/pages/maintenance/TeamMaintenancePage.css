@@ -1,193 +1,190 @@
-/* Main Page Layout - Content specific overrides if needed */
+/* TeamMaintenancePage — 0px Sharp Minimal Deep Navy / Bone */
 
-/* Header Styling */
 .team-header,
 .view-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    border-bottom: 3px solid var(--color-primary);
-    padding-bottom: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--color-border-strong);
+  padding-bottom: 14px;
 }
 
 .team-header h1,
 .view-header h1 {
-    margin: 0;
-    font-size: 32px;
-    color: var(--color-text-light);
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--color-text-light);
 }
 
-/* Controls */
 .team-controls {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 1rem;
-    width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1rem;
+  width: 100%;
 }
 
-/* Scrollable Table Container */
 .team-list {
-    flex: 1;
-    overflow-y: auto;
-    margin-top: 0;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background-color: var(--color-bg-primary);
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  background-color: var(--color-bg-primary);
 }
 
 .team-table {
-    width: 100%;
-    border-collapse: collapse;
+  width: 100%;
+  border-collapse: collapse;
 }
 
 .team-table th {
-    position: sticky;
-    top: 0;
-    background-color: var(--color-bg-secondary);
-    /* Slightly lighter for header */
-    z-index: 10;
-    text-align: left;
-    padding: 0.75rem 1rem;
-    color: var(--color-text-secondary);
-    font-weight: 500;
-    border-bottom: 2px solid var(--color-bg-secondary);
+  position: sticky;
+  top: 0;
+  background-color: var(--color-bg-tertiary);
+  z-index: 10;
+  text-align: left;
+  padding: 0.65rem 0.9rem;
+  font-family: var(--font-family-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
 .team-table td {
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--color-bg-code);
-    vertical-align: middle;
-    color: var(--color-text-primary);
-    font-size: 0.95rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
 }
 
 .team-table tr:hover {
-    background-color: var(--color-bg-tertiary);
-    /* Hover effect */
-    cursor: pointer;
+  background-color: var(--color-bg-secondary);
+  cursor: pointer;
 }
 
-/* Actions Column specific */
 .actions-col {
-    text-align: right;
-    width: 100px;
+  text-align: right;
+  width: 100px;
 }
 
-/* Edit Button - Small icon/text button */
 .edit-button {
-    background-color: transparent;
-    border: 1px solid var(--color-border-light);
-    color: var(--color-text-secondary);
-    padding: 0.25rem 0.6rem;
-    font-size: 0.9rem;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    transition: all 0.2s;
+  background-color: transparent;
+  border: 1px solid var(--color-border-light);
+  color: var(--color-text-secondary);
+  height: 28px;
+  padding: 0 0.65rem;
+  font-family: var(--font-family-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  border-radius: 0;
+  cursor: pointer;
+  transition: all var(--transition-fast);
 }
 
 .edit-button:hover:not(:disabled) {
-    background-color: var(--color-bg-tertiary);
-    color: var(--color-text-light);
-    border-color: var(--color-text-secondary);
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-light);
+  border-color: var(--color-border-strong);
 }
 
-/* Split View Layouts (Level 2 & 3) */
+/* Split View Layouts */
 .team-split-view {
-    display: flex;
-    flex: 1;
-    gap: 20px;
-    height: 100%;
-    overflow: hidden;
-    margin-top: 10px;
+  display: flex;
+  flex: 1;
+  gap: 20px;
+  height: 100%;
+  overflow: hidden;
+  margin-top: 10px;
 }
 
 .split-left-2-3 {
-    flex: 2;
-    overflow-y: auto;
-    padding-right: 10px;
+  flex: 2;
+  overflow-y: auto;
+  padding-right: 10px;
 }
 
 .split-right-1-3 {
-    flex: 1;
-    background: var(--color-bg-primary);
-    /* Card-like separation */
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    padding: 15px;
-    overflow: hidden;
-    /* Changed from overflow-y: auto */
-    display: flex;
-    flex-direction: column;
+  flex: 1;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
+  padding: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-/* ... */
-
 .bubbles-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-    /* Take remaining space */
-    overflow-y: auto;
-    /* Scroll here */
-    padding-right: 4px;
-    /* Space for scrollbar */
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .era-bubble {
-    display: flex;
-    align-items: center;
-    padding: 10px;
-    background: var(--color-bg-code);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    transition: all 0.2s;
-    color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  padding: 9px 10px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  color: var(--color-text-primary);
 }
 
 .era-bubble:hover {
-    background: var(--color-bg-tertiary);
-    border-color: var(--color-text-secondary);
-    transform: translateX(2px);
+  background: var(--color-bg-tertiary);
+  border-color: var(--color-border-strong);
 }
 
+/* Matte Gold / Silver / Bronze tier indicators */
 .era-bubble.tier-1 {
-    border-left: 3px solid #FFD700;
+  border-left: 2px solid var(--color-tier-1-text);
 }
 
 .era-bubble.tier-2 {
-    border-left: 3px solid #C0C0C0;
+  border-left: 2px solid var(--color-tier-2-text);
 }
 
 .era-bubble.tier-3 {
-    border-left: 3px solid #CD7F32;
+  border-left: 2px solid var(--color-tier-3-text);
 }
 
 .era-year {
-    font-weight: bold;
-    color: var(--color-text-light);
-    margin-right: 10px;
-    min-width: 40px;
+  font-family: var(--font-family-mono);
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: var(--color-accent);
+  margin-right: 10px;
+  min-width: 40px;
 }
 
 .era-name {
-    flex: 1;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 0.9rem;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.88rem;
 }
 
 .era-code {
-    background: var(--color-bg-primary);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    color: var(--color-text-secondary);
-    margin-left: 8px;
-    font-family: monospace;
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border-light);
+  padding: 2px 6px;
+  border-radius: 0;
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
+  margin-left: 8px;
+  font-family: var(--font-family-mono);
 }

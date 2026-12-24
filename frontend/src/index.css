@@ -446,6 +446,8 @@ input[type="email"],
 input[type="password"],
 input[type="number"],
 input[type="search"],
+input[type="url"],
+input[type="date"],
 select,
 textarea {
   background-color: var(--color-bg-primary);
@@ -465,6 +467,8 @@ input[type="email"],
 input[type="password"],
 input[type="number"],
 input[type="search"],
+input[type="url"],
+input[type="date"],
 select {
   height: var(--input-height);
   line-height: normal;

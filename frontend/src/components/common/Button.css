@@ -16,6 +16,7 @@ button,
    justify-content: center;
    gap: 0.45rem;
    white-space: nowrap;
+   text-decoration: none;
 
    background-color: var(--color-bg-primary);
    border: 1px solid var(--color-border-light);
@@ -27,6 +28,7 @@ button:hover,
    background-color: var(--color-bg-tertiary);
    border-color: var(--color-border-strong);
    color: var(--color-text-light);
+   text-decoration: none;
 }
 
 button:disabled,
@@ -44,7 +46,7 @@ button:focus-visible,
 
 /* === VARIANTS === */
 
-/* Primary CTA — high-contrast matte Bone block on Deep Navy */
+/* Primary CTA — high-contrast matte Bone shifting clearly to Ochre on hover */
 .btn-primary {
    background-color: var(--color-cta-bg);
    border: 1px solid var(--color-cta-bg);
@@ -52,8 +54,8 @@ button:focus-visible,
 }
 
 .btn-primary:hover {
-   background-color: var(--color-cta-hover);
-   border-color: var(--color-cta-hover);
+   background-color: var(--color-accent);
+   border-color: var(--color-accent);
    color: var(--color-cta-fg);
 }
 
