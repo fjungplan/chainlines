@@ -138,4 +138,38 @@ describe('sponsorBands', () => {
     // At scale 1.0 -> 60px wide, 18px tall on screen (readable -> show)
     expect(getSponsorBandLabelMetrics(band, 1.0).visible).toBe(true);
   });
+
+  it('wraps or hyphenates multi-word and long sponsor names to maximize font size without overflowing width', () => {
+    const wrapped = getSponsorBandLabelMetrics({
+      brand: 'Burgos Monumental',
+      width: 110,
+      height: 50,
+      nodeHeight: 70,
+    });
+    expect(wrapped.visible).toBe(true);
+    expect(wrapped.lines.length).toBe(2);
+    expect(wrapped.estimatedWidth).toBeLessThanOrEqual(110 * 0.92);
+
+    const hyphenated = getSponsorBandLabelMetrics({
+      brand: 'CeramicSpeed',
+      countryCode: 'DEN',
+      width: 68,
+      height: 44,
+      nodeHeight: 80,
+    });
+    expect(hyphenated.visible).toBe(true);
+    expect(hyphenated.lines).toEqual(['Ceramic-', 'Speed']);
+    expect(hyphenated.estimatedWidth).toBeLessThanOrEqual(68 * 0.92);
+  });
+
+  it('keeps single-line uppercase sponsor labels strictly inside band bounds', () => {
+    const metrics = getSponsorBandLabelMetrics({
+      brand: 'SANOFI-AVENTIS',
+      width: 90,
+      height: 22,
+      nodeHeight: 60,
+    });
+    expect(metrics.visible).toBe(true);
+    expect(metrics.estimatedWidth).toBeLessThanOrEqual(90 * 0.92);
+  });
 });

@@ -46,23 +46,23 @@ export class GraphNavigation {
     
     if (nodeElement.empty()) return;
     
-    // Pulse animation
+    // Pulse animation using color-agnostic Bone frame
     nodeElement.select('rect')
       .transition()
       .duration(300)
-      .attr('stroke', '#FFD700')
-      .attr('stroke-width', 4)
+      .attr('stroke', '#E8E5DD')
+      .attr('stroke-width', 3)
       .transition()
       .duration(300)
-      .attr('stroke-width', 6)
+      .attr('stroke-width', 4.5)
       .transition()
       .duration(300)
-      .attr('stroke-width', 4)
+      .attr('stroke-width', 3)
       .transition()
       .delay(duration - 900)
       .duration(300)
-      .attr('stroke', '#333')
-      .attr('stroke-width', 2);
+      .attr('stroke', 'rgba(232, 229, 221, 0.12)')
+      .attr('stroke-width', 0.75);
   }
   
   /**
@@ -84,13 +84,13 @@ export class GraphNavigation {
         svg.select(`.links path[data-id="${link.id}"]`)
           .transition()
           .duration(300)
-          .attr('stroke', '#FFD700')
-          .attr('stroke-width', 4)
+          .attr('stroke', '#E8E5DD')
+          .attr('stroke-width', 3)
           .transition()
           .delay(2000)
           .duration(300)
           .attr('stroke', d => 
-            d.type === 'SPIRITUAL_SUCCESSION' ? '#999' : '#333'
+            d.type === 'SPIRITUAL_SUCCESSION' ? '#94A0AF' : '#E8E5DD'
           )
           .attr('stroke-width', 2);
       }, index * 200);

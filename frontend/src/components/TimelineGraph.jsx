@@ -5,7 +5,7 @@ import { LayoutCalculator } from '../utils/layoutCalculator';
 import { validateGraphData } from '../utils/graphUtils';
 import { VISUALIZATION } from '../constants/visualization';
 import './TimelineGraph.css';
-import { JerseyRenderer } from '../utils/jerseyRenderer';
+import { JerseyRenderer, resolveAdaptiveLabelInk } from '../utils/jerseyRenderer';
 import { computeClampedLabelX } from '../utils/labelPosition';
 import { ZoomLevelManager, ZOOM_THRESHOLDS } from '../utils/zoomLevelManager';
 import { DetailRenderer } from '../utils/detailRenderer';
@@ -626,9 +626,8 @@ export default function TimelineGraph({
         .attr('y1', paddedMinY - 100)
         .attr('x2', x)
         .attr('y2', paddedMaxY + 100)
-        .attr('stroke', highlightDecade ? '#777' : '#444')
-        .attr('stroke-width', highlightDecade ? Math.max(1.2, 1.2 / scale) : Math.max(0.7, 0.7 / scale))
-        .attr('stroke-dasharray', scale >= thresholds.GRID_DENSITY ? '1,3' : '3,3');
+        .attr('stroke', highlightDecade ? 'rgba(232, 229, 221, 0.16)' : (isDecade ? 'rgba(232, 229, 221, 0.12)' : 'rgba(232, 229, 221, 0.05)'))
+        .attr('stroke-width', Math.max(0.8, 1 / scale));
     }
   };
 
@@ -804,12 +803,9 @@ export default function TimelineGraph({
     // Apply current transform immediately to avoid initial flash before zoom attaches
     g.attr('transform', currentTransform.current);
 
-    // Add background grid
+    // Add background grid and clear any legacy SVG filters
     renderBackgroundGrid(g, layout);
     JerseyRenderer.createShadowFilter(svg);
-
-    // Layer order depends on debug toggle
-    renderNodeShadows(g, visibleNodes);
     const currentScale = currentTransform.current.k;
 
     if (SHOW_VISCOSITY_DEBUG) {
@@ -830,33 +826,55 @@ export default function TimelineGraph({
     setupZoomWithVirtualization(svg, g, layout);
   };
 
-  const renderNodeShadows = (g, nodes) => {
-    let shadowLayer = g.select('.node-shadows');
-    if (shadowLayer.empty()) {
-      // Ensure shadows are behind links/nodes. Try to insert before links if they exist,
-      // otherwise append (will settle correct order in initial render)
-      const linkLayer = g.select('.links');
-      if (!linkLayer.empty()) {
-        shadowLayer = g.insert('g', '.links').attr('class', 'node-shadows');
-      } else {
-        shadowLayer = g.append('g').attr('class', 'node-shadows');
-      }
+  // Color-agnostic Bone hover frame (Deep Navy gap + Bone outer stroke)
+  // rendered above all nodes/bands so it works cleanly on yellow, white, black, red, or teal bars.
+  const showHoverFrame = (x, y, width, height) => {
+    const svgEl = d3.select(svgRef.current);
+    const g = svgEl.select('g');
+    if (g.empty()) return;
+
+    const scale = Math.max(currentTransform.current?.k || 1, 0.2);
+    const gapWidth = 2 / scale;
+    const frameWidth = 1.5 / scale;
+    const gapPad = 1.5 / scale;
+    const outerPad = gapPad + (1.5 / scale);
+
+    let layer = g.select('.hover-frame-layer');
+    if (layer.empty()) {
+      layer = g.append('g')
+        .attr('class', 'hover-frame-layer')
+        .style('pointer-events', 'none');
+    } else {
+      layer.selectAll('*').remove();
     }
-    shadowLayer
-      .selectAll('.node-shadow')
-      .data(nodes, (d) => d.id)
-      .join('rect')
-      .attr('class', 'node-shadow')
-      .attr('x', (d) => d.x)
-      .attr('y', (d) => d.y)
-      .attr('width', (d) => d.width)
-      .attr('height', (d) => d.height)
-      .attr('rx', 0.5)
-      .attr('ry', 0.5)
-      .attr('filter', 'url(#drop-shadow)')
-      .attr('fill', '#000')
-      .attr('fill-opacity', 1)
-      .style('pointer-events', 'none');
+    layer.raise();
+
+    layer.append('rect')
+      .attr('class', 'hover-frame-gap')
+      .attr('x', x - gapPad)
+      .attr('y', y - gapPad)
+      .attr('width', width + gapPad * 2)
+      .attr('height', height + gapPad * 2)
+      .attr('fill', 'none')
+      .attr('stroke', '#0E131B')
+      .attr('stroke-width', gapWidth)
+      .attr('shape-rendering', 'crispEdges');
+
+    layer.append('rect')
+      .attr('class', 'hover-frame-outer')
+      .attr('x', x - outerPad)
+      .attr('y', y - outerPad)
+      .attr('width', width + outerPad * 2)
+      .attr('height', height + outerPad * 2)
+      .attr('fill', 'none')
+      .attr('stroke', '#E8E5DD')
+      .attr('stroke-width', frameWidth)
+      .attr('shape-rendering', 'crispEdges');
+  };
+
+  const clearHoverFrame = () => {
+    if (!svgRef.current) return;
+    d3.select(svgRef.current).select('g.hover-frame-layer').selectAll('*').remove();
   };
 
   const arrangeLinkLayer = (g) => {
@@ -994,9 +1012,6 @@ export default function TimelineGraph({
     const g = d3.select(svgRef.current).select('g');
     const svg = d3.select(svgRef.current);
     const scale = transform.k;
-
-    // Delegate to centralized render functions
-    renderNodeShadows(g, visibleNodes);
 
     // Toggle debug view for links
     if (SHOW_VISCOSITY_DEBUG) {
@@ -1237,14 +1252,35 @@ export default function TimelineGraph({
               .attr('class', 'node-base')
               .attr('width', d.width)
               .attr('height', d.height)
-              .attr('rx', 0.5)
-              .attr('ry', 0.5)
+              .attr('rx', 0)
+              .attr('ry', 0)
               .attr('shape-rendering', 'crispEdges')
+              .attr('stroke', 'rgba(232, 229, 221, 0.12)')
+              .attr('stroke-width', 0.75)
               .attr('fill', getNodePrimaryColor(d)),
             update => update
               .attr('width', d.width)
               .attr('height', d.height)
+              .attr('rx', 0)
+              .attr('ry', 0)
               .attr('fill', getNodePrimaryColor(d)),
+            exit => exit.remove()
+          );
+
+        // Subtle crisp top-edge highlight (Option C architectural bar seam)
+        group.selectAll('.node-top-edge')
+          .data([1])
+          .join(
+            enter => enter.append('line')
+              .attr('class', 'node-top-edge')
+              .attr('x1', 0)
+              .attr('y1', 0.5)
+              .attr('x2', d.width)
+              .attr('y2', 0.5)
+              .attr('stroke', 'rgba(255, 255, 255, 0.24)')
+              .attr('stroke-width', 1)
+              .style('pointer-events', 'none'),
+            update => update.attr('x2', d.width),
             exit => exit.remove()
           );
 
@@ -1275,9 +1311,12 @@ export default function TimelineGraph({
   };
 
   // Slide centered labels toward the visible edge on long zoomed-in nodes and
-  // merged sponsor bands, keeping each strictly within its horizontal bounds.
+  // merged sponsor bands, keeping each strictly within its horizontal bounds
+  // and updating label ink dynamically against the era color(s) directly underneath.
   const updateClampedLabels = (g, transform, containerWidth) => {
     if (!g || g.empty() || !containerWidth) return;
+    const isDetailVisible = (transform?.k || 1) >= getThresholds().DETAIL_VISIBLE;
+
     g.selectAll('.node').each(function (d) {
       if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.width)) return;
       const group = d3.select(this);
@@ -1293,6 +1332,27 @@ export default function TimelineGraph({
         });
         textEl.attr('x', clampedX);
         textEl.selectAll('tspan').attr('x', clampedX);
+
+        const ink = resolveAdaptiveLabelInk({
+          node: d,
+          labelCenterX: clampedX,
+          labelWidth,
+          isDetailVisible,
+        });
+        const isYear = textEl.classed('node-year-label');
+        textEl.attr('fill', isYear ? ink.secondary : ink.primary);
+        if (ink.halo) {
+          textEl
+            .attr('stroke', ink.halo)
+            .attr('stroke-width', isYear ? 1.1 : 1.8)
+            .attr('stroke-linejoin', 'round')
+            .attr('paint-order', 'stroke fill');
+        } else {
+          textEl
+            .attr('stroke', null)
+            .attr('stroke-width', null)
+            .attr('paint-order', null);
+        }
       });
       group.selectAll('text.sponsor-band-label').each(function () {
         const textEl = d3.select(this);
@@ -1307,7 +1367,9 @@ export default function TimelineGraph({
           transform,
           containerWidth,
         });
-        textEl.attr('x', bandX + clampedLocalX);
+        const targetX = bandX + clampedLocalX;
+        textEl.attr('x', targetX);
+        textEl.selectAll('tspan').attr('x', targetX);
       });
     });
   };
@@ -1442,11 +1504,10 @@ export default function TimelineGraph({
 
 
   const handleNodeHover = (event, node) => {
-    // Context-aware tooltip:
-    // If scale < HIGH_DETAIL, show Node Summary.
-    // If scale >= HIGH_DETAIL, eras handles interaction (or no tooltip if hovering gap).
+    // Context-aware tooltip + universal Bone hover frame
     const currentScale = currentTransform.current ? currentTransform.current.k : 1;
     const thresholds = getThresholds();
+    showHoverFrame(node.x, node.y, node.width, node.height);
     if (currentScale < thresholds.HIGH_DETAIL) {
       const content = TooltipBuilder.buildNodeTooltip(node);
       setTooltip({ visible: true, content, position: { x: event.clientX, y: event.clientY } });
@@ -1454,7 +1515,7 @@ export default function TimelineGraph({
   };
 
   const handleNodeHoverEnd = (event) => {
-    // Always clear tooltip on leave
+    clearHoverFrame();
     if (tooltip.visible) {
       setTooltip({ visible: false, content: null, position: null });
     }
@@ -1466,15 +1527,21 @@ export default function TimelineGraph({
     }
   };
 
-  const handleEraHover = (event, era, node, highlightedSponsorKey = null) => {
-    // Show Era Tooltip (optionally highlighting the hovered sponsor row)
+  const handleEraHover = (event, era, node, highlightedSponsorKey = null, band = null) => {
+    // Show Era Tooltip (optionally highlighting the hovered sponsor chip + framing the band)
     event.stopPropagation();
+    if (band && node) {
+      showHoverFrame(node.x + band.x, node.y + band.y, band.width, band.height);
+    } else if (node) {
+      showHoverFrame(node.x, node.y, node.width, node.height);
+    }
     const content = TooltipBuilder.buildEraTooltip(era, node, { highlightedSponsorKey });
     setTooltip({ visible: true, content, position: { x: event.clientX, y: event.clientY } });
   };
 
   const handleEraHoverEnd = (event) => {
     event.stopPropagation();
+    clearHoverFrame();
     setTooltip({ visible: false, content: null, position: null });
   };
 

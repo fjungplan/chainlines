@@ -156,9 +156,10 @@ export class DetailRenderer {
       .join(
         enter => enter.insert('rect', 'text') // Insert before text labels
           .attr('class', 'era-segment')
-          .attr('rx', 0.5) // Optional: match node border radius if wanted
-          .attr('ry', 0.5)
+          .attr('rx', 0)
+          .attr('ry', 0)
           .attr('shape-rendering', 'crispEdges')
+          .attr('stroke', 'none')
           .attr('opacity', 1)
           .attr('x', d => d.x)
           .attr('y', d => d.y)
@@ -198,7 +199,7 @@ export class DetailRenderer {
         const [localX] = d3.pointer(event, nodeGroup.node());
         const hoveredEra = findEraAtLocalX(band, localX, startYear, totalYears, node.width);
         if (hoveredEra) {
-          onEraHover(event, hoveredEra, node, band.sponsorKey);
+          onEraHover(event, hoveredEra, node, band.sponsorKey, band);
         }
       };
 
@@ -259,17 +260,39 @@ export class DetailRenderer {
           );
           const labelEl = bandGroup.select('text.sponsor-band-label');
           if (labelMetrics.visible) {
+            const bandInk = band.textColor === '#000000' ? '#0E131B' : '#F4F2EC';
+            const centerX = band.x + band.width / 2;
+            const centerY = band.y + band.height / 2;
+            const lines = labelMetrics.lines && labelMetrics.lines.length > 0
+              ? labelMetrics.lines
+              : [labelMetrics.text];
+
             labelEl
               .style('display', null)
-              .attr('x', band.x + band.width / 2)
-              .attr('y', band.y + band.height / 2)
-              .attr('fill', band.textColor)
+              .attr('x', centerX)
+              .attr('y', centerY)
+              .attr('fill', bandInk)
               .attr('font-size', `${labelMetrics.fontSize}px`)
+              .attr('letter-spacing', '0.07em')
               .attr('data-band-x', band.x)
               .attr('data-band-width', band.width)
               .attr('data-label-width', labelMetrics.estimatedWidth.toFixed(2))
-              .style('text-shadow', band.textColor === '#FFFFFF' ? '0 1px 2px rgba(0,0,0,0.65)' : 'none')
-              .text(labelMetrics.text);
+              .style('text-shadow', 'none')
+              .text('');
+
+            if (lines.length === 1) {
+              labelEl.text(lines[0].toUpperCase());
+            } else {
+              const stepEm = labelMetrics.lineHeight || 1.12;
+              const startDy = -((lines.length - 1) * stepEm) / 2;
+              lines.forEach((line, idx) => {
+                labelEl.append('tspan')
+                  .attr('x', centerX)
+                  .attr('dy', idx === 0 ? `${startDy}em` : `${stepEm}em`)
+                  .attr('dominant-baseline', 'middle')
+                  .text(line.toUpperCase());
+              });
+            }
           } else {
             labelEl.style('display', 'none').text('');
           }
