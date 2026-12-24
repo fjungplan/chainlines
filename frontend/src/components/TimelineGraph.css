@@ -314,15 +314,8 @@ button.sidebar-toggle-btn:focus-visible {
 
 .sponsor-band-rect {
   pointer-events: auto;
-  stroke: rgba(0, 0, 0, 0.2);
-  stroke-width: 0.4;
-  transition: filter 0.12s ease, stroke-opacity 0.12s ease;
-}
-
-.sponsor-band:hover .sponsor-band-rect {
-  filter: brightness(1.12);
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 0.8;
+  stroke: rgba(14, 19, 27, 0.7);
+  stroke-width: 0.75;
 }
 
 .node-label,

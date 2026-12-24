@@ -1,5 +1,119 @@
 import * as d3 from 'd3';
+import { getContrastColor, validateHexColor } from './colorUtils';
+import { estimateUppercaseWidth } from './sponsorBands';
 import { formatYearRange } from './yearFormat';
+
+/**
+ * Determine effective end year for a node using the exact same rules as DetailRenderer.
+ * @param {Object} node
+ * @returns {number}
+ */
+function getEffectiveEndYear(node) {
+  const eras = node?.eras || [];
+  if (eras.length === 0) return 0;
+  const startYear = eras[0].year;
+  const currentYear = new Date().getFullYear();
+  const lastEra = eras[eras.length - 1];
+  const isActive = lastEra && lastEra.year >= (currentYear - 1);
+  if (node.dissolution_year) return node.dissolution_year + 1;
+  if (isActive) return currentYear + 1;
+  return lastEra ? lastEra.year + 1 : startYear + 1;
+}
+
+/**
+ * Resolve legible label ink dynamically based on the exact background color(s)
+ * sitting behind `[labelCenterX - labelWidth/2, labelCenterX + labelWidth/2]`.
+ * Sets `halo` only when the label straddles both light and dark eras.
+ *
+ * @param {Object} params
+ * @param {Object} params.node
+ * @param {number} params.labelCenterX - Label center X in node-local coordinates
+ * @param {number} params.labelWidth - Estimated label width in node-local coordinates
+ * @param {boolean} params.isDetailVisible - True when Mid-LOD era segments are visible
+ * @returns {{primary: string, secondary: string, halo: string|null}}
+ */
+export function resolveAdaptiveLabelInk({ node, labelCenterX, labelWidth, isDetailVisible }) {
+  const eras = node?.eras || [];
+  const latestEra = eras[eras.length - 1];
+  const fallbackColor = latestEra?.sponsors?.[0]?.color
+    ? validateHexColor(latestEra.sponsors[0].color)
+    : '#5a5a5a';
+
+  if (!isDetailVisible || eras.length === 0 || !node?.width) {
+    const isLight = getContrastColor(fallbackColor) === '#000000';
+    return {
+      primary: isLight ? '#0E131B' : '#F4F2EC',
+      secondary: isLight ? 'rgba(14, 19, 27, 0.75)' : 'rgba(232, 229, 221, 0.82)',
+      halo: null,
+    };
+  }
+
+  const startYear = eras[0].year;
+  const effectiveEndYear = getEffectiveEndYear(node);
+  const totalYears = effectiveEndYear - startYear;
+  if (totalYears <= 0) {
+    const isLight = getContrastColor(fallbackColor) === '#000000';
+    return {
+      primary: isLight ? '#0E131B' : '#F4F2EC',
+      secondary: isLight ? 'rgba(14, 19, 27, 0.75)' : 'rgba(232, 229, 221, 0.82)',
+      halo: null,
+    };
+  }
+
+  const half = Math.max(labelWidth / 2, 1);
+  const labelLeft = Math.max(0, labelCenterX - half);
+  const labelRight = Math.min(node.width, labelCenterX + half);
+  const totalSpan = Math.max(labelRight - labelLeft, 0.001);
+
+  let lightOverlap = 0;
+  let darkOverlap = 0;
+
+  for (let i = 0; i < eras.length; i += 1) {
+    const era = eras[i];
+    const nextEra = eras[i + 1];
+    const eraEndYear = nextEra ? nextEra.year : effectiveEndYear;
+    const x1 = ((era.year - startYear) / totalYears) * node.width;
+    const x2 = ((eraEndYear - startYear) / totalYears) * node.width;
+    const overlap = Math.min(x2, labelRight) - Math.max(x1, labelLeft);
+    if (overlap <= 0) continue;
+
+    const rawColor = era.sponsors?.[0]?.color;
+    const color = rawColor ? validateHexColor(rawColor) : '#5a5a5a';
+    if (getContrastColor(color) === '#000000') {
+      lightOverlap += overlap;
+    } else {
+      darkOverlap += overlap;
+    }
+  }
+
+  if (lightOverlap === 0 && darkOverlap === 0) {
+    const isLight = getContrastColor(fallbackColor) === '#000000';
+    return {
+      primary: isLight ? '#0E131B' : '#F4F2EC',
+      secondary: isLight ? 'rgba(14, 19, 27, 0.75)' : 'rgba(232, 229, 221, 0.82)',
+      halo: null,
+    };
+  }
+
+  const useDarkInk = lightOverlap >= darkOverlap;
+  const minorityRatio = Math.min(lightOverlap, darkOverlap) / totalSpan;
+  const isStraddling = minorityRatio >= 0.12;
+
+  return {
+    primary: useDarkInk ? '#0E131B' : '#F4F2EC',
+    secondary: useDarkInk ? 'rgba(14, 19, 27, 0.75)' : 'rgba(232, 229, 221, 0.82)',
+    halo: isStraddling ? (useDarkInk ? '#F4F2EC' : '#0E131B') : null,
+  };
+}
+
+/**
+ * Determine legible label ink from the latest era color (initial render default).
+ * @param {Object} node
+ * @returns {{primary: string, secondary: string, halo: string|null}}
+ */
+function resolveNodeLabelInk(node) {
+  return resolveAdaptiveLabelInk({ node, labelCenterX: 0, labelWidth: 0, isDetailVisible: false });
+}
 
 export class JerseyRenderer {
   /**
@@ -27,11 +141,6 @@ export class JerseyRenderer {
     // Normalize prominence to ensure we fill 100% of the bar
     // (If user data doesn't sum to 100, we scale it)
     const totalProminence = sponsors.reduce((sum, s) => sum + (parseFloat(s.prominence) || 0), 0) || 100;
-
-    // DEBUG: Log gradient generation to debug generic patterns
-    if (Math.random() < 0.05) { // Sample logs to avoid spamming
-      console.log(`[JerseyRenderer] Gradient ${gradientId} - Total: ${totalProminence}`, sponsors);
-    }
 
     sponsors.forEach((sponsor) => {
       const prominence = parseFloat(sponsor.prominence) || 0;
@@ -76,8 +185,8 @@ export class JerseyRenderer {
     const rect = nodeGroup.append('rect')
       .attr('width', node.width)
       .attr('height', node.height)
-      .attr('rx', 0.5)
-      .attr('ry', 0.5)
+      .attr('rx', 0)
+      .attr('ry', 0)
       .attr('shape-rendering', 'crispEdges');
     if (gradientId) {
       rect.attr('fill', `url(#${gradientId})`);
@@ -88,72 +197,19 @@ export class JerseyRenderer {
   }
 
   static createShadowFilter(svg) {
-    const defs = svg.select('defs').empty() ? svg.append('defs') : svg.select('defs');
-    defs.select('#drop-shadow').remove();
-    defs.select('#underglow').remove();
-
-    const filter = defs.append('filter')
-      .attr('id', 'drop-shadow')
-      .attr('height', '200%')
-      .attr('width', '200%')
-      .attr('x', '-50%')
-      .attr('y', '-50%');
-    filter.append('feGaussianBlur')
-      .attr('in', 'SourceAlpha')
-      .attr('stdDeviation', 2)
-      .attr('result', 'blur');
-    filter.append('feOffset')
-      .attr('dx', 2)
-      .attr('dy', 2)
-      .attr('in', 'blur')
-      .attr('result', 'offsetblur');
-    filter.append('feFlood')
-      .attr('flood-color', '#000')
-      .attr('flood-opacity', 0.35)
-      .attr('result', 'shadowColor');
-    filter.append('feComposite')
-      .attr('in', 'shadowColor')
-      .attr('in2', 'offsetblur')
-      .attr('operator', 'in')
-      .attr('result', 'shadow');
-    const feMerge = filter.append('feMerge');
-    feMerge.append('feMergeNode').attr('in', 'shadow');
-
-    // Underglow filter for hover effect - tight glow hugging the shape
-    const glowFilter = defs.append('filter')
-      .attr('id', 'underglow')
-      .attr('height', '200%')
-      .attr('width', '200%')
-      .attr('x', '-50%')
-      .attr('y', '-50%');
-    // Dilate very slightly to create tight glow base
-    glowFilter.append('feMorphology')
-      .attr('in', 'SourceGraphic')
-      .attr('operator', 'dilate')
-      .attr('radius', '0.5')
-      .attr('result', 'expanded');
-    glowFilter.append('feGaussianBlur')
-      .attr('in', 'expanded')
-      .attr('stdDeviation', 3)
-      .attr('result', 'blur');
-    glowFilter.append('feFlood')
-      .attr('flood-color', '#FFD700')
-      .attr('flood-opacity', 0.9)
-      .attr('result', 'color');
-    glowFilter.append('feComposite')
-      .attr('in', 'color')
-      .attr('in2', 'blur')
-      .attr('operator', 'in')
-      .attr('result', 'glow');
-    const glowMerge = glowFilter.append('feMerge');
-    glowMerge.append('feMergeNode').attr('in', 'glow');
-    glowMerge.append('feMergeNode').attr('in', 'SourceGraphic');
+    // Legacy drop-shadow and neon underglow filters intentionally removed for flat architectural chrome.
+    const defs = svg.select('defs');
+    if (!defs.empty()) {
+      defs.select('#drop-shadow').remove();
+      defs.select('#underglow').remove();
+    }
   }
 
   static addNodeLabel(nodeGroup, node) {
     const latestEra = node.eras[node.eras.length - 1];
-    const name = latestEra.name || 'Unknown Team';
+    const name = (latestEra.name || 'Unknown Team').toUpperCase();
     const cleanName = name.length > 30 ? name.substring(0, 27) + '...' : name; // Hard clip safety
+    const ink = resolveNodeLabelInk(node);
 
     // 1. Calculate available dimensions
     const w = node.width; // Virtual coordinates
@@ -163,19 +219,18 @@ export class JerseyRenderer {
     // Standard ratio: Text takes up ~35% of height
     const baseFontSize = Math.max(h * 0.35, 1);
     const minFontSize = baseFontSize * 0.28; // Allow shrinking enough for narrow single-season bars
-
-    const yearFontSize = baseFontSize * 0.7;
     const lineHeight = 1.1; // em
 
-    // 3. Helper to measure text width (approximate heuristic for standard fonts)
-    // Avg char width is roughly 0.6em for mixed case
-    const measureText = (text, size) => text.length * (size * 0.6);
+    // 3. Helper to measure uppercase tracked text width accurately
+    const measureText = (text, size) => estimateUppercaseWidth(text, size, 0.06);
 
     const truncateToFit = (line, size, maxWidth) => {
       if (measureText(line, size) <= maxWidth) return line;
-      const maxChars = Math.floor(maxWidth / (size * 0.6));
-      if (maxChars <= 1) return line.slice(0, 1);
-      return `${line.slice(0, maxChars - 1)}…`;
+      let display = line;
+      while (display.length > 1 && measureText(`${display}…`, size) > maxWidth) {
+        display = display.slice(0, -1).replace(/[\s-]+$/, '');
+      }
+      return display.length > 0 ? `${display}…` : line.slice(0, 1);
     };
 
     // 4. Fitting strategy
@@ -232,18 +287,19 @@ export class JerseyRenderer {
     // 5. Ensure no line spills past the node bounds on narrow single-season bars
     lines = lines.map((line) => truncateToFit(line, finalFontSize, availableWidth));
 
-    // 6. Render Team Name
+    // 6. Render Team Name (Uppercase Editorial — contrast-aware ink, zero text-shadow)
     const renderedNameWidth = Math.max(...lines.map((line) => measureText(line, finalFontSize)));
     const textGroup = nodeGroup.append('text')
       .attr('class', 'node-label')
       .attr('data-label-width', renderedNameWidth.toFixed(2))
       .attr('x', w / 2)
       .attr('text-anchor', 'middle')
-      .attr('fill', 'white')
+      .attr('fill', ink.primary)
       .attr('font-family', 'Inter, sans-serif')
       .attr('font-weight', '700')
       .attr('font-size', `${finalFontSize}px`)
-      .style('text-shadow', '0 2px 4px rgba(0,0,0,0.9)'); // Shadow for contrast
+      .attr('letter-spacing', '0.06em')
+      .style('text-shadow', 'none');
 
     if (isWrapped) {
       // Center vertical: -0.5 line height lift
@@ -287,11 +343,18 @@ export class JerseyRenderer {
         separator: '-',
         activeSuffix: '-',
       });
-      const renderedYearWidth = measureText(yearRange, yearFontSize);
+      // Always scale year size relative to the fitted team-name font size so narrow
+      // single-season bars never render a giant year colliding with a shrunk name.
+      const baseYearFontSize = finalFontSize * 0.7;
+      const rawYearWidth = estimateUppercaseWidth(yearRange, baseYearFontSize, 0.06);
+      const yearFontSize = rawYearWidth > availableWidth
+        ? baseYearFontSize * (availableWidth / rawYearWidth)
+        : baseYearFontSize;
+      const renderedYearWidth = estimateUppercaseWidth(yearRange, yearFontSize, 0.06);
 
       const yearY = isWrapped
-        ? (h / 2) + (finalFontSize * lineHeight * 1.2) // Tighter gap (was 1.5)
-        : (h / 2) + (finalFontSize * 1.0);             // Tighter gap (was 1.2)
+        ? (h / 2) + (finalFontSize * lineHeight * 1.18)
+        : (h / 2) + (finalFontSize * 0.95);
 
       nodeGroup.append('text')
         .attr('class', 'node-year-label')
@@ -300,11 +363,12 @@ export class JerseyRenderer {
         .attr('y', yearY)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'middle')
-        .attr('fill', 'rgba(255,255,255,0.9)') // Brighter for better contrast
-        .attr('font-family', 'Inter, sans-serif')
+        .attr('fill', ink.secondary)
+        .attr('font-family', "'IBM Plex Mono', monospace")
         .attr('font-size', `${yearFontSize}px`)
-        .attr('font-weight', '400')
-        .style('text-shadow', '0 2px 4px rgba(0,0,0,0.9)') // Shadow for contrast
+        .attr('font-weight', '500')
+        .attr('letter-spacing', '0.06em')
+        .style('text-shadow', 'none')
         .text(yearRange);
     }
   }

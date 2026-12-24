@@ -209,5 +209,55 @@ describe('DetailRenderer', () => {
       expect(width1).toBeCloseTo(width2, 1);
       expect(width1).toBeCloseTo(50, 0); // 50% of 100
     });
+
+    it('renders sharp 0px corners on era segments and uppercase tracked sponsor band labels without text-shadow', () => {
+      const node = {
+        id: 'node-high',
+        width: 300,
+        height: 80,
+        eras: [
+          {
+            id: 'e1',
+            year: 2023,
+            sponsors: [{ brand: 'Leopard', brand_id: 'b-l', master_id: 'm-l', color: '#78C8C8', prominence: 100 }]
+          }
+        ]
+      };
+
+      const nodeGroup = g.append('g');
+      DetailRenderer.renderEraTimeline(nodeGroup, node, 4.0, svg);
+
+      const eraRect = nodeGroup.select('.era-segment');
+      expect(eraRect.attr('rx')).toBe('0');
+      expect(eraRect.attr('ry')).toBe('0');
+      expect(eraRect.attr('stroke')).toBe('none');
+
+      const bandLabel = nodeGroup.select('text.sponsor-band-label');
+      expect(bandLabel.empty()).toBe(false);
+      expect(bandLabel.text()).toBe('LEOPARD');
+      expect(bandLabel.attr('letter-spacing')).toBe('0.07em');
+      expect(bandLabel.style('text-shadow')).toBe('none');
+    });
+
+    it('renders multi-line tspan elements when a sponsor band label wraps or hyphenates', () => {
+      const node = {
+        id: 'node-wrap',
+        width: 90,
+        height: 80,
+        eras: [
+          {
+            id: 'e1',
+            year: 2023,
+            sponsors: [{ brand: 'Burgos Monumental', brand_id: 'b-b', master_id: 'm-b', color: '#7D2263', prominence: 100 }]
+          }
+        ]
+      };
+
+      const nodeGroup = g.append('g');
+      DetailRenderer.renderEraTimeline(nodeGroup, node, 4.0, svg);
+
+      const tspans = nodeGroup.selectAll('text.sponsor-band-label tspan').nodes();
+      expect(tspans.length).toBe(2);
+    });
   });
 });
