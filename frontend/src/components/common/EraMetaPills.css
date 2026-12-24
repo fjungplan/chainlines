@@ -1,0 +1,74 @@
+/* Shared Era Metadata Pills — 0px Sharp Minimal Matte Gold/Silver/Bronze */
+
+.era-meta-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.era-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border-radius: 0;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.era-meta-pill.era-meta-flag {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--color-border-light);
+  background-size: cover;
+  background-position: center;
+}
+
+.era-meta-pill.era-meta-flag-placeholder {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px dashed var(--color-border-light);
+  background-color: var(--color-bg-tertiary);
+}
+
+.era-meta-pill.era-meta-uci,
+.era-meta-pill.era-meta-country-fallback {
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-light);
+}
+
+.era-meta-pill.era-meta-tier {
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-light);
+}
+
+/* Option A2: Subtle matte Gold / Silver / Bronze hairlines (no gradients, no shadows) */
+.era-meta-pill.era-meta-tier.tier-1 {
+  background-color: var(--color-tier-1-bg);
+  border: 1px solid var(--color-tier-1-border);
+  color: var(--color-tier-1-text);
+}
+
+.era-meta-pill.era-meta-tier.tier-2 {
+  background-color: var(--color-tier-2-bg);
+  border: 1px solid var(--color-tier-2-border);
+  color: var(--color-tier-2-text);
+}
+
+.era-meta-pill.era-meta-tier.tier-3 {
+  background-color: var(--color-tier-3-bg);
+  border: 1px solid var(--color-tier-3-border);
+  color: var(--color-tier-3-text);
+}

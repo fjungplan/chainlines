@@ -22,15 +22,16 @@ with their respective license terms.
 
 ================================================================================
 
-1. Montserrat Font Family
-   Version: v31
-   Copyright: (c) 2011-2024 Julieta Ulanovsky, Sol Matas, Juan Pablo del Peral, Jacques Le Bailly
+1. Inter & IBM Plex Mono Font Families
+   Source Packages: @fontsource-variable/inter (v5.3.2), @fontsource/ibm-plex-mono (v5.3.2)
+   Copyright:
+   - Inter: (c) 2016-2024 The Inter Project Authors
+   - IBM Plex Mono: (c) 2017 IBM Corp.
    License: SIL Open Font License 1.1 (OFL-1.1)
    License Text: <https://opensource.org/licenses/OFL-1.1>
-   Source: <https://github.com/JulietaUlanova/Montserrat>
    
-   Description: Self-hosted typeface for GDPR compliance (avoids Google Fonts CDN).
-   Used Weights: 100, 200, 300, 500, 600, 700, 800, 900 (regular and italic).
+   Description: Self-hosted typefaces for GDPR compliance (avoids Google Fonts CDN).
+   Used Weights: Inter Variable (100-900, normal & italic); IBM Plex Mono (400, 500, 600).
    Location: frontend/public/fonts/
 
 2. caniuse-lite
@@ -150,9 +151,9 @@ application LGPL, as long as the library is dynamically linked (not statically
 embedded) and users can replace it. Source code for psycopg2 is available at
 the links provided above.
 
-For Montserrat fonts (OFL-1.1): The fonts cannot be sold by themselves but can
-be bundled, embedded, or redistributed with this software. Modified versions
-must use a different font name.
+For Inter and IBM Plex Mono fonts (OFL-1.1): The fonts cannot be sold by
+themselves but can be bundled, embedded, or redistributed with this software.
+Modified versions must use a different font name.
 
 ================================================================================
 

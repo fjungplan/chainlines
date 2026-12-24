@@ -1,3 +1,5 @@
+/* MultiSelectDropdown — 0px Sharp Minimal Deep Navy / Bone */
+
 .multi-select {
   position: relative;
   display: flex;
@@ -6,10 +8,12 @@
 }
 
 .multi-select-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  letter-spacing: 0.02em;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
 }
 
 .multi-select-chips {
@@ -24,12 +28,14 @@
   gap: 4px;
   max-width: 100%;
   padding: 2px 6px;
-  font-size: 11px;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
   line-height: 1.3;
-  color: var(--color-text-light);
+  letter-spacing: 0.04em;
+  color: var(--color-text-primary);
   background: var(--color-bg-tertiary);
   border: 1px solid var(--color-border-light);
-  border-radius: 999px;
+  border-radius: 0;
 }
 
 .multi-select-chip-text {
@@ -49,13 +55,13 @@
   border: none;
   color: var(--color-text-secondary);
   cursor: pointer;
-  border-radius: 50%;
+  border-radius: 0;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .multi-select-chip-remove:hover:not(:disabled) {
   color: var(--color-text-light);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(232, 229, 221, 0.12);
 }
 
 .multi-select-chip-remove:disabled {
@@ -69,13 +75,17 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 7px 10px;
-  font-size: 13px;
-  font-family: inherit;
-  color: var(--color-text-light);
+  height: 36px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-family: var(--font-family-base);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--color-text-primary);
   background: var(--color-bg-primary);
   border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   cursor: pointer;
   text-align: left;
   transition: border-color var(--transition-fast);
@@ -84,7 +94,8 @@
 .multi-select-trigger:hover,
 .multi-select-trigger.open,
 .multi-select-trigger:focus-visible {
-  border-color: var(--color-primary);
+  border-color: var(--color-border-focus);
+  background: var(--color-bg-primary);
   outline: none;
 }
 
@@ -109,10 +120,10 @@
   top: 100%;
   left: 0;
   right: 0;
-  margin-top: 4px;
+  margin-top: 2px;
   background: var(--color-bg-primary);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
   box-shadow: var(--shadow-lg);
   z-index: 120;
   overflow: hidden;
@@ -126,7 +137,7 @@
   border: none !important;
   border-bottom: 1px solid var(--color-border) !important;
   border-radius: 0 !important;
-  background: #222 !important;
+  background: var(--color-canvas) !important;
 }
 
 .multi-select-listbox {
@@ -148,7 +159,7 @@
 }
 
 .multi-select-option.active {
-  background: rgba(74, 144, 226, 0.16);
+  background: var(--color-accent-soft);
 }
 
 .multi-select-option.selected {
@@ -156,7 +167,7 @@
 }
 
 .multi-select-option.locked {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -168,19 +179,19 @@
   height: 14px;
   flex-shrink: 0;
   border: 1px solid var(--color-border-light);
-  border-radius: 3px;
-  color: var(--color-primary);
+  border-radius: 0;
+  color: var(--color-accent);
 }
 
 .multi-select-option.selected .multi-select-check {
-  border-color: var(--color-primary);
-  background: rgba(74, 144, 226, 0.15);
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
 }
 
 .multi-select-flag {
   flex-shrink: 0;
   font-size: 12px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .multi-select-option-body {
@@ -196,13 +207,15 @@
 }
 
 .multi-select-option-meta {
+  font-family: var(--font-family-mono);
   font-size: 10px;
   color: var(--color-text-secondary);
 }
 
 .multi-select-empty {
   padding: 10px;
-  font-size: 12px;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
   color: var(--color-text-secondary);
   text-align: center;
 }

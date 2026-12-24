@@ -1,49 +1,63 @@
+/* Common Input — 0px Sharp Minimal Deep Navy / Bone */
+
 .input-group {
-    display: flex;
-    flex-direction: column;
-    margin-bottom: 1rem;
-    width: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+  width: 100%;
 }
 
 .input-group label {
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-    color: var(--text-primary, #e0e0e0);
+  margin-bottom: 0.45rem;
+  font-family: var(--font-family-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
 }
 
 .input-group input,
 .input-group textarea {
-    padding: 0.75rem;
-    border: 1px solid var(--border-color, #444);
-    border-radius: 4px;
-    background-color: var(--bg-surface, #2d2d2d);
-    color: var(--text-primary, #ffffff);
-    font-size: 1rem;
-    transition: border-color 0.2s;
-    font-family: inherit;
+  padding: 0 0.85rem;
+  border: 1px solid var(--color-border-light);
+  border-radius: 0;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-light);
+  font-size: 0.92rem;
+  font-family: var(--font-family-base);
+  transition: border-color var(--transition-fast);
+}
+
+.input-group input {
+  height: var(--input-height);
+}
+
+.input-group textarea {
+  padding: 0.7rem 0.85rem;
 }
 
 .input-group input:focus,
 .input-group textarea:focus {
-    outline: none;
-    border-color: var(--primary-color, #ff4d00);
-    box-shadow: 0 0 0 2px rgba(255, 77, 0, 0.2);
+  outline: none;
+  border-color: var(--color-border-focus);
 }
 
 .input-group input:disabled,
 .input-group textarea:disabled {
-    background-color: var(--bg-disabled, #1a1a1a);
-    cursor: not-allowed;
-    opacity: 0.7;
+  background-color: var(--color-canvas);
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .input-group input.error,
 .input-group textarea.error {
-    border-color: var(--error-color, #ff4444);
+  border-color: var(--color-status-rejected);
 }
 
 .input-group .error-message {
-    color: var(--error-color, #ff4444);
-    font-size: 0.875rem;
-    margin-top: 0.25rem;
+  color: var(--color-status-rejected-text);
+  font-family: var(--font-family-mono);
+  font-size: 0.72rem;
+  margin-top: 0.3rem;
 }
