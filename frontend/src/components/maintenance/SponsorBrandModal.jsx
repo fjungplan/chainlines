@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { sponsorsApi } from '../../api/sponsors';
+import Button from '../common/Button';
 import './SponsorEditor.css';
 
 export default function SponsorBrandModal({ masterId, brand, onClose, onSuccess }) {
@@ -51,11 +52,11 @@ export default function SponsorBrandModal({ masterId, brand, onClose, onSuccess 
         <div className="sponsor-inner-container editor-full-page">
             <div className="editor-header">
                 <div className="header-left">
-                    <button className="back-btn" onClick={onClose} title="Back to Sponsor">
+                    <Button variant="ghost" className="back-btn" onClick={onClose} title="Back to Sponsor">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M20 11H7.83L13.42 5.41L12 4L4 12L12 20L13.41 18.59L7.83 13H20V11Z" fill="currentColor" />
                         </svg>
-                    </button>
+                    </Button>
                     <h2>{brand ? 'Edit Brand Identity' : 'Add Brand Identity'}</h2>
                 </div>
             </div>
@@ -125,23 +126,21 @@ export default function SponsorBrandModal({ masterId, brand, onClose, onSuccess 
             </div>
 
             <div className="editor-footer">
-                <button
-                    type="button"
-                    className="footer-btn cancel"
+                <Button
+                    variant="secondary"
                     onClick={onClose}
                     disabled={submitting}
                 >
                     Cancel
-                </button>
+                </Button>
                 <div className="footer-actions-right">
-                    <button
-                        type="button"
-                        className="footer-btn save"
+                    <Button
+                        variant="primary"
                         onClick={handleSave}
                         disabled={submitting}
                     >
                         Save Brand
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

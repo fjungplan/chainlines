@@ -172,7 +172,6 @@ export default function UserEditor({ user, onClose, onSuccess }) {
                 <div className="footer-actions-left">
                     <Button
                         variant="secondary"
-                        className="footer-btn"
                         onClick={onClose}
                         disabled={submitting}
                     >
@@ -182,15 +181,13 @@ export default function UserEditor({ user, onClose, onSuccess }) {
                 <div className="footer-actions-right">
                     <Button
                         variant="primary"
-                        className="footer-btn save"
                         onClick={() => handleSave(false)}
                         disabled={submitting}
                     >
                         Save
                     </Button>
                     <Button
-                        variant="primary"
-                        className="footer-btn save-close"
+                        variant="secondary"
                         onClick={() => handleSave(true)}
                         disabled={submitting}
                     >

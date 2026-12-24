@@ -10,6 +10,7 @@ import SponsorLinkDiff from '../components/audit-log/diffs/SponsorLinkDiff';
 import LineageDiff from '../components/audit-log/diffs/LineageDiff';
 import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
+import Badge from '../components/common/Badge';
 import Button from '../components/common/Button';
 import ReviewModal from '../components/moderation/ReviewModal';
 import { formatDateTime } from '../utils/dateUtils';
@@ -17,11 +18,11 @@ import { getErrorMessage } from '../utils/errors';
 import '../components/maintenance/SponsorEditor.css'; // Shared Editor Styles
 import './AuditLogEditor.css'; // Specific overrides
 
-const STATUS_COLORS = {
-    PENDING: 'status-pending',
-    APPROVED: 'status-approved',
-    REJECTED: 'status-rejected',
-    REVERTED: 'status-reverted'
+const STATUS_TONES = {
+    PENDING: 'pending',
+    APPROVED: 'approved',
+    REJECTED: 'rejected',
+    REVERTED: 'reverted'
 };
 
 const DIFF_COMPONENTS = {
@@ -187,9 +188,9 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                     </div>
                     {edit && (
                         <div className="header-right">
-                            <span className={`status-badge ${STATUS_COLORS[edit.status] || ''}`}>
+                            <Badge tone={STATUS_TONES[edit.status] || 'neutral'} dot>
                                 {edit.status}
-                            </span>
+                            </Badge>
                         </div>
                     )}
                 </div>
@@ -212,7 +213,9 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                                         <div className="metadata-row">
                                             <label>Entity</label>
                                             <div className="metadata-value">
-                                                <span className="entity-type-badge">{formatEntityType(edit.entity_type)}</span>
+                                                <Badge tone="neutral" className="entity-type-badge-spacing">
+                                                    {formatEntityType(edit.entity_type)}
+                                                </Badge>
                                                 <span className="entity-name-highlight">{edit.entity_name}</span>
                                             </div>
                                         </div>
@@ -288,10 +291,8 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                         {edit && edit.can_revert && (
                             <Button
                                 variant="danger"
-                                className="footer-btn"
                                 onClick={handleRevertClick}
                                 disabled={actionLoading}
-                                style={{ borderColor: '#991b1b', color: '#fca5a5' }}
                             >
                                 Revert Edit
                             </Button>
@@ -301,7 +302,6 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                         {edit && (edit.status === 'REVERTED' || edit.status === 'REJECTED') && (
                             <Button
                                 variant="secondary"
-                                className="footer-btn"
                                 onClick={handleReapplyClick}
                                 disabled={actionLoading}
                             >
@@ -313,7 +313,6 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                     <div className="footer-actions-right">
                         <Button
                             variant="secondary"
-                            className="footer-btn"
                             onClick={() => navigate(backPath)}
                             disabled={actionLoading}
                         >
@@ -325,7 +324,6 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                             <Button
                                 variant="danger"
                                 onClick={handleRejectClick}
-                                className="footer-btn"
                                 disabled={actionLoading}
                             >
                                 Reject
@@ -336,7 +334,6 @@ export default function AuditLogEditor({ backPath = '/audit-log', apiMethod = nu
                             <Button
                                 variant="success"
                                 onClick={handleApprove}
-                                className="footer-btn save"
                                 disabled={actionLoading}
                             >
                                 Approve

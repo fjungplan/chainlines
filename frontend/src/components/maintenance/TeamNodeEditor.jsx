@@ -3,6 +3,8 @@ import { teamsApi } from '../../api/teams';
 import { editsApi } from '../../api/edits';
 import { LoadingSpinner } from '../Loading';
 import { useAuth } from '../../contexts/AuthContext';
+import Badge from '../common/Badge';
+import Button from '../common/Button';
 import './SponsorEditor.css'; // Reuse Sponsor Editor styles for consistency
 import TeamEraBubbles from './TeamEraBubbles';
 import TeamEraTransferModal from './TeamEraTransferModal';
@@ -186,11 +188,11 @@ export default function TeamNodeEditor({ nodeId, onClose, onSuccess, onEraSelect
             {/* HEADER */}
             <div className="editor-header">
                 <div className="header-left">
-                    <button className="back-btn" onClick={onClose} title="Back to List">
+                    <Button variant="ghost" className="back-btn" onClick={onClose} title="Back to List">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M20 11H7.83L13.42 5.41L12 4L4 12L12 20L13.41 18.59L7.83 13H20V11Z" fill="currentColor" />
                         </svg>
-                    </button>
+                    </Button>
                     <h2>{nodeId ? 'Edit Team' : 'Create New Team'}</h2>
                 </div>
             </div>
@@ -213,7 +215,7 @@ export default function TeamNodeEditor({ nodeId, onClose, onSuccess, onEraSelect
                             </label>
                         )}
                         {/* If protected and not moderator, show badge */}
-                        {isProtected && <span className="badge badge-warning">Protected (Read Only)</span>}
+                        {isProtected && <Badge tone="pending">Protected (Read Only)</Badge>}
                     </div>
 
                     {error && <div className="error-banner">{error}</div>}
@@ -319,12 +321,12 @@ export default function TeamNodeEditor({ nodeId, onClose, onSuccess, onEraSelect
                         */}
                         {nodeId && !isProtected && (
                             <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                <button className="secondary-btn small" onClick={() => onEraSelect(null)}>
+                                <Button variant="secondary" size="sm" onClick={() => onEraSelect(null)}>
                                     + Add Era
-                                </button>
-                                <button className="secondary-btn small" onClick={() => setShowTransferModal(true)}>
+                                </Button>
+                                <Button variant="secondary" size="sm" onClick={() => setShowTransferModal(true)}>
                                     Transfer Eras
-                                </button>
+                                </Button>
                             </div>
                         )}
                     </div>
@@ -360,45 +362,40 @@ export default function TeamNodeEditor({ nodeId, onClose, onSuccess, onEraSelect
             <div className="editor-footer">
                 <div className="footer-actions-left">
                     {nodeId && isAdmin() && (
-                        <button
-                            type="button"
-                            className="footer-btn"
-                            style={{ borderColor: '#991b1b', color: '#fca5a5' }}
+                        <Button
+                            variant="danger"
                             onClick={handleDelete}
                             disabled={submitting || isProtected}
                         >
                             Delete Team
-                        </button>
+                        </Button>
                     )}
-                    <button
-                        type="button"
-                        className="footer-btn"
+                    <Button
+                        variant="secondary"
                         onClick={onClose}
                         disabled={submitting}
                     >
                         Cancel
-                    </button>
+                    </Button>
                 </div>
 
                 <div className="footer-actions-right">
                     {!isProtected && (
                         <>
-                            <button
-                                type="button"
-                                className="footer-btn save"
+                            <Button
+                                variant="primary"
                                 onClick={() => handleSave(false)}
                                 disabled={submitting}
                             >
                                 {saveBtnLabel}
-                            </button>
-                            <button
-                                type="button"
-                                className="footer-btn save-close"
+                            </Button>
+                            <Button
+                                variant="secondary"
                                 onClick={() => handleSave(true)}
                                 disabled={submitting}
                             >
                                 {canDirectEdit ? "Save & Close" : "Request & Close"}
-                            </button>
+                            </Button>
                         </>
                     )}
                 </div>

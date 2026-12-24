@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuditLog } from '../../contexts/AuditLogContext';
 import NotificationBadge from '../common/NotificationBadge';
+import Badge from '../common/Badge';
 import DeleteAccountModal from '../DeleteAccountModal';
 import '../UserMenu.css';
 
@@ -66,13 +67,13 @@ export default function UserMenu() {
           <div className="user-info">
             <div className="user-name">{user.display_name || user.email}</div>
             <div className="user-role">
-              {isAdmin() && <span className="badge admin">Admin</span>}
-              {needsModeration() && <span className="badge new">New User</span>}
+              {isAdmin() && <Badge tone="rejected">Admin</Badge>}
+              {needsModeration() && <Badge tone="pending">New User</Badge>}
               {canEdit() && !isAdmin() && !needsModeration() && (
-                <span className="badge trusted">Trusted</span>
+                <Badge tone="approved">Trusted</Badge>
               )}
               {!canEdit() && !isAdmin() && (
-                <span className="badge guest">Guest</span>
+                <Badge tone="reverted">Guest</Badge>
               )}
             </div>
             <div className="user-stats">
@@ -119,7 +120,7 @@ export default function UserMenu() {
             </>
           )}
 
-          <button className="menu-item delete-account text-red-600 hover:bg-red-50" onClick={() => { setIsOpen(false); setIsDeleteModalOpen(true); }}>
+          <button className="menu-item delete-account" onClick={() => { setIsOpen(false); setIsDeleteModalOpen(true); }}>
             Delete Account
           </button>
 

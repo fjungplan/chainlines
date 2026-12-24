@@ -1,66 +1,6 @@
-/* SponsorManagerModal — 0px Sharp Minimal Deep Navy / Bone */
+/* SponsorManagerModal split-pane layout (shell & buttons owned by common/Modal.css & Button.css) */
 
-.modal-content.sponsor-manager-modal {
-  background: var(--color-bg-secondary);
-  width: 900px;
-  max-width: 95vw;
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  height: 80vh;
-  max-height: 80vh;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text-primary);
-  padding: 0 !important;
-  overflow: hidden;
-}
-
-.sponsor-manager-modal .modal-header {
-  padding: 14px 20px;
-  background-color: var(--color-bg-tertiary);
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-radius: 0;
-}
-
-.sponsor-manager-modal .modal-header h2 {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--color-text-light);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.sponsor-manager-modal .close-btn {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  width: 28px;
-  height: 28px;
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-
-.sponsor-manager-modal .close-btn:hover {
-  color: var(--color-text-light);
-  background: var(--color-bg-primary);
-  border-color: var(--color-border-strong);
-}
-
-.sponsor-manager-modal .modal-body {
-  padding: 0;
-  overflow: hidden;
-  flex: 1;
+.sponsor-manager-modal .ui-modal-body {
   display: flex;
   flex-direction: row;
 }
@@ -254,63 +194,11 @@
   color: var(--color-text-light);
 }
 
-.full-width-btn {
-  width: 100%;
-  height: 38px;
-  border-radius: 0;
-  cursor: pointer;
-  font-family: var(--font-family-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  border: 1px dashed var(--color-border-strong);
-  background: transparent;
-  color: var(--color-text-secondary);
-}
-
-.full-width-btn:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
 .form-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1.25rem;
-}
-
-.primary-btn {
-  background-color: var(--color-cta-bg);
-  color: var(--color-cta-fg);
-  border: 1px solid var(--color-cta-bg);
-  height: 36px;
-  padding: 0 1rem;
-  border-radius: 0;
-  font-family: var(--font-family-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  cursor: pointer;
-}
-
-.primary-btn:hover:not(:disabled) {
-  background-color: var(--color-cta-hover);
-}
-
-.footer-btn.save {
-  background-color: var(--color-cta-bg);
-  border-color: var(--color-cta-bg);
-  color: var(--color-cta-fg);
-}
-
-.footer-btn.save:hover:not(:disabled) {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-cta-fg);
 }
 
 .modal-footer-action {
@@ -325,31 +213,6 @@
 
 .save-close-btn {
   width: 100%;
-  height: 40px;
-  border-radius: 0;
-  font-family: var(--font-family-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  cursor: pointer;
-}
-
-.save-close-btn.active {
-  background-color: var(--color-cta-bg);
-  border: 1px solid var(--color-cta-bg);
-  color: var(--color-cta-fg);
-}
-
-.save-close-btn.active:hover {
-  background-color: var(--color-cta-hover);
-}
-
-.save-close-btn.disabled {
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-  border: 1px solid var(--color-border);
 }
 
 .prominence-warning {
@@ -357,25 +220,6 @@
   color: var(--color-status-rejected-text);
   font-family: var(--font-family-mono);
   font-size: 0.72rem;
-}
-
-.text-btn.small {
-  height: 26px;
-  padding: 0 8px;
-  font-family: var(--font-family-mono);
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  background: transparent;
-  border: 1px solid var(--color-border-light);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  border-radius: 0;
-}
-
-.text-btn.small:hover {
-  background: var(--color-bg-tertiary);
-  color: var(--color-text-light);
 }
 
 .form-header-row {

@@ -1,74 +1,4 @@
-/* ReviewModal — 0px Sharp Minimal Deep Navy / Bone */
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(8, 12, 18, 0.8);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal-content.review-modal {
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border-strong);
-  border-radius: 0;
-  max-width: 500px;
-  width: 100%;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-
-.review-modal .modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 20px;
-  margin-bottom: 0;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-bg-tertiary);
-}
-
-.review-modal .modal-header h2 {
-  margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-text-light);
-}
-
-.review-modal .modal-header button {
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 0;
-  font-size: 18px;
-  line-height: 1;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  padding: 0;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.review-modal .modal-header button:hover {
-  color: var(--color-text-light);
-  background: var(--color-bg-primary);
-  border-color: var(--color-border-strong);
-}
-
-.review-modal .modal-body {
-  padding: 20px;
-  color: var(--color-text-primary);
-  flex: 1;
-}
+/* ReviewModal body content (shell & buttons owned by common/Modal.css & Button.css) */
 
 .review-modal .review-section {
   display: flex;
@@ -86,7 +16,7 @@
   margin-bottom: 2px;
 }
 
-.review-modal .modal-body textarea {
+.review-modal textarea {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--color-border-light);
@@ -101,11 +31,11 @@
   margin: 0;
 }
 
-.review-modal .modal-body textarea:focus {
+.review-modal textarea:focus {
   border-color: var(--color-border-focus);
 }
 
-.review-modal .modal-body textarea.validation-error {
+.review-modal textarea.validation-error {
   border-color: var(--color-status-rejected);
   background: var(--color-status-rejected-bg);
 }
@@ -115,37 +45,4 @@
   font-family: var(--font-family-mono);
   font-size: 0.74rem;
   margin-top: 4px;
-}
-
-.review-modal .modal-footer {
-  padding: 14px 20px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-bg-tertiary);
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-.review-modal .modal-footer .btn-danger {
-  background-color: var(--color-status-rejected-bg);
-  border-color: var(--color-status-rejected-border);
-  color: var(--color-status-rejected-text);
-}
-
-.review-modal .modal-footer .btn-danger:hover:not(:disabled) {
-  background-color: rgba(207, 104, 97, 0.24);
-  border-color: var(--color-status-rejected);
-  color: var(--color-text-light);
-}
-
-.review-modal .modal-footer .btn-success {
-  background-color: var(--color-status-approved-bg);
-  border-color: var(--color-status-approved-border);
-  color: var(--color-status-approved-text);
-}
-
-.review-modal .modal-footer .btn-success:hover:not(:disabled) {
-  background-color: rgba(126, 170, 138, 0.24);
-  border-color: var(--color-status-approved);
-  color: var(--color-text-light);
 }

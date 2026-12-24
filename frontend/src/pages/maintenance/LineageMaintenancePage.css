@@ -21,41 +21,7 @@
   justify-content: flex-end;
 }
 
-/* Event Chips (Matte semantic hairlines) */
-.event-chip {
-  padding: 0.18rem 0.5rem;
-  border-radius: 0;
-  font-family: var(--font-family-mono);
-  font-size: 0.66rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  display: inline-block;
-}
-
-.event-chip.merge {
-  background-color: var(--color-status-pending-bg);
-  color: var(--color-status-pending-text);
-  border: 1px solid var(--color-status-pending-border);
-}
-
-.event-chip.split {
-  background-color: var(--color-tier-2-bg);
-  color: var(--color-tier-2-text);
-  border: 1px solid var(--color-tier-2-border);
-}
-
-.event-chip.transfer {
-  background-color: var(--color-status-approved-bg);
-  color: var(--color-status-approved-text);
-  border: 1px solid var(--color-status-approved-border);
-}
-
-.event-chip.succession {
-  background-color: var(--color-status-reverted-bg);
-  color: var(--color-status-reverted-text);
-  border: 1px solid var(--color-status-reverted-border);
-}
+/* Event chips & modal shells now owned by common/Badge.css & common/Modal.css */
 
 /* Pagination */
 .pagination-container {
@@ -95,62 +61,6 @@
   border-color: var(--color-border-strong);
 }
 
-/* Modal / Dialog */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(8, 12, 18, 0.8);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal-dialog {
-  background-color: var(--color-bg-secondary);
-  width: 100%;
-  max-width: 600px;
-  border-radius: 0;
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--color-border-strong);
-  display: flex;
-  flex-direction: column;
-  max-height: 90vh;
-}
-
-.modal-dialog .modal-header {
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--color-border);
-  background-color: var(--color-bg-tertiary);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.modal-dialog .modal-header h2 {
-  margin: 0;
-  font-size: 0.95rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-light);
-}
-
-.modal-dialog .modal-content {
-  padding: 20px;
-  overflow-y: auto;
-}
-
-.modal-dialog .modal-actions {
-  padding: 14px 20px;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  background-color: var(--color-bg-tertiary);
-  border-radius: 0;
-}
-
 .lineage-form-section {
   border: 1px solid var(--color-border);
   border-radius: 0;
@@ -174,32 +84,6 @@
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.75rem;
-}
-
-.icon-btn {
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  color: var(--color-text-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 0;
-}
-
-.icon-btn:hover {
-  background: var(--color-bg-tertiary);
-  border-color: var(--color-border);
-  color: var(--color-text-light);
-}
-
-.icon-btn.danger:hover {
-  color: var(--color-status-rejected-text);
-  background: var(--color-status-rejected-bg);
-  border-color: var(--color-status-rejected-border);
 }
 
 th.sortable {

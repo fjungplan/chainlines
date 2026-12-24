@@ -1,0 +1,61 @@
+/* Centralized SponsorBadge — single matte chip contract across detail pages, editors & tooltips */
+
+.sponsor-badge-link {
+  text-decoration: none;
+  display: inline-flex;
+}
+
+.sponsor-badge-link:hover {
+  text-decoration: none;
+}
+
+.sponsor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-radius: 0;
+  background-color: var(--color-bg-primary);
+  border: 1px solid var(--color-border-light);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-base);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.sponsor-badge-swatch {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.sponsor-badge-percent {
+  font-family: var(--font-family-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.sponsor-badge.clickable {
+  cursor: pointer;
+}
+
+.sponsor-badge.clickable:hover {
+  background-color: var(--color-bg-tertiary);
+  border-color: var(--color-text-light);
+  color: var(--color-text-light);
+}
+
+.sponsor-badge.highlighted {
+  background-color: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-text-light);
+}

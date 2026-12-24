@@ -5,6 +5,7 @@ import { teamsApi } from '../../api/teams';
 import TeamSearch from '../../components/common/TeamSearch';
 import { LoadingSpinner } from '../../components/Loading';
 import '../../components/maintenance/SponsorEditor.css';
+import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 
 const EVENT_TYPES = [
@@ -259,12 +260,12 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
             {/* Warnings Display */}
             {warnings.length > 0 && (
                 <div className="warning-banner" style={{
-                    backgroundColor: '#fff3cd',
-                    color: '#856404',
+                    backgroundColor: 'var(--color-status-pending-bg)',
+                    color: 'var(--color-status-pending-text)',
                     padding: '1rem',
                     marginBottom: '1rem',
-                    borderRadius: '4px',
-                    border: '1px solid #ffeeba'
+                    borderRadius: 0,
+                    border: '1px solid var(--color-status-pending-border)'
                 }}>
                     <strong>Compatibility Warnings:</strong>
                     <ul style={{ margin: '0.5rem 0 0 0', paddingLeft: '1.5rem' }}>
@@ -288,7 +289,7 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                                 <span>Protected Record</span>
                             </label>
                         )}
-                        {isProtected && !canProtect && <span className="badge badge-warning">Protected (Read Only)</span>}
+                        {isProtected && !canProtect && <Badge tone="pending">Protected (Read Only)</Badge>}
                     </div>
 
                     {error && <div className="error-banner">{error}</div>}
@@ -450,7 +451,6 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                     {isEditMode && isAdmin && (
                         <Button
                             variant="danger"
-                            className="footer-btn"
                             onClick={handleDelete}
                             disabled={submitting}
                         >
@@ -459,7 +459,6 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                     )}
                     <Button
                         variant="secondary"
-                        className="footer-btn"
                         onClick={onClose}
                         disabled={submitting}
                     >
@@ -469,15 +468,13 @@ export default function LineageEventEditor({ eventId, onClose, onSuccess }) {
                 <div className="footer-actions-right">
                     <Button
                         variant="primary"
-                        className="footer-btn"
                         onClick={() => handleSave(false)}
                         disabled={submitting}
                     >
                         {saveBtnLabel}
                     </Button>
                     <Button
-                        variant="primary"
-                        className="footer-btn"
+                        variant="secondary"
                         onClick={() => handleSave(true)}
                         disabled={submitting}
                     >

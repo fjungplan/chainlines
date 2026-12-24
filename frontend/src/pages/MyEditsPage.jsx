@@ -13,6 +13,14 @@ import { auditLogApi } from '../api/auditLog';
 import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
 import Button from '../components/common/Button';
+import Badge from '../components/common/Badge';
+
+const EDIT_STATUS_TONES = {
+  PENDING: 'pending',
+  APPROVED: 'approved',
+  REJECTED: 'rejected',
+  REVERTED: 'reverted',
+};
 import { formatDateTime } from '../utils/dateUtils';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import './AuditLogPage.css'; // Reuse same styles
@@ -327,9 +335,9 @@ export default function MyEditsPage() {
                       className="clickable-row"
                     >
                       <td>
-                        <span className={`status-badge status-${edit.status.toLowerCase()}`}>
+                        <Badge tone={EDIT_STATUS_TONES[edit.status] || 'neutral'} dot>
                           {edit.status}
-                        </span>
+                        </Badge>
                       </td>
                       <td>
                         <div className="entity-cell">

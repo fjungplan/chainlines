@@ -4,6 +4,7 @@ import { editsApi } from '../../api/edits';
 import { LoadingSpinner } from '../Loading';
 import { useAuth } from '../../contexts/AuthContext';
 import Button from '../common/Button';
+import Modal from '../common/Modal';
 import './SponsorEditor.css'; // Reuse modal/editor styling
 
 /**
@@ -152,161 +153,149 @@ export default function TeamEraTransferModal({ targetNodeId, onClose, onSuccess 
     };
 
     return (
-        <div className="editor-overlay" onClick={onClose}>
-            <div className="editor-modal" style={{ maxWidth: '600px', maxHeight: '80vh' }} onClick={e => e.stopPropagation()}>
-                {/* Header */}
-                <div className="editor-header" style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #444' }}>
-                    <div className="header-left">
-                        <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Transfer Eras from Another Team</h2>
-                    </div>
-                    <button className="back-btn" onClick={onClose} title="Close">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M19 6.41L17.59 5L12 10.59L6.41 5L5 6.41L10.59 12L5 17.59L6.41 19L12 13.41L17.59 19L19 17.59L13.41 12L19 6.41Z" fill="currentColor" />
-                        </svg>
-                    </button>
-                </div>
+        <Modal
+            open
+            title="Transfer Eras from Another Team"
+            size="md"
+            onClose={onClose}
+            footer={
+                <>
+                    <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
+                    {step === 'select' && (
+                        <Button variant="primary" onClick={handleConfirmStep} disabled={selectedEraIds.size === 0}>
+                            Review Transfer ({selectedEraIds.size})
+                        </Button>
+                    )}
+                    {step === 'confirm' && (
+                        <Button variant="primary" onClick={handleTransfer} disabled={submitting}>
+                            {submitting ? 'Submitting...' : (canDirectEdit ? 'Confirm Transfer' : 'Request Transfer')}
+                        </Button>
+                    )}
+                </>
+            }
+        >
+            <div>
+                {error && <div className="error-banner">{error}</div>}
 
-                {/* Body */}
-                <div style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>
-                    {error && <div className="error-banner">{error}</div>}
-
-                    {/* Step 1: Search */}
-                    {step === 'search' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '1rem' }}>
-                                Search for the team you want to transfer eras FROM.
-                            </p>
-                            <div className="form-group">
-                                <label>Search Teams</label>
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Type at least 2 characters..."
-                                    autoFocus
-                                />
+                {/* Step 1: Search */}
+                {step === 'search' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+                            Search for the team you want to transfer eras FROM.
+                        </p>
+                        <div className="form-group">
+                            <label>Search Teams</label>
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Type at least 2 characters..."
+                                autoFocus
+                            />
+                        </div>
+                        {searchLoading && <LoadingSpinner />}
+                        {!searchLoading && searchResults.length > 0 && (
+                            <div className="brands-list" style={{ marginTop: '1rem' }}>
+                                {searchResults.map(node => (
+                                    <div
+                                        key={node.node_id}
+                                        className="brand-item"
+                                        onClick={() => handleSelectSource(node)}
+                                    >
+                                        <div className="brand-info">
+                                            <div className="brand-name">{node.display_name || node.legal_name}</div>
+                                            <div className="brand-display">{node.founding_year} - {node.dissolution_year || 'Active'}</div>
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
-                            {searchLoading && <LoadingSpinner />}
-                            {!searchLoading && searchResults.length > 0 && (
-                                <div className="brands-list" style={{ marginTop: '1rem' }}>
-                                    {searchResults.map(node => (
-                                        <div
-                                            key={node.node_id}
-                                            className="brand-item"
-                                            onClick={() => handleSelectSource(node)}
-                                        >
-                                            <div className="brand-info">
-                                                <div className="brand-name">{node.display_name || node.legal_name}</div>
-                                                <div className="brand-display">{node.founding_year} - {node.dissolution_year || 'Active'}</div>
+                        )}
+                    </div>
+                )}
+
+                {/* Step 2: Select Eras */}
+                {step === 'select' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '0.5rem' }}>
+                            Select eras to transfer from <strong style={{ color: 'var(--color-text-light)' }}>{selectedSourceNode?.display_name || selectedSourceNode?.legal_name}</strong>:
+                        </p>
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => { setStep('search'); setSelectedSourceNode(null); setSourceEras([]); }}
+                            style={{ marginBottom: '1rem' }}
+                        >
+                            ← Change Source Team
+                        </Button>
+
+                        {erasLoading && <LoadingSpinner />}
+                        {!erasLoading && sourceEras.length === 0 && (
+                            <div className="empty-panel">No eras found for this team.</div>
+                        )}
+                        {!erasLoading && sourceEras.length > 0 && (
+                            <div className="brands-list">
+                                {sourceEras.map(era => (
+                                    <label
+                                        key={era.era_id}
+                                        className={`brand-item ${selectedEraIds.has(era.era_id) ? 'active' : ''}`}
+                                        style={{ cursor: 'pointer' }}
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedEraIds.has(era.era_id)}
+                                            onChange={() => toggleEraSelection(era.era_id)}
+                                            style={{ marginRight: '0.75rem' }}
+                                        />
+                                        <div className="brand-info">
+                                            <div className="brand-name">{era.registered_name}</div>
+                                            <div className="brand-display">
+                                                {era.season_year} {era.uci_code ? `(${era.uci_code})` : ''} - Tier {era.tier_level || '?'}
                                             </div>
                                         </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Step 2: Select Eras */}
-                    {step === 'select' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '0.5rem' }}>
-                                Select eras to transfer from <strong style={{ color: '#fff' }}>{selectedSourceNode?.display_name || selectedSourceNode?.legal_name}</strong>:
-                            </p>
-                            <button
-                                onClick={() => { setStep('search'); setSelectedSourceNode(null); setSourceEras([]); }}
-                                className="secondary-btn small"
-                                style={{ marginBottom: '1rem' }}
-                            >
-                                ← Change Source Team
-                            </button>
-
-                            {erasLoading && <LoadingSpinner />}
-                            {!erasLoading && sourceEras.length === 0 && (
-                                <div className="empty-panel">No eras found for this team.</div>
-                            )}
-                            {!erasLoading && sourceEras.length > 0 && (
-                                <div className="brands-list">
-                                    {sourceEras.map(era => (
-                                        <label
-                                            key={era.era_id}
-                                            className={`brand-item ${selectedEraIds.has(era.era_id) ? 'active' : ''}`}
-                                            style={{ cursor: 'pointer' }}
-                                        >
-                                            <input
-                                                type="checkbox"
-                                                checked={selectedEraIds.has(era.era_id)}
-                                                onChange={() => toggleEraSelection(era.era_id)}
-                                                style={{ marginRight: '0.75rem' }}
-                                            />
-                                            <div className="brand-info">
-                                                <div className="brand-name">{era.registered_name}</div>
-                                                <div className="brand-display">
-                                                    {era.season_year} {era.uci_code ? `(${era.uci_code})` : ''} - Tier {era.tier_level || '?'}
-                                                </div>
-                                            </div>
-                                        </label>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Step 3: Confirm */}
-                    {step === 'confirm' && (
-                        <div>
-                            <p style={{ color: '#a0aec0', marginBottom: '1rem' }}>
-                                You are about to transfer <strong style={{ color: '#fff' }}>{selectedEraIds.size}</strong> era(s) from
-                                <strong style={{ color: '#fff' }}> {selectedSourceNode?.display_name || selectedSourceNode?.legal_name}</strong> to the target team.
-                            </p>
-                            <ul style={{ color: '#e2e8f0', marginBottom: '1rem', paddingLeft: '1.5rem' }}>
-                                {sourceEras.filter(e => selectedEraIds.has(e.era_id)).map(era => (
-                                    <li key={era.era_id}>{era.registered_name} ({era.season_year})</li>
+                                    </label>
                                 ))}
-                            </ul>
-
-                            {showReasonField && (
-                                <div className="form-group reason-group">
-                                    <label>Reason for Request *</label>
-                                    <textarea
-                                        value={reason}
-                                        onChange={e => setReason(e.target.value)}
-                                        placeholder="Please explain why you are making this change..."
-                                        required
-                                        rows={2}
-                                        style={{ borderColor: '#fcd34d' }}
-                                    />
-                                </div>
-                            )}
-
-                            <button
-                                onClick={() => setStep('select')}
-                                className="secondary-btn small"
-                            >
-                                ← Back to Selection
-                            </button>
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer */}
-                <div className="editor-footer" style={{ padding: '0.75rem 1.5rem' }}>
-                    <div className="footer-actions-left">
-                        <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
-                    </div>
-                    <div className="footer-actions-right">
-                        {step === 'select' && (
-                            <Button variant="primary" onClick={handleConfirmStep} disabled={selectedEraIds.size === 0}>
-                                Review Transfer ({selectedEraIds.size})
-                            </Button>
-                        )}
-                        {step === 'confirm' && (
-                            <Button variant="primary" onClick={handleTransfer} disabled={submitting}>
-                                {submitting ? 'Submitting...' : (canDirectEdit ? 'Confirm Transfer' : 'Request Transfer')}
-                            </Button>
+                            </div>
                         )}
                     </div>
-                </div>
+                )}
+
+                {/* Step 3: Confirm */}
+                {step === 'confirm' && (
+                    <div>
+                        <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1rem' }}>
+                            You are about to transfer <strong style={{ color: 'var(--color-text-light)' }}>{selectedEraIds.size}</strong> era(s) from{' '}
+                            <strong style={{ color: 'var(--color-text-light)' }}>{selectedSourceNode?.display_name || selectedSourceNode?.legal_name}</strong> to the target team.
+                        </p>
+                        <ul style={{ color: 'var(--color-text-primary)', marginBottom: '1rem', paddingLeft: '1.5rem' }}>
+                            {sourceEras.filter(e => selectedEraIds.has(e.era_id)).map(era => (
+                                <li key={era.era_id}>{era.registered_name} ({era.season_year})</li>
+                            ))}
+                        </ul>
+
+                        {showReasonField && (
+                            <div className="form-group reason-group">
+                                <label>Reason for Request *</label>
+                                <textarea
+                                    value={reason}
+                                    onChange={e => setReason(e.target.value)}
+                                    placeholder="Please explain why you are making this change..."
+                                    required
+                                    rows={2}
+                                    style={{ borderColor: 'var(--color-status-pending-border)' }}
+                                />
+                            </div>
+                        )}
+
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => setStep('select')}
+                        >
+                            ← Back to Selection
+                        </Button>
+                    </div>
+                )}
             </div>
-        </div>
+        </Modal>
     );
 }

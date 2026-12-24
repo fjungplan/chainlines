@@ -7,29 +7,18 @@ import LineageEventEditor from './LineageEventEditorPage';
 import './LineageMaintenancePage.css';
 import './TeamMaintenancePage.css';
 import Button from '../../components/common/Button';
+import Badge from '../../components/common/Badge';
+
+const EVENT_TYPE_META = {
+    MERGE: { tone: 'pending', label: 'Merge' },
+    SPLIT: { tone: 'info', label: 'Split' },
+    LEGAL_TRANSFER: { tone: 'approved', label: 'Transfer' },
+    SPIRITUAL_SUCCESSION: { tone: 'reverted', label: 'Succession' },
+};
 
 const EventTypeChip = ({ type }) => {
-    let className = 'event-chip';
-    let label = type;
-
-    switch (type) {
-        case 'MERGE':
-            className += ' merge';
-            break;
-        case 'SPLIT':
-            className += ' split';
-            break;
-        case 'LEGAL_TRANSFER':
-            className += ' transfer';
-            label = 'TRANSFER';
-            break;
-        case 'SPIRITUAL_SUCCESSION':
-            className += ' succession';
-            label = 'SUCCESSION';
-            break;
-    }
-
-    return <span className={className}>{label}</span>;
+    const meta = EVENT_TYPE_META[type] || { tone: 'neutral', label: type };
+    return <Badge tone={meta.tone}>{meta.label}</Badge>;
 };
 
 const LineageMaintenance = () => {

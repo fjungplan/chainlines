@@ -5,6 +5,14 @@ import { getUsers } from '../../api/users';
 import { LoadingSpinner } from '../../components/Loading';
 import { ErrorDisplay } from '../../components/ErrorDisplay';
 import Button from '../../components/common/Button';
+import Badge from '../../components/common/Badge';
+
+const ROLE_TONES = {
+  ADMIN: 'rejected',
+  MODERATOR: 'pending',
+  TRUSTED_EDITOR: 'approved',
+  EDITOR: 'reverted',
+};
 import UserEditor from '../../components/maintenance/UserEditor';
 import './UserMaintenancePage.css';
 
@@ -154,15 +162,15 @@ export default function UserMaintenancePage() {
                                                 </td>
                                                 <td>{user.email}</td>
                                                 <td>
-                                                    <span className={`role-badge role-${user.role.toLowerCase()}`}>
+                                                    <Badge tone={ROLE_TONES[user.role] || 'neutral'}>
                                                         {user.role}
-                                                    </span>
+                                                    </Badge>
                                                 </td>
                                                 <td>
                                                     {user.is_banned ? (
-                                                        <span className="status-badge status-banned">BANNED</span>
+                                                        <Badge tone="rejected" dot>Banned</Badge>
                                                     ) : (
-                                                        <span className="status-badge status-active">Active</span>
+                                                        <Badge tone="approved" dot>Active</Badge>
                                                     )}
                                                 </td>
                                                 <td className="actions-col">

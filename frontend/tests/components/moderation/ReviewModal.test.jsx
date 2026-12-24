@@ -116,7 +116,7 @@ describe('ReviewModal', () => {
         it('closes on overlay click', () => {
             const { container } = renderModal();
 
-            fireEvent.click(container.querySelector('.modal-overlay'));
+            fireEvent.click(container.querySelector('.ui-modal-overlay'));
 
             expect(mockOnClose).toHaveBeenCalled();
         });
@@ -124,7 +124,7 @@ describe('ReviewModal', () => {
         it('does not close on modal content click', () => {
             const { container } = renderModal();
 
-            fireEvent.click(container.querySelector('.modal-content'));
+            fireEvent.click(container.querySelector('.ui-modal-dialog'));
 
             expect(mockOnClose).not.toHaveBeenCalled();
         });
@@ -132,15 +132,15 @@ describe('ReviewModal', () => {
         it('calls onClose when close button clicked', () => {
             renderModal();
 
-            fireEvent.click(screen.getByLabelText('Close'));
+            fireEvent.click(screen.getByLabelText('Close dialog'));
 
             expect(mockOnClose).toHaveBeenCalled();
         });
 
         it('focuses modal on mount', () => {
-            const { container } = renderModal();
+            renderModal();
 
-            expect(document.activeElement).toBe(container.querySelector('.modal-content'));
+            expect(document.activeElement).toBe(screen.getByRole('dialog'));
         });
     });
 });

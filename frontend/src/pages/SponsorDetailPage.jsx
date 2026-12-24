@@ -8,8 +8,9 @@ import { ErrorDisplay } from '../components/ErrorDisplay';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
 import EraMetaPills from '../components/common/EraMetaPills';
-import { getContrastColor, validateHexColor } from '../utils/colorUtils';
+import SponsorBadge from '../components/common/SponsorBadge';
 import { formatYearRange } from '../utils/yearFormat';
+import { validateHexColor } from '../utils/colorUtils';
 import './TeamDetailPage.css';
 import './SponsorDetailPage.css';
 
@@ -193,8 +194,6 @@ function SponsorDetailPage() {
                     <div className="era-year">{year}</div>
                     <div className="sponsor-year-entries">
                       {items.map((entry) => {
-                        const badgeColor = validateHexColor(entry.color);
-                        const badgeTextColor = getContrastColor(badgeColor);
                         return (
                           <div key={entry.link_id} className="sponsor-entry-card">
                             <div className="sponsor-entry-team">
@@ -213,16 +212,11 @@ function SponsorDetailPage() {
                             </div>
 
                             <div className="sponsor-entry-meta">
-                              <span
-                                className="sponsor-badge sponsor-entry-brand-pill"
-                                style={{
-                                  backgroundColor: badgeColor,
-                                  color: badgeTextColor,
-                                  textShadow: badgeTextColor === '#000000' ? 'none' : undefined,
-                                }}
-                              >
-                                {entry.brand_name}
-                              </span>
+                              <SponsorBadge
+                                name={entry.brand_name}
+                                color={entry.color}
+                                className="sponsor-entry-brand-pill"
+                              />
                               <span className="sponsor-entry-prominence" title={`Rank ${entry.rank_order}, ${entry.prominence_percent}% prominence`}>
                                 {`#${entry.rank_order} · ${entry.prominence_percent}%`}
                               </span>

@@ -1,8 +1,50 @@
 import React from 'react';
 import EraMetaPills from '../components/common/EraMetaPills';
+import SponsorBadge from '../components/common/SponsorBadge';
 import { formatYearRange } from './yearFormat';
 
 export class TooltipBuilder {
+  /**
+   * Renders unified SponsorBadge chips split into primary (>0%) and secondary (0%)
+   * groups with a subtle horizontal divider when both groups are present.
+   * Percentages are intentionally omitted for cleaner tooltip scanning.
+   * @param {Array<Object>} sponsors
+   * @param {string|null} [highlightedSponsorKey=null]
+   * @returns {JSX.Element|null}
+   */
+  static buildSponsorBadges(sponsors, highlightedSponsorKey = null) {
+    if (!sponsors || sponsors.length === 0) return null;
+
+    const primary = sponsors.filter((s) => Number(s.prominence) > 0);
+    const secondary = sponsors.filter((s) => !(Number(s.prominence) > 0));
+
+    const renderGroup = (items, groupClass) => (
+      <div className={`timeline-tooltip-sponsor-group ${groupClass}`}>
+        {items.map((s, i) => {
+          const sponsorKey = String(s.brand_id || s.master_id || s.brand || s.name || '');
+          const isHighlighted = Boolean(highlightedSponsorKey && sponsorKey === highlightedSponsorKey);
+          return (
+            <SponsorBadge
+              key={sponsorKey || i}
+              name={s.brand || s.name}
+              color={s.color || s.hex_color}
+              highlighted={isHighlighted}
+            />
+          );
+        })}
+      </div>
+    );
+
+    return (
+      <div className="timeline-tooltip-sponsor-list">
+        {primary.length > 0 && renderGroup(primary, 'timeline-tooltip-sponsor-group-primary')}
+        {primary.length > 0 && secondary.length > 0 && (
+          <div className="timeline-tooltip-sponsor-divider" role="separator" />
+        )}
+        {secondary.length > 0 && renderGroup(secondary, 'timeline-tooltip-sponsor-group-secondary')}
+      </div>
+    );
+  }
   /**
    * Renders compact flag, UCI code, and historically accurate tier pills.
    * Mirrors TeamDetailPage styling; omitted entirely when no metadata exists.
@@ -35,17 +77,7 @@ export class TooltipBuilder {
         {sponsors.length > 0 && (
           <div className="timeline-tooltip-section">
             <div className="label">Current/Latest Sponsors:</div>
-            <ul className="timeline-tooltip-sponsor-list">
-              {sponsors.map((s, i) => (
-                <li key={i}>
-                  <span
-                    className="timeline-tooltip-sponsor-dot"
-                    style={{ backgroundColor: s.color || s.hex_color || '#888' }}
-                  />
-                  {s.brand || s.name} ({s.prominence}%)
-                </li>
-              ))}
-            </ul>
+            {this.buildSponsorBadges(sponsors)}
           </div>
         )}
         <div className="timeline-tooltip-hint">Click for full history • Zoom in for details</div>
@@ -74,21 +106,7 @@ export class TooltipBuilder {
         {sponsors.length > 0 && (
           <div className="timeline-tooltip-section">
             <div className="label">Sponsors:</div>
-            <ul className="timeline-tooltip-sponsor-list">
-              {sponsors.map((s, i) => {
-                const sponsorKey = String(s.brand_id || s.master_id || s.brand || s.name || '');
-                const isHighlighted = Boolean(highlightedSponsorKey && sponsorKey === highlightedSponsorKey);
-                return (
-                  <li key={i} className={isHighlighted ? 'highlighted' : ''}>
-                    <span
-                      className="timeline-tooltip-sponsor-dot"
-                      style={{ backgroundColor: s.color || s.hex_color || '#888' }}
-                    />
-                    {s.brand || s.name} ({s.prominence}%)
-                  </li>
-                );
-              })}
-            </ul>
+            {this.buildSponsorBadges(sponsors, highlightedSponsorKey)}
           </div>
         )}
       </div>

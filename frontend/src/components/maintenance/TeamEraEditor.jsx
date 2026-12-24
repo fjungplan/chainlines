@@ -6,7 +6,9 @@ import { sponsorsApi } from '../../api/sponsors';
 
 import { LoadingSpinner } from '../Loading';
 import SponsorManagerModal from './SponsorManagerModal';
+import Badge from '../common/Badge';
 import Button from '../common/Button';
+import SponsorBadge from '../common/SponsorBadge';
 import './SponsorEditor.css'; // Reuse Sponsor style
 import TeamEraBubbles from './TeamEraBubbles';
 import { IOC_CODES } from '../../utils/iocCodes';
@@ -427,7 +429,7 @@ export default function TeamEraEditor({ eraId, nodeId, baseEraId, onSuccess, onD
                                 <span>Protected Record</span>
                             </label>
                         )}
-                        {isProtected && !canModifyProtection() && <span className="badge badge-warning">Protected (Read Only)</span>}
+                        {isProtected && !canModifyProtection() && <Badge tone="pending">Protected (Read Only)</Badge>}
                     </div>
 
                     {error && <div className="error-banner">{error}</div>}
@@ -577,11 +579,12 @@ export default function TeamEraEditor({ eraId, nodeId, baseEraId, onSuccess, onD
                                         <div className="top-sponsors-list">
                                             {stats.allSponsors && stats.allSponsors.length > 0 ? (
                                                 stats.allSponsors.map(link => (
-                                                    <div key={link.link_id} className="mini-sponsor-pill">
-                                                        <div className="color-dot" style={{ background: link.hex_color_override || link.brand?.default_hex_color }}></div>
-                                                        <span className="name">{link.brand?.brand_name}</span>
-                                                        <span className="percent">{link.prominence_percent}%</span>
-                                                    </div>
+                                                    <SponsorBadge
+                                                        key={link.link_id}
+                                                        name={link.brand?.brand_name}
+                                                        color={link.hex_color_override || link.brand?.default_hex_color}
+                                                        percent={link.prominence_percent}
+                                                    />
                                                 ))
                                             ) : (
                                                 <span style={{ color: '#666', fontStyle: 'italic' }}>No sponsors linked.</span>
@@ -618,9 +621,7 @@ export default function TeamEraEditor({ eraId, nodeId, baseEraId, onSuccess, onD
                 <div className="footer-actions-left">
                     {eraId && canDelete() && (
                         <Button
-                            variant="outline"
-                            className="footer-btn"
-                            style={{ borderColor: '#991b1b', color: '#fca5a5' }}
+                            variant="danger"
                             onClick={handleDelete}
                             disabled={submitting}
                         >
@@ -629,7 +630,6 @@ export default function TeamEraEditor({ eraId, nodeId, baseEraId, onSuccess, onD
                     )}
                     <Button
                         variant="secondary"
-                        className="footer-btn"
                         onClick={() => onSuccess && onSuccess()}
                         disabled={submitting}
                     >
@@ -638,16 +638,14 @@ export default function TeamEraEditor({ eraId, nodeId, baseEraId, onSuccess, onD
                 </div>
                 <div className="footer-actions-right">
                     <Button
-                        variant={isRequestMode() ? 'primary' : 'primary'} // Original: .save (primary) or .request (primary-ish)
-                        className={`footer-btn ${isRequestMode() ? 'request' : 'save'}`}
+                        variant="primary"
                         onClick={() => handleSave(false)}
                         disabled={submitting}
                     >
                         {isRequestMode() ? 'Request Update' : 'Save'}
                     </Button>
                     <Button
-                        variant={isRequestMode() ? 'primary' : 'primary'}
-                        className={`footer-btn ${isRequestMode() ? 'request' : 'save-close'}`}
+                        variant="secondary"
                         onClick={() => handleSave(true)}
                         disabled={submitting}
                     >

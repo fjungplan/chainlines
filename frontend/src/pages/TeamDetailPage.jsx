@@ -9,6 +9,7 @@ import { ErrorDisplay } from '../components/ErrorDisplay';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
 import EraMetaPills from '../components/common/EraMetaPills';
+import SponsorBadge from '../components/common/SponsorBadge';
 import './TeamDetailPage.css';
 import TimelineEventItem from '../components/teams/TimelineEventItem';
 import { getSortedTimelineItems } from '../utils/teamHistoryUtils';
@@ -135,33 +136,14 @@ function TeamDetailPage() {
                         <div className="era-sponsors-container">
                           {era.sponsors && era.sponsors.length > 0 && (
                             <div className="era-sponsors">
-                              {era.sponsors.map((sponsor, sIndex) => {
-                                const badge = (
-                                  <div
-                                    key={sIndex}
-                                    className={`sponsor-badge ${sponsor.master_id ? 'clickable' : ''}`}
-                                    style={{
-                                      backgroundColor: sponsor.color || '#ccc',
-                                    }}
-                                  >
-                                    {sponsor.brand_name}
-                                  </div>
-                                );
-
-                                // Always link sponsor badges to public Sponsor Details page when master_id is present
-                                return sponsor.master_id ? (
-                                  <Link
-                                    key={sIndex}
-                                    to={`/sponsor/${sponsor.master_id}`}
-                                    className="sponsor-badge-link"
-                                    title={`View ${sponsor.brand_name} sponsorship history`}
-                                  >
-                                    {badge}
-                                  </Link>
-                                ) : (
-                                  badge
-                                );
-                              })}
+                              {era.sponsors.map((sponsor, sIndex) => (
+                                <SponsorBadge
+                                  key={sIndex}
+                                  name={sponsor.brand_name}
+                                  color={sponsor.color}
+                                  masterId={sponsor.master_id}
+                                />
+                              ))}
                             </div>
                           )}
                         </div>
