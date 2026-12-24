@@ -59,7 +59,7 @@ describe('NumberField', () => {
             />
         );
 
-        fireEvent.mouseEnter(screen.getByText('ⓘ'));
+        fireEvent.mouseEnter(screen.getByLabelText('Info'));
         expect(screen.getByRole('tooltip')).toHaveTextContent('This is a helpful tip');
     });
 });
@@ -134,7 +134,7 @@ describe('ToggleField', () => {
 describe('InfoTooltip', () => {
     it('renders info icon without native title attribute (avoids duplicate browser tooltip)', () => {
         render(<InfoTooltip content="Helpful information" />);
-        const icon = screen.getByText('ⓘ');
+        const icon = screen.getByLabelText('Info');
         expect(icon).toBeInTheDocument();
         expect(icon).not.toHaveAttribute('title');
     });
@@ -142,7 +142,7 @@ describe('InfoTooltip', () => {
     it('displays accessible tooltip in document.body portal on hover and hides on leave', () => {
         const { container } = render(<InfoTooltip content="Helpful information" />);
 
-        const icon = screen.getByText('ⓘ');
+        const icon = screen.getByLabelText('Info');
         fireEvent.mouseEnter(icon);
 
         const tooltip = screen.getByRole('tooltip');
@@ -157,7 +157,7 @@ describe('InfoTooltip', () => {
 
     it('supports keyboard focus, Escape dismissal, and blur', () => {
         render(<InfoTooltip content="Keyboard help" />);
-        const icon = screen.getByText('ⓘ');
+        const icon = screen.getByLabelText('Info');
 
         fireEvent.focus(icon);
         expect(screen.getByRole('tooltip')).toHaveTextContent('Keyboard help');

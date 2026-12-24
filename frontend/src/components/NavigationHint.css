@@ -1,43 +1,42 @@
+/* NavigationHint — 0px Sharp Minimal Deep Navy / Bone */
+
 .navigation-hint-overlay {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(30, 30, 30, 0.9);
-  /* Dark translucent */
-  color: #f0f0f0;
-  padding: 24px 36px;
-  border-radius: 12px;
+  background: rgba(19, 26, 36, 0.94);
+  color: var(--color-text-primary);
+  padding: 20px 28px;
+  border-radius: 0;
   pointer-events: auto;
   cursor: default;
   z-index: 1000;
-  animation: fadeIn 0.4s ease-out;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: fadeIn 0.35s ease-out;
+  border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-lg);
   text-align: center;
 }
 
 .navigation-hint-content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .hint-item {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  font-size: 1.05rem;
+  gap: 10px;
+  font-size: 0.78rem;
   font-weight: 500;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-family-mono);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
   color: var(--color-text-secondary);
-  /* #a0a0a0 */
-  letter-spacing: 0.02em;
 }
 
-/* Remove icon styling as icons are removed */
 .hint-icon {
   display: none;
 }
@@ -45,7 +44,7 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translate(-50%, -60%);
+    transform: translate(-50%, -56%);
   }
 
   to {

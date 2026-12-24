@@ -20,9 +20,17 @@ function Layout() {
       <header className="layout-header">
         <div className="layout-header-content">
           <Link to="/" className="layout-title-link">
+            <img
+              src="/favicon.svg"
+              alt=""
+              className="layout-logo-mark"
+              width="34"
+              height="34"
+              aria-hidden="true"
+            />
             <span className="layout-brand">
               <span className="layout-title">ChainLines</span>
-              <span className="layout-subtitle">Pro Peloton Lineage · Est. 1900</span>
+              <span className="layout-subtitle">Visualizing Pro Cycling Team History</span>
             </span>
           </Link>
           <nav className="layout-nav">

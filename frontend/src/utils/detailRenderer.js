@@ -218,7 +218,7 @@ export class DetailRenderer {
               .attr('class', 'sponsor-band-label')
               .attr('text-anchor', 'middle')
               .attr('dominant-baseline', 'middle')
-              .attr('font-family', 'Montserrat, sans-serif')
+              .attr('font-family', 'Inter, sans-serif')
               .attr('font-weight', '600')
               .style('pointer-events', 'none');
 

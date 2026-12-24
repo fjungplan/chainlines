@@ -483,10 +483,17 @@ textarea:focus {
   border-color: var(--color-border-focus);
 }
 
-::-webkit-inner-spin-button,
-::-webkit-outer-spin-button {
-  filter: invert(0.9) hue-rotate(180deg);
-  height: auto;
+/* Hide native browser number spin buttons for clean minimal inputs */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
 }
 
 select {

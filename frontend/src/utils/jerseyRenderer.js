@@ -240,7 +240,7 @@ export class JerseyRenderer {
       .attr('x', w / 2)
       .attr('text-anchor', 'middle')
       .attr('fill', 'white')
-      .attr('font-family', 'Montserrat, sans-serif')
+      .attr('font-family', 'Inter, sans-serif')
       .attr('font-weight', '700')
       .attr('font-size', `${finalFontSize}px`)
       .style('text-shadow', '0 2px 4px rgba(0,0,0,0.9)'); // Shadow for contrast
@@ -301,7 +301,7 @@ export class JerseyRenderer {
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'middle')
         .attr('fill', 'rgba(255,255,255,0.9)') // Brighter for better contrast
-        .attr('font-family', 'Montserrat, sans-serif')
+        .attr('font-family', 'Inter, sans-serif')
         .attr('font-size', `${yearFontSize}px`)
         .attr('font-weight', '400')
         .style('text-shadow', '0 2px 4px rgba(0,0,0,0.9)') // Shadow for contrast

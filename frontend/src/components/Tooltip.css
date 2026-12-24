@@ -1,184 +1,132 @@
+/* Tooltip — 0px Sharp Minimal Deep Navy / Bone (pills live in EraMetaPills.css) */
+
 .timeline-tooltip {
   position: fixed;
-  background: #1a1a1a;
-  border: 1px solid #333;
-  border-radius: 6px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0;
   padding: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-lg);
   pointer-events: none;
   z-index: 1000;
-  max-width: 280px;
-  font-size: 13px;
-  color: #e0e0e0;
-  backdrop-filter: blur(8px);
-  /* Glassmorphism hint if supported */
+  max-width: 288px;
+  font-size: 12px;
+  color: var(--color-text-primary);
 }
 
 .timeline-tooltip-metadata h4 {
-  margin: 0 0 10px 0;
-  font-size: 15px;
+  margin: 0 0 8px 0;
+  font-size: 13px;
   font-weight: 700;
-  color: #fff;
-  border-bottom: 1px solid #333;
-  padding-bottom: 8px;
-  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-light);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 7px;
 }
 
 .timeline-tooltip-row {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   margin: 5px 0;
   align-items: baseline;
 }
 
 .timeline-tooltip-row .label {
+  font-family: var(--font-family-mono);
   font-weight: 500;
-  color: #999;
-  font-size: 12px;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
 }
 
 .timeline-tooltip-row .value {
-  color: #fff;
-  font-weight: 600;
+  color: var(--color-text-light);
+  font-family: var(--font-family-mono);
+  font-weight: 500;
+  font-size: 11px;
+  text-align: right;
   font-feature-settings: "tnum";
 }
 
 .timeline-tooltip-section {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #333;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--color-border);
 }
 
 .timeline-tooltip-section .label {
-  color: #999;
-  font-size: 12px;
+  font-family: var(--font-family-mono);
+  color: var(--color-text-muted);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
   margin-bottom: 6px;
 }
 
 .timeline-tooltip-sponsor-list {
   list-style: none;
-  padding: 8px;
-  margin: 6px 0 0 0;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px;
+  margin: 4px 0 0 0;
+  background: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
 }
 
 .timeline-tooltip-sponsor-list li {
   display: flex;
   align-items: center;
-  margin: 4px 0;
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #ddd;
-  font-size: 12px;
+  margin: 2px 0;
+  padding: 3px 6px;
+  border-radius: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
   font-weight: 500;
 }
 
 .timeline-tooltip-sponsor-list li.highlighted {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
-  font-weight: 700;
-  box-shadow: inset 2px 0 0 var(--color-primary, #4A90E2);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-light);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--color-accent);
 }
 
 .timeline-tooltip-sponsor-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-right: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.4);
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+  width: 8px;
+  height: 8px;
+  border-radius: 0;
+  margin-right: 8px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .timeline-tooltip-hint {
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px solid #333;
-  font-size: 11px;
-  color: #666;
-  font-style: italic;
+  margin-top: 10px;
+  padding-top: 7px;
+  border-top: 1px solid var(--color-border);
+  font-family: var(--font-family-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
   text-align: center;
 }
 
 .timeline-tooltip-notes {
   margin: 4px 0 0 0;
-  font-size: 12px;
-  color: #999;
-  line-height: 1.4;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  line-height: 1.45;
 }
 
 .timeline-tooltip-era-hint {
-  color: #777;
+  color: var(--color-text-muted);
   font-size: 0.9em;
   margin-left: 4px;
 }
 
-/* Scoped era meta pills matching TeamDetailPage styling */
 .timeline-tooltip-meta-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: -2px 0 8px 0;
-}
-
-.timeline-tooltip .meta-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 20px;
-  padding: 0 7px;
-  box-sizing: border-box;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
-}
-
-.timeline-tooltip .meta-pill.flag-pill {
-  width: 26px;
-  height: 20px;
-  padding: 0;
-  border-radius: 3px;
-  background-size: cover;
-  background-position: center;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
-}
-
-.timeline-tooltip .meta-pill.uci,
-.timeline-tooltip .meta-pill.country-fallback {
-  background-color: #333;
-  color: #ccc;
-  font-family: monospace;
-  border: 1px solid #555;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.timeline-tooltip .meta-pill.tier {
-  background-color: #555;
-  color: #fff;
-}
-
-.timeline-tooltip .meta-pill.tier.tier-1 {
-  background: linear-gradient(135deg, #FFD700 0%, #DAA520 100%);
-  color: #2a2a2a;
-  border: 1px solid #B8860B;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.timeline-tooltip .meta-pill.tier.tier-2 {
-  background: linear-gradient(135deg, #E0E0E0 0%, #B0B0B0 100%);
-  color: #2a2a2a;
-  border: 1px solid #999;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-
-.timeline-tooltip .meta-pill.tier.tier-3 {
-  background: linear-gradient(135deg, #CD7F32 0%, #A0522D 100%);
-  color: #fff;
-  border: 1px solid #8B4513;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  margin: -1px 0 8px 0;
 }

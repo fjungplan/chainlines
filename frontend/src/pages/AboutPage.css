@@ -1,6 +1,5 @@
-/* Specific styles for About Page content */
+/* AboutPage & ChangeLogPage — 0px Sharp Minimal Deep Navy / Bone */
 
-/* GitHub button specific override if needed, or rely on global btn classes */
 .github-link {
   margin: 20px 0;
 }
@@ -8,33 +7,81 @@
 .github-button {
   display: inline-flex;
   align-items: center;
-  padding: 12px 20px;
-  background: #24292e;
-  color: #ffffff !important;
-  border-radius: 6px;
+  height: 40px;
+  padding: 0 18px;
+  background: var(--color-cta-bg);
+  color: var(--color-cta-fg) !important;
+  border-radius: 0;
+  border: 1px solid var(--color-cta-bg);
   text-decoration: none !important;
+  font-family: var(--font-family-mono);
+  font-size: 0.75rem;
   font-weight: 600;
-  transition: background 0.2s ease;
-  border: 1px solid #444d56;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  transition: background-color var(--transition-fast);
 }
 
 .github-button:hover {
-  background: #2f363d;
+  background: var(--color-cta-hover);
   text-decoration: none !important;
 }
 
-/* Ensure strong text stands out */
-.centered-content-card strong {
+/* Balanced editorial rhythm across About & Change Log sections */
+.centered-content-card section,
+.common-card section {
+  margin-top: 2rem;
+}
+
+.centered-content-card section:first-child,
+.common-card section:first-child {
+  margin-top: 0;
+}
+
+.common-card section + section {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.common-card section h2 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-top: 0;
+  margin-bottom: 0.85rem;
+  color: var(--color-text-light);
+}
+
+.common-card section h3 {
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-top: 1.4rem;
+  margin-bottom: 0.6rem;
+  color: var(--color-text-primary);
+}
+
+.centered-content-card strong,
+.common-card strong {
   color: var(--color-text-light);
   font-weight: 600;
 }
 
-.centered-content-card ul {
-  margin: 12px 0;
-  padding-left: 24px;
+.centered-content-card ul,
+.common-card ul {
+  margin: 0.5rem 0 1.25rem 0;
+  padding-left: 1.25rem;
 }
 
-.centered-content-card ul li {
-  margin-bottom: 8px;
+.centered-content-card ul li,
+.common-card ul li {
+  margin-bottom: 0.5rem;
+  line-height: 1.55;
   color: var(--color-text-primary);
+}
+
+.common-card ul li:last-child {
+  margin-bottom: 0;
 }

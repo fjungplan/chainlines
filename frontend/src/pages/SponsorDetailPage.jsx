@@ -7,8 +7,7 @@ import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
-import { getTierName } from '../utils/tierUtils';
-import { getCountryFlag, getCountryName } from '../utils/iocCodes';
+import EraMetaPills from '../components/common/EraMetaPills';
 import { getContrastColor, validateHexColor } from '../utils/colorUtils';
 import { formatYearRange } from '../utils/yearFormat';
 import './TeamDetailPage.css';
@@ -196,7 +195,6 @@ function SponsorDetailPage() {
                       {items.map((entry) => {
                         const badgeColor = validateHexColor(entry.color);
                         const badgeTextColor = getContrastColor(badgeColor);
-                        const flagCode = getCountryFlag(entry.country_code);
                         return (
                           <div key={entry.link_id} className="sponsor-entry-card">
                             <div className="sponsor-entry-team">
@@ -206,26 +204,12 @@ function SponsorDetailPage() {
                               >
                                 {entry.team_name}
                               </Link>
-                              <div className="era-meta-pills">
-                                {flagCode ? (
-                                  <span
-                                    className={`meta-pill flag-pill fi fi-${flagCode}`}
-                                    title={getCountryName(entry.country_code)}
-                                  />
-                                ) : entry.country_code ? (
-                                  <span className="meta-pill uci" title={entry.country_code}>
-                                    {entry.country_code}
-                                  </span>
-                                ) : null}
-                                {entry.uci_code && (
-                                  <span className="meta-pill uci">{entry.uci_code}</span>
-                                )}
-                                {entry.tier && (
-                                  <span className={`meta-pill tier tier-${entry.tier}`} title={`Tier ${entry.tier}`}>
-                                    {getTierName(entry.tier, entry.year)}
-                                  </span>
-                                )}
-                              </div>
+                              <EraMetaPills
+                                countryCode={entry.country_code}
+                                uciCode={entry.uci_code}
+                                tier={entry.tier}
+                                year={entry.year}
+                              />
                             </div>
 
                             <div className="sponsor-entry-meta">

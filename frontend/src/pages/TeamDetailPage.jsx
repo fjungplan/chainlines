@@ -8,9 +8,8 @@ import { LoadingSpinner } from '../components/Loading';
 import { ErrorDisplay } from '../components/ErrorDisplay';
 import CenteredPageLayout from '../components/layout/CenteredPageLayout';
 import Card from '../components/common/Card';
+import EraMetaPills from '../components/common/EraMetaPills';
 import './TeamDetailPage.css';
-import { getTierName } from '../utils/tierUtils';
-import { getCountryFlag } from '../utils/iocCodes';
 import TimelineEventItem from '../components/teams/TimelineEventItem';
 import { getSortedTimelineItems } from '../utils/teamHistoryUtils';
 
@@ -116,25 +115,13 @@ function TeamDetailPage() {
                               era.name
                             )}
                           </h4>
-                          <div className="era-meta-pills">
-                            {(() => {
-                              const cCode = getCountryFlag(era.country_code);
-                              return cCode ? (
-                                <span
-                                  className={`meta-pill flag-pill fi fi-${cCode}`}
-                                  title={`License: ${era.country_code}`}
-                                />
-                              ) : (
-                                <span className="meta-pill flag-placeholder" title="Unknown Country"></span>
-                              );
-                            })()}
-                            {era.uci_code && <span className="meta-pill uci">{era.uci_code}</span>}
-                            {era.tier && (
-                              <span className={`meta-pill tier tier-${era.tier}`} title={`Tier ${era.tier}`}>
-                                {getTierName(era.tier, era.year)}
-                              </span>
-                            )}
-                          </div>
+                          <EraMetaPills
+                            countryCode={era.country_code}
+                            uciCode={era.uci_code}
+                            tier={era.tier}
+                            year={era.year}
+                            showFlagPlaceholder
+                          />
                         </div>
 
                         <div className="era-sponsors-container">
@@ -147,7 +134,6 @@ function TeamDetailPage() {
                                     className={`sponsor-badge ${sponsor.master_id ? 'clickable' : ''}`}
                                     style={{
                                       backgroundColor: sponsor.color || '#ccc',
-                                      borderLeft: `3px solid ${sponsor.color ? 'rgba(0,0,0,0.2)' : 'transparent'}`
                                     }}
                                   >
                                     {sponsor.brand_name}
@@ -181,12 +167,6 @@ function TeamDetailPage() {
             )}
           </section>
 
-          <section>
-            <details className="data-preview">
-              <summary>View Raw Data</summary>
-              <pre>{JSON.stringify(data, null, 2)}</pre>
-            </details>
-          </section>
         </div>
       </Card>
     </CenteredPageLayout>

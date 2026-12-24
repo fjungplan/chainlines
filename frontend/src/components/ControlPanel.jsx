@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import Button from './common/Button';
 import MultiSelectDropdown from './common/MultiSelectDropdown';
 import ToggleField from './admin/fields/ToggleField';
@@ -132,42 +132,98 @@ export default function ControlPanel({
       <div className="control-section">
         <h3>Year Range</h3>
         <div className="year-inputs">
-          <label htmlFor="filter-year-start">
-            Start
-            <input
-              id="filter-year-start"
-              type="number"
-              value={startInput}
-              min={minYear}
-              max={maxYear}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setStartInput(raw);
-                setDraft((prev) => ({
-                  ...prev,
-                  startYear: parseClampedYear(raw, minYear, maxYear, minYear),
-                }));
-              }}
-            />
-          </label>
-          <label htmlFor="filter-year-end">
-            End
-            <input
-              id="filter-year-end"
-              type="number"
-              value={endInput}
-              min={minYear}
-              max={maxYear}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setEndInput(raw);
-                setDraft((prev) => ({
-                  ...prev,
-                  endYear: parseClampedYear(raw, minYear, maxYear, maxYear),
-                }));
-              }}
-            />
-          </label>
+          <div className="year-field">
+            <label htmlFor="filter-year-start">
+              Start
+              <input
+                id="filter-year-start"
+                type="number"
+                value={startInput}
+                min={minYear}
+                max={maxYear}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setStartInput(raw);
+                  setDraft((prev) => ({
+                    ...prev,
+                    startYear: parseClampedYear(raw, minYear, maxYear, minYear),
+                  }));
+                }}
+              />
+            </label>
+            <div className="year-stepper" aria-hidden="true">
+              <button
+                type="button"
+                className="year-step-btn"
+                tabIndex={-1}
+                onClick={() => {
+                  const next = parseClampedYear(Number(startInput) + 1, minYear, maxYear, maxYear);
+                  setStartInput(String(next));
+                  setDraft((prev) => ({ ...prev, startYear: next }));
+                }}
+              >
+                <ChevronUp size={11} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className="year-step-btn"
+                tabIndex={-1}
+                onClick={() => {
+                  const next = parseClampedYear(Number(startInput) - 1, minYear, maxYear, minYear);
+                  setStartInput(String(next));
+                  setDraft((prev) => ({ ...prev, startYear: next }));
+                }}
+              >
+                <ChevronDown size={11} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
+          <div className="year-field">
+            <label htmlFor="filter-year-end">
+              End
+              <input
+                id="filter-year-end"
+                type="number"
+                value={endInput}
+                min={minYear}
+                max={maxYear}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  setEndInput(raw);
+                  setDraft((prev) => ({
+                    ...prev,
+                    endYear: parseClampedYear(raw, minYear, maxYear, maxYear),
+                  }));
+                }}
+              />
+            </label>
+            <div className="year-stepper" aria-hidden="true">
+              <button
+                type="button"
+                className="year-step-btn"
+                tabIndex={-1}
+                onClick={() => {
+                  const next = parseClampedYear(Number(endInput) + 1, minYear, maxYear, maxYear);
+                  setEndInput(String(next));
+                  setDraft((prev) => ({ ...prev, endYear: next }));
+                }}
+              >
+                <ChevronUp size={11} strokeWidth={1.75} />
+              </button>
+              <button
+                type="button"
+                className="year-step-btn"
+                tabIndex={-1}
+                onClick={() => {
+                  const next = parseClampedYear(Number(endInput) - 1, minYear, maxYear, minYear);
+                  setEndInput(String(next));
+                  setDraft((prev) => ({ ...prev, endYear: next }));
+                }}
+              >
+                <ChevronDown size={11} strokeWidth={1.75} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

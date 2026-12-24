@@ -45,7 +45,7 @@ export default function EraMetaPills({
       {resolvedCountry ? (
         flagIso ? (
           <span
-            className={`era-meta-pill era-meta-flag fi fi-${flagIso}`}
+            className={`era-meta-pill era-meta-flag flag-pill fi fi-${flagIso}`}
             title={getCountryName(resolvedCountry)}
           />
         ) : (

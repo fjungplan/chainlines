@@ -1,25 +1,27 @@
+/* ControlPanel — Flush inside sidebar drawer (no box-in-a-box) */
+
 .control-panel {
   width: 100%;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 12px;
-  box-shadow: var(--shadow-md);
+  min-height: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 14px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .control-summary {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+  padding: 0 0 12px 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
   color: var(--color-text-secondary);
 }
 
@@ -28,8 +30,8 @@
 }
 
 .control-summary-lineage {
-  font-size: 11px;
-  color: var(--color-primary);
+  font-size: 10px;
+  color: var(--color-accent);
 }
 
 .control-section {
@@ -41,141 +43,196 @@
 .control-section h3,
 .control-sub-label {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  letter-spacing: 0.02em;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-secondary);
 }
 
 .control-selects {
-  gap: 10px;
+  gap: 12px;
 }
 
 .year-inputs {
   display: flex;
   flex-direction: row;
-  gap: 8px;
+  gap: 0;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-primary);
 }
 
-.year-inputs label {
+.year-field {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  padding: 5px 6px 5px 8px;
+  gap: 4px;
+}
+
+.year-field + .year-field {
+  border-left: 1px solid var(--color-border);
+}
+
+.year-field label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--color-text-secondary);
+  gap: 3px;
+  font-family: var(--font-family-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-text-muted);
   flex: 1;
+  min-width: 0;
 }
 
 .year-inputs input[type="number"] {
-  height: 34px;
-  padding: 0 8px;
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  background: var(--color-bg-primary);
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  background: transparent;
   color: var(--color-text-light);
   width: 100%;
 }
 
 .year-inputs input[type="number"]:focus-visible {
   outline: none;
-  border-color: var(--color-primary);
+  color: var(--color-accent);
+}
+
+.year-stepper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+button.year-step-btn {
+  width: 18px;
+  height: 15px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+button.year-step-btn:hover {
+  color: var(--color-text-light);
+  background: var(--color-bg-tertiary);
 }
 
 .match-mode-group {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 3px;
+  gap: 0;
+  border: 1px solid var(--color-border-light);
   background: var(--color-bg-primary);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 0;
 }
 
-.match-mode-btn {
-  padding: 5px 8px;
-  font-size: 11px;
+button.match-mode-btn {
+  height: 30px;
+  padding: 0 8px;
+  font-family: var(--font-family-mono);
+  font-size: 10px;
   font-weight: 500;
-  font-family: inherit;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
   color: var(--color-text-secondary);
   background: transparent;
   border: none;
-  border-radius: 2px;
+  border-radius: 0;
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-.match-mode-btn:hover {
+button.match-mode-btn:hover {
   color: var(--color-text-light);
+  background: var(--color-bg-tertiary);
 }
 
-.match-mode-btn.active {
-  background: var(--color-primary);
-  color: var(--color-text-light);
+button.match-mode-btn.active {
+  background: var(--color-cta-bg);
+  color: var(--color-cta-fg);
+  font-weight: 600;
 }
 
 .control-lineage-section {
-  padding-top: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--color-border);
 }
 
 .lineage-legend {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-left: 4px;
+  gap: 10px;
+  padding-top: 6px;
 }
 
 .lineage-legend-swatches {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 11px;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-family-mono);
+  font-size: 10px;
   color: var(--color-text-secondary);
 }
 
 .legend-item {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .legend-swatch {
+  width: 12px;
+  height: 8px;
   display: inline-block;
-  width: 18px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--color-primary);
+  border-radius: 0;
+}
+
+.legend-swatch.seed {
+  background: var(--color-text-primary);
+}
+
+.legend-swatch.relative {
+  background: var(--color-text-primary);
+  opacity: 0.9;
 }
 
 .legend-swatch.relative.dimmed {
-  opacity: 0.45;
+  opacity: 0.35;
 }
 
 .control-actions {
   display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  gap: 8px;
-  padding-top: 10px;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 12px;
   border-top: 1px solid var(--color-border);
 }
 
-.control-actions .control-apply-btn {
+.control-apply-btn {
   flex: 1;
-  justify-content: center;
 }
 
-.control-actions .control-reset-btn {
-  flex: 0 0 38px;
-  width: 38px;
-  min-height: 38px;
+.control-reset-btn {
+  width: var(--input-height);
   padding: 0;
-  justify-content: center;
-}
-
-@media (max-width: 768px) {
-  .control-panel {
-    border-radius: 0;
-  }
 }
