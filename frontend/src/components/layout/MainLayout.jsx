@@ -21,7 +21,7 @@ function Layout() {
         <div className="layout-header-content">
           <Link to="/" className="layout-title-link">
             <img
-              src="/favicon.svg"
+              src="/favicon.svg?v=2"
               alt=""
               className="layout-logo-mark"
               width="34"

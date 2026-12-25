@@ -1,5 +1,10 @@
 # Exhaustive Technical History (v0.1.0 - v1.1.0)
 
+### [Unreleased]
+- **Favicon Caching**: Added exact `location = /favicon.svg` (`no-cache, must-revalidate`) in `frontend/nginx.conf` and versioned references (`/favicon.svg?v=2`) in `index.html` and `MainLayout.jsx` so browsers and Cloudflare stop serving the stale 1-year-cached Dec 21 icon.
+- **SEO / Sitemap**: Added `@router.head("/sitemap.xml")` in `backend/app/api/seo.py` so `HEAD` crawler probes return `200 OK` (`application/xml`) instead of `405 Method Not Allowed`.
+- **Release & Deploy Workflow**: Added tag-gated `.github/workflows/deploy.yml` (`v*` tags + manual `workflow_dispatch`), `scripts/check_release_parity.py`, `.github/pull_request_template.md`, and removed hardcoded IP/`root@` from `deploy.ps1`. Deploys now run pre-migration gzipped `pg_dump` backups (keeping last 10), check out immutable release tags, and smoke-test `/health` + API version parity.
+
 ### v1.1.0 - 2026-12-25
 - **Design System Foundation & Public/Chrome Restyle (#118)**: Replaced Montserrat with self-hosted `Inter` + `IBM Plex Mono`, introduced the Deep Navy / Bone `0px` sharp minimal token system in `src/index.css`, added `EraMetaPills`, removed drop shadows and decorative left-edge accents, and restyled timeline chrome (`MainLayout`, `HamburgerMenu`, `ControlPanel`, `Minimap`, `SearchBar`, `Tooltip`, `UserMenu`) plus public pages (`HomePage`, `AboutPage`, `ImprintPage`, `TeamDetailPage`, `SponsorDetailPage`, `LoginPage`, `NotFoundPage`). Removed legacy raw-data view sections.
 - **Maintenance, CRUD Editors & Admin Restyle (#119)**: Extended the design system across team, era, sponsor, lineage, user, audit log, moderation, scraper, and optimizer screens; aligned field heights, section header hierarchy, number-field stepper controls, toggle geometry, and added the missing `Edit Team` action for authenticated editors on `TeamDetailPage`.

@@ -36,4 +36,20 @@ describe('frontend nginx security headers', () => {
       }
     }
   });
+
+  it('prevents 1-year caching on un-hashed /favicon.svg and cache-busts references', () => {
+    const conf = fs.readFileSync(NGINX_CONF_PATH, 'utf-8');
+    const faviconBlockMatch = conf.match(/location\s+=\s+\/favicon\.svg\s*\{([^}]*)\}/);
+    expect(faviconBlockMatch).not.toBeNull();
+    expect(faviconBlockMatch[1]).toContain('no-cache');
+    expect(faviconBlockMatch[1]).toContain('must-revalidate');
+
+    const indexHtml = fs.readFileSync(path.resolve(__dirname, '..', 'index.html'), 'utf-8');
+    const mainLayout = fs.readFileSync(
+      path.resolve(__dirname, '..', 'src', 'components', 'layout', 'MainLayout.jsx'),
+      'utf-8'
+    );
+    expect(indexHtml).toMatch(/href="\/favicon\.svg\?v=\d+"/);
+    expect(mainLayout).toMatch(/src="\/favicon\.svg\?v=\d+"/);
+  });
 });
