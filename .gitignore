@@ -57,3 +57,4 @@ repomix-output.xml
 # Scraper Cache
 cache/
 scraper_checkpoint.json
+backend/imports/

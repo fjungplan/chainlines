@@ -32,6 +32,8 @@ function formatRunPhase(phase) {
 function formatRunMode(tier) {
     if (tier === 'rollover-updates') return 'Updates: On';
     if (tier === 'rollover') return 'Insert only';
+    if (tier === 'rollover-upload-updates') return 'Upload · Updates: On';
+    if (tier === 'rollover-upload') return 'Upload · Insert only';
     return tier || '-';
 }
 
@@ -42,6 +44,7 @@ const ScraperMaintenancePage = () => {
     const [targetYear, setTargetYear] = useState(getDefaultTargetYear);
     const [dryRun, setDryRun] = useState(true);
     const [checkExistingUpdates, setCheckExistingUpdates] = useState(false);
+    const [archiveFile, setArchiveFile] = useState(null);
 
     // Run State
     const [activeRun, setActiveRun] = useState(null);
@@ -114,11 +117,21 @@ const ScraperMaintenancePage = () => {
             return;
         }
         try {
-            await scraperApi.startRollover({
-                target_year: parsedYear,
-                dry_run: dryRun,
-                check_existing_updates: checkExistingUpdates,
-            });
+            if (archiveFile) {
+                await scraperApi.startRolloverUpload({
+                    file: archiveFile,
+                    target_year: parsedYear,
+                    dry_run: dryRun,
+                    check_existing_updates: checkExistingUpdates,
+                });
+                setArchiveFile(null);
+            } else {
+                await scraperApi.startRollover({
+                    target_year: parsedYear,
+                    dry_run: dryRun,
+                    check_existing_updates: checkExistingUpdates,
+                });
+            }
             setTimeout(fetchRuns, 500);
         } catch (err) {
             setError(err.response?.data?.detail || 'Failed to start season rollover.');
@@ -233,6 +246,22 @@ const ScraperMaintenancePage = () => {
                                     <p style={{ fontSize: '0.8rem', marginTop: '0.35rem', opacity: 0.75 }}>
                                         Past seasons are never modified. When checked, existing entries in the target year are diffed and queued as pending review edits.
                                     </p>
+                                </div>
+
+                                <div className="form-group wide-select">
+                                    <label htmlFor="rollover-archive-file">Saved pages archive (.zip, optional)</label>
+                                    <input
+                                        id="rollover-archive-file"
+                                        type="file"
+                                        accept=".zip,application/zip"
+                                        onChange={(e) => setArchiveFile(e.target.files?.[0] || null)}
+                                        disabled={isRunning}
+                                    />
+                                    {archiveFile && (
+                                        <p style={{ fontSize: '0.8rem', marginTop: '0.35rem', opacity: 0.85 }}>
+                                            Selected: {archiveFile.name}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>

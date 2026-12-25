@@ -110,6 +110,175 @@ class CyclingFlashParser:
         return result
 
 
+    def _extract_nextjs_team_payload(self, soup: BeautifulSoup) -> Optional[dict]:
+        """Extract the structured ``data`` object from a redesigned Next.js team page.
+
+        Newer pages embed ``team``, ``editions``, and ``materialsByType`` directly
+        inside a ``self.__next_f.push([1, "..."])`` script chunk. Parsing that JSON
+        is far more reliable than scraping CSS classes or legacy ``<table>`` tags.
+        """
+        import json
+
+        for script in soup.find_all("script"):
+            script_text = script.string
+            if not script_text or '"materialsByType"' not in script_text and '\\"materialsByType\\"' not in script_text:
+                continue
+
+            push_match = re.search(
+                r'self\.__next_f\.push\(\[1,\s*("(?:\\.|[^"\\])*")\s*\]\)',
+                script_text,
+                re.DOTALL,
+            )
+            if not push_match:
+                continue
+            try:
+                decoded_chunk = json.loads(push_match.group(1))
+            except json.JSONDecodeError:
+                continue
+
+            # Find the JSON object containing `"data": {"team": {` (whitespace-tolerant)
+            data_match = re.search(r'"data"\s*:\s*\{\s*"team"\s*:\s*\{', decoded_chunk)
+            if not data_match:
+                continue
+            brace_start = decoded_chunk.find("{", data_match.start() + len('"data"'))
+            if brace_start == -1:
+                continue
+
+            depth = 0
+            in_str = False
+            escaped = False
+            end_pos = -1
+            for pos in range(brace_start, len(decoded_chunk)):
+                ch = decoded_chunk[pos]
+                if escaped:
+                    escaped = False
+                    continue
+                if ch == "\\":
+                    escaped = True
+                    continue
+                if ch == '"':
+                    in_str = not in_str
+                    continue
+                if not in_str:
+                    if ch == "{":
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                        if depth == 0:
+                            end_pos = pos + 1
+                            break
+
+            if end_pos == -1:
+                continue
+            try:
+                data_obj = json.loads(decoded_chunk[brace_start:end_pos])
+            except json.JSONDecodeError:
+                continue
+            if isinstance(data_obj, dict) and isinstance(data_obj.get("team"), dict):
+                return data_obj
+        return None
+
+    def _build_from_nextjs_payload(
+        self,
+        payload: dict,
+        team_id_slug: str,
+        fallback_year: Optional[int],
+    ) -> ScrapedTeamData:
+        """Build ``ScrapedTeamData`` from the decoded Next.js team ``data`` payload."""
+        from app.scraper.utils.country_mapper import map_country_to_code
+        from app.scraper.utils.sponsor_extractor import extract_title_sponsors
+        from app.scraper.utils.tier_mapper import map_tier_label_to_level
+        import datetime
+
+        team = payload.get("team") or {}
+        slug = team.get("slug") or team_id_slug
+        match = re.search(r"-(\d{4})(?:-[^/]+)?$", slug)
+        if match:
+            season_year = int(match.group(1))
+        elif fallback_year:
+            season_year = fallback_year
+        else:
+            raise ValueError(f"Could not extract season year from team_id_slug: {slug}")
+
+        name = (team.get("name") or "").strip() or "Unknown"
+        raw_uci = (team.get("code") or "").strip().upper() or None
+        uci_code = raw_uci if raw_uci and re.match(r"^[A-Z0-9]{3}$", raw_uci) else None
+
+        team_type = team.get("type") or {}
+        raw_tier = team_type.get("name") if isinstance(team_type, dict) else None
+        tier_level = map_tier_label_to_level(raw_tier, season_year)
+
+        country_obj = team.get("country") or {}
+        raw_country = (
+            country_obj.get("code") or country_obj.get("name")
+            if isinstance(country_obj, dict)
+            else None
+        )
+        country_code = map_country_to_code(raw_country)
+
+        # Title sponsors from team name + deduped equipment sponsors from materialsByType
+        sponsors: List[SponsorInfo] = []
+        seen_lower: set[str] = set()
+        for t_name in extract_title_sponsors(name):
+            clean = t_name.strip()
+            if clean and clean.lower() not in seen_lower:
+                sponsors.append(SponsorInfo(brand_name=clean, type="TITLE"))
+                seen_lower.add(clean.lower())
+
+        materials = payload.get("materialsByType") or {}
+        if isinstance(materials, dict):
+            for entries in materials.values():
+                if not isinstance(entries, list):
+                    continue
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        continue
+                    eq_name = (entry.get("name") or entry.get("brandName") or "").strip()
+                    if not eq_name or eq_name.lower() in seen_lower:
+                        continue
+                    brand_obj = entry.get("brand") if isinstance(entry.get("brand"), dict) else {}
+                    website = entry.get("website") or brand_obj.get("website")
+                    sponsors.append(
+                        SponsorInfo(
+                            brand_name=eq_name,
+                            type="EQUIPMENT",
+                            source_url=website or None,
+                        )
+                    )
+                    seen_lower.add(eq_name.lower())
+
+        editions_raw = payload.get("editions") or {}
+        editions_data_dict = editions_raw if isinstance(editions_raw, dict) else {}
+        team_identity_id = None
+        dissolution_year = None
+        if editions_data_dict:
+            sorted_slugs = sorted(editions_data_dict.keys())
+            team_identity_id = hashlib.md5(":".join(sorted_slugs).encode()).hexdigest()[:16]
+            years = [
+                int(m.group(1))
+                for s in sorted_slugs
+                if (m := re.search(r"-(\d{4})$", s))
+            ]
+            if years:
+                max_year = max(years)
+                current_year = datetime.datetime.now().year
+                if max_year < current_year:
+                    dissolution_year = max_year
+
+        return ScrapedTeamData(
+            name=name,
+            uci_code=uci_code,
+            tier_level=tier_level,
+            country_code=country_code,
+            sponsors=sponsors,
+            previous_season_url=None,
+            season_year=season_year,
+            available_years=[],
+            dissolution_year=dissolution_year,
+            team_identity_id=team_identity_id,
+            editions=editions_data_dict,
+        )
+
     def parse_team_detail(self, html_content: str, team_id_slug: str, fallback_year: Optional[int] = None) -> ScrapedTeamData:
         """
         Parse team detail page to extract:
@@ -133,6 +302,12 @@ class CyclingFlashParser:
         Returns:
             A ScrapedTeamData object containing the extracted information.
         """
+        soup = BeautifulSoup(html_content, 'html.parser')
+
+        # Prefer structured Next.js JSON payload (redesigned team pages)
+        nextjs_payload = self._extract_nextjs_team_payload(soup)
+        if nextjs_payload is not None:
+            return self._build_from_nextjs_payload(nextjs_payload, team_id_slug, fallback_year)
         
         # Extract season_year from team_id_slug
         # Handle slugs with suffixes like "team-name-2026-2" (duplicate handling)
@@ -145,8 +320,6 @@ class CyclingFlashParser:
             season_year = fallback_year
         else:
             raise ValueError(f"Could not extract season year from team_id_slug: {team_id_slug}")
-
-        soup = BeautifulSoup(html_content, 'html.parser')
         
         # Extract name from H1 (remove year suffix)
         header = soup.select_one('h1')

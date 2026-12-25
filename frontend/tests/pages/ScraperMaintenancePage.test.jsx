@@ -15,6 +15,7 @@ vi.mock('../../src/api/scraper', () => ({
   scraperApi: {
     getRuns: vi.fn(),
     startRollover: vi.fn(),
+    startRolloverUpload: vi.fn(),
     pauseScraper: vi.fn(),
     resumeScraper: vi.fn(),
     abortScraper: vi.fn(),
@@ -27,6 +28,7 @@ describe('ScraperMaintenancePage (Season Rollover)', () => {
     vi.clearAllMocks();
     scraperApi.getRuns.mockResolvedValue({ items: [], total: 0 });
     scraperApi.startRollover.mockResolvedValue({ task_id: 'abc-123', message: 'Started' });
+    scraperApi.startRolloverUpload.mockResolvedValue({ task_id: 'zip-123', message: 'Started' });
   });
 
   it('renders safe Season Rollover controls with Dry Run enabled and opt-in update check disabled by default', async () => {
@@ -98,5 +100,28 @@ describe('ScraperMaintenancePage (Season Rollover)', () => {
     expect(await screen.findByText('Rollover')).toBeInTheDocument();
     expect(screen.getByText('Updates: On')).toBeInTheDocument();
     expect(screen.getByText('2027')).toBeInTheDocument();
+  });
+
+  it('uploads a saved pages zip via startRolloverUpload when a file is selected', async () => {
+    render(
+      <MemoryRouter>
+        <ScraperMaintenancePage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('No runs recorded')).toBeInTheDocument();
+    const file = new File(['zipdata'], 'season2027.zip', { type: 'application/zip' });
+    const fileInput = screen.getByLabelText(/saved pages archive/i);
+    fireEvent.change(fileInput, { target: { files: [file] } });
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+
+    await waitFor(() => {
+      expect(scraperApi.startRolloverUpload).toHaveBeenCalledWith({
+        file,
+        target_year: expect.any(Number),
+        dry_run: true,
+        check_existing_updates: false,
+      });
+    });
   });
 });

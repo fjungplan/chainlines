@@ -6,7 +6,7 @@ import json
 from typing import Optional, List
 from pathlib import Path
 from datetime import datetime
-from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException, Query
+from fastapi import APIRouter, Depends, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func
@@ -171,12 +171,74 @@ async def get_checkpoint(current_user = Depends(get_current_admin_user)):
         raise HTTPException(status_code=404, detail="No checkpoint found")
     return data
 
-async def run_rollover_with_logging(run_id: uuid.UUID, request: SeasonRolloverRequest) -> None:
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB compressed zip limit
+MAX_EXTRACTED_BYTES = 150 * 1024 * 1024  # 150 MB uncompressed safety limit
+
+
+def _extract_zip_safely(zip_bytes: bytes, dest_dir: Path) -> int:
+    """Safely extract regular files from a zip archive while blocking path traversal.
+
+    Nested folder layouts (such as right-click -> Send to Compressed folder on Windows)
+    are flattened by filename so ``LocalFolderScraper`` can index every saved page.
+    """
+    import io
+    import zipfile
+
+    if len(zip_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=400, detail="Uploaded archive exceeds the 50 MB limit.")
+
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
+    except zipfile.BadZipFile as exc:
+        raise HTTPException(status_code=400, detail="Uploaded file is not a valid ZIP archive.") from exc
+
+    dest_root = dest_dir.resolve()
+    total_written = 0
+    extracted_count = 0
+
+    with zf:
+        for info in zf.infolist():
+            raw_name = info.filename.replace("\\", "/")
+            if info.is_dir() or raw_name.startswith("__MACOSX/"):
+                continue
+
+            parts = Path(raw_name).parts
+            if raw_name.startswith("/") or ".." in parts:
+                raise HTTPException(status_code=400, detail="ZIP archive contains unsafe file paths.")
+
+            safe_filename = Path(raw_name).name
+            if not safe_filename or safe_filename.startswith("._"):
+                continue
+
+            target_path = (dest_root / safe_filename).resolve()
+            if not target_path.is_relative_to(dest_root):
+                raise HTTPException(status_code=400, detail="ZIP archive contains unsafe file paths.")
+
+            data = zf.read(info)
+            total_written += len(data)
+            if total_written > MAX_EXTRACTED_BYTES:
+                raise HTTPException(status_code=400, detail="Extracted archive exceeds the 150 MB safety limit.")
+
+            target_path.write_bytes(data)
+            extracted_count += 1
+
+    if extracted_count == 0:
+        raise HTTPException(status_code=400, detail="ZIP archive contains no files to import.")
+    return extracted_count
+
+
+async def run_rollover_with_logging(
+    run_id: uuid.UUID,
+    request: SeasonRolloverRequest,
+    source_dir: Optional[str] = None,
+) -> None:
     """Execute a safe Season Rollover run with file logging and ScraperRun tracking."""
     import os
+    import shutil
     from app.db.database import async_session_maker
     from app.scraper.cli import _load_optional_dotenv
     from app.scraper.monitor import ScraperStatusMonitor
+    from app.scraper.services.local_folder_scraper import LocalFolderScraper
     from app.scraper.services.season_rollover import SeasonRolloverService
     from app.scraper.services.wikidata import WikidataResolver
     from app.scraper.sources.cyclingflash import CyclingFlashScraper
@@ -227,7 +289,11 @@ async def run_rollover_with_logging(run_id: uuid.UUID, request: SeasonRolloverRe
             local_logger.warning("LLM layer unavailable; continuing with deterministic matching only: %s", exc)
 
         cache = CacheManager()
-        scraper = CyclingFlashScraper(cache=cache)
+        if source_dir:
+            scraper = LocalFolderScraper(source_dir)
+            local_logger.info("Using uploaded saved pages archive (%d team pages indexed)", len(scraper.teams))
+        else:
+            scraper = CyclingFlashScraper(cache=cache)
         wikidata_resolver = WikidataResolver(cache=cache)
         monitor = ScraperStatusMonitor(run_id)
 
@@ -281,6 +347,60 @@ async def run_rollover_with_logging(run_id: uuid.UUID, request: SeasonRolloverRe
         rollover_logger.removeHandler(file_handler)
         local_logger.removeHandler(file_handler)
         file_handler.close()
+        if source_dir:
+            shutil.rmtree(source_dir, ignore_errors=True)
+
+
+@router.post("/rollover/upload", response_model=ScraperStartResponse, status_code=202)
+async def start_season_rollover_upload(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    target_year: int = Form(..., ge=1900, le=2100),
+    dry_run: bool = Form(True),
+    check_existing_updates: bool = Form(False),
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(get_current_admin_user),
+):
+    """Start a safe Season Rollover run from an uploaded ZIP archive of saved HTML pages."""
+    import shutil
+    import tempfile
+
+    if not file.filename or not file.filename.lower().endswith(".zip"):
+        raise HTTPException(status_code=400, detail="Please upload a .zip archive of saved HTML pages.")
+
+    zip_bytes = await file.read()
+    temp_dir = Path(tempfile.mkdtemp(prefix="chainlines_rollover_"))
+    try:
+        file_count = _extract_zip_safely(zip_bytes, temp_dir)
+    except Exception:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        raise
+
+    request = SeasonRolloverRequest(
+        target_year=target_year,
+        dry_run=dry_run,
+        check_existing_updates=check_existing_updates,
+    )
+    run_id = uuid.uuid4()
+    run = ScraperRun(
+        run_id=run_id,
+        phase=ROLLOVER_PHASE,
+        tier="rollover-upload-updates" if check_existing_updates else "rollover-upload",
+        start_year=target_year,
+        end_year=target_year,
+        dry_run=dry_run,
+        status=ScraperRunStatus.PENDING,
+    )
+    db.add(run)
+    await db.commit()
+
+    background_tasks.add_task(run_rollover_with_logging, run_id, request, str(temp_dir))
+
+    mode = "dry run" if dry_run else "apply"
+    return ScraperStartResponse(
+        task_id=str(run_id),
+        message=f"Season rollover import started for {target_year} ({file_count} files, {mode}, run ID: {run_id})",
+    )
 
 
 @router.post("/rollover", response_model=ScraperStartResponse, status_code=202)
