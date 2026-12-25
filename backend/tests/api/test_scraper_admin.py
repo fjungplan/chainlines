@@ -31,29 +31,36 @@ async def test_get_checkpoint_empty(client: AsyncClient, admin_token_headers):
 
 @pytest.mark.asyncio
 async def test_start_scraper_run(client: AsyncClient, admin_token_headers, db_session: AsyncSession):
-    """POST /start should create a ScraperRun and return task_id."""
-    # Mock the background task to avoid event loop conflicts
-    with patch('app.api.admin.scraper.run_scraper_with_logging') as mock_bg_task:
-        payload = {
-            "phase": 1,
-            "tier": "1",
-            "dry_run": True,
-            "start_year": 2024,
-            "end_year": 2024
-        }
-        response = await client.post("/api/v1/admin/scraper/start", json=payload, headers=admin_token_headers)
+    """Legacy POST /start is disabled (410 Gone); POST /rollover creates a ScraperRun."""
+    legacy_payload = {
+        "phase": 1,
+        "tier": "1",
+        "dry_run": True,
+        "start_year": 2024,
+        "end_year": 2024
+    }
+    legacy_response = await client.post("/api/v1/admin/scraper/start", json=legacy_payload, headers=admin_token_headers)
+    assert legacy_response.status_code == 410
+
+    with patch('app.api.admin.scraper.run_rollover_with_logging') as mock_bg_task:
+        response = await client.post(
+            "/api/v1/admin/scraper/rollover",
+            json={"target_year": 2027, "dry_run": True, "check_existing_updates": False},
+            headers=admin_token_headers,
+        )
         assert response.status_code == 202
         data = response.json()
         assert "task_id" in data
-        
+        mock_bg_task.assert_called_once()
+
         # Verify DB record was created
         from app.models.run_log import ScraperRun
         from sqlalchemy import select
-        
+
         result = await db_session.execute(select(ScraperRun).where(ScraperRun.run_id == uuid.UUID(data["task_id"])))
         run = result.scalar_one()
-        assert run.phase == 1
-        assert run.tier == "1"
+        assert run.phase == 4
+        assert run.tier == "rollover"
         assert run.status.value == "PENDING"  # Initial status before background task runs
 
 @pytest.mark.asyncio
