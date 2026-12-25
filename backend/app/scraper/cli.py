@@ -126,8 +126,7 @@ async def run_scraper(
 
     # Unified imports for core services
     from app.scraper.llm.service import LLMService
-    from app.scraper.llm.gemini import GeminiClient
-    from app.scraper.llm.deepseek import DeepseekClient
+    from app.scraper.llm.model_config import build_llm_clients
     from app.scraper.llm.prompts import ScraperPrompts
     from app.db.database import async_session_maker
     from app.scraper.utils.cache import CacheManager
@@ -159,18 +158,10 @@ async def run_scraper(
     ]
 
     # Initialize LLM infrastructure (Shared across phases)
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    deepseek_key = os.getenv("DEEPSEEK_API_KEY")
-
-    clients = {}
-
-    if gemini_key:
-        clients["gemini-2.5-flash"] = GeminiClient(api_key=gemini_key, model="gemini-2.5-flash")
-        clients["gemini-2.5-pro"] = GeminiClient(api_key=gemini_key, model="gemini-2.5-pro")
-
-    if deepseek_key:
-        clients["deepseek-chat"] = DeepseekClient(api_key=deepseek_key, model="deepseek-chat")
-        clients["deepseek-reasoner"] = DeepseekClient(api_key=deepseek_key, model="deepseek-reasoner")
+    clients = build_llm_clients(
+        gemini_key=os.getenv("GEMINI_API_KEY"),
+        deepseek_key=os.getenv("DEEPSEEK_API_KEY"),
+    )
 
     llm_service = None
     llm_prompts = None
