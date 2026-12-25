@@ -360,6 +360,21 @@ button.sidebar-toggle-btn:focus-visible {
   transition: opacity 0.3s ease;
 }
 
+/* Connector Hover Mode: Behind Bars + Raise Hovered Curve & Dim Others */
+g.link-hover-active .node:not(.link-hover-connected),
+g.link-hover-active .link-container:not(.link-hover-connected),
+g.link-hover-active .transition-marker:not(.link-hover-connected) {
+  opacity: 0.24;
+  transition: opacity 0.16s ease;
+}
+
+g.link-hover-active .node.link-hover-connected,
+g.link-hover-active .link-container.link-hover-connected,
+g.link-hover-active .transition-marker.link-hover-connected {
+  opacity: 1;
+  transition: opacity 0.16s ease;
+}
+
 /* Empty filter result overlay */
 .timeline-empty-state {
   position: absolute;

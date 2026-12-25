@@ -108,11 +108,15 @@ vi.mock('d3', () => {
 // Mock child components
 vi.mock('../../src/components/ControlPanel', () => ({ default: () => null }));
 vi.mock('../../src/components/Tooltip', () => ({ default: () => null }));
-vi.mock('../../src/utils/layoutCalculator', () => ({
-    LayoutCalculator: class {
-        calculateLayout() { return { nodes: [{ id: 1 }], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
-    }
-}));
+vi.mock('../../src/utils/layoutCalculator', async (importOriginal) => {
+    const actual = await importOriginal();
+    return {
+        ...actual,
+        LayoutCalculator: class {
+            calculateLayout() { return { nodes: [{ id: 1 }], links: [], xScale: () => 0, yearRange: { min: 2000, max: 2001 } }; }
+        }
+    };
+});
 
 // ResizeObserver mock
 global.ResizeObserver = class {

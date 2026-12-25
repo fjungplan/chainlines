@@ -1,94 +1,111 @@
-
 import * as d3 from 'd3';
 import { VISUALIZATION } from '../constants/visualization';
-import { TooltipBuilder } from './tooltipBuilder'; // Assuming import path
+import { TooltipBuilder } from './tooltipBuilder';
 
+const SEAM_COLOR = '#E8E5DD';
+const CASING_COLOR = '#0E131B';
+
+/**
+ * Renders Option B same-swimlane transition markers: a crisp full-height vertical
+ * Bone seam line (solid for Legal Transfer, dashed for Spiritual Succession) with
+ * a Deep Navy casing and a generous invisible hitbox for effortless tooltip hovering.
+ */
 export class MarkerRenderer {
-    static getMarkerDimensions(layout) {
-        const nodeHeight = layout?.nodeHeight || VISUALIZATION.NODE_HEIGHT;
+  static getMarkerDimensions(layout) {
+    const nodeHeight = layout?.nodeHeight || VISUALIZATION.NODE_HEIGHT;
+    const strokeWidth = Math.max(2, nodeHeight * 0.06);
+    const casingWidth = strokeWidth + Math.max(2, nodeHeight * 0.04);
+    const dashLen = Number((strokeWidth * 2.2).toFixed(2));
+    const gapLen = Number((strokeWidth * 1.5).toFixed(2));
 
-        const lineHeight = nodeHeight * 0.9;
-        const radius = Math.max(3.5, nodeHeight * 0.12);
-        const strokeWidth = Math.max(2, nodeHeight * 0.08);
+    return {
+      lineHeight: nodeHeight,
+      halfHeight: nodeHeight / 2,
+      strokeWidth,
+      hoverStrokeWidth: Math.max(3, nodeHeight * 0.09),
+      casingWidth,
+      hitboxWidth: Math.max(14, nodeHeight * 0.35),
+      dashArray: `${dashLen},${gapLen}`,
+    };
+  }
 
-        return {
-            lineHeight,
-            halfHeight: lineHeight / 2,
-            radius,
-            strokeWidth
-        };
+  static render(g, links, layout, setTooltip, callbacks = {}) {
+    const { onHover = null, onHoverEnd = null } = callbacks;
+    const markerData = links.filter((d) => d.sameSwimlane && d.path === null);
+
+    let markerGroup = g.select('.transition-markers');
+    if (markerGroup.empty()) {
+      markerGroup = g.append('g').attr('class', 'transition-markers');
     }
 
-    static render(g, links, layout, setTooltip) {
-        // Only render markers for same-swimlane transitions
-        const markerData = links.filter(d => d.sameSwimlane && d.path === null);
+    const { halfHeight, strokeWidth, hoverStrokeWidth, casingWidth, hitboxWidth, dashArray } = this.getMarkerDimensions(layout);
 
-        let markerGroup = g.select('.transition-markers');
-        if (markerGroup.empty()) {
-            markerGroup = g.append('g').attr('class', 'transition-markers');
+    const markers = markerGroup
+      .selectAll('g.transition-marker')
+      .data(markerData, (d) => `marker-${d.source}-${d.target}-${d.year || ''}-${d.type || ''}`)
+      .join('g')
+      .attr('class', 'transition-marker')
+      .attr('data-source', (d) => d.source)
+      .attr('data-target', (d) => d.target)
+      .style('cursor', 'pointer')
+      .on('mouseenter', function (event, d) {
+        d3.select(this).select('line.transition-marker-line').attr('stroke-width', hoverStrokeWidth);
+        if (onHover) onHover(event, d, this);
+        const content = TooltipBuilder.buildLinkTooltip(d, layout?.nodes || []);
+        if (content) {
+          setTooltip({ visible: true, content, position: { x: event.clientX, y: event.clientY } });
         }
+      })
+      .on('mousemove', (event) => {
+        setTooltip((prev) => ({ ...prev, position: { x: event.clientX, y: event.clientY } }));
+      })
+      .on('mouseleave', function (event, d) {
+        d3.select(this).select('line.transition-marker-line').attr('stroke-width', strokeWidth);
+        if (onHoverEnd) onHoverEnd(event, d, this);
+        setTooltip({ visible: false, content: null, position: null });
+      });
 
-        const { halfHeight, radius, strokeWidth } = this.getMarkerDimensions(layout);
+    // Deep Navy casing keeps Bone seam legible over bright yellow/white bars
+    markers
+      .selectAll('line.transition-marker-casing')
+      .data((d) => [d])
+      .join('line')
+      .attr('class', 'transition-marker-casing')
+      .attr('x1', (d) => d.targetX)
+      .attr('y1', (d) => d.targetY - halfHeight)
+      .attr('x2', (d) => d.targetX)
+      .attr('y2', (d) => d.targetY + halfHeight)
+      .attr('stroke', CASING_COLOR)
+      .attr('stroke-width', casingWidth)
+      .style('pointer-events', 'none');
 
-        const markers = markerGroup
-            .selectAll('g.transition-marker')
-            .data(markerData, (d) => `marker-${d.source}-${d.target}-${d.year || ''}`)
-            .join('g')
-            .attr('class', 'transition-marker')
-            .style('cursor', 'pointer')
-            .on('mouseenter', (event, d) => {
-                d3.select(event.currentTarget).select('line').attr('stroke-width', strokeWidth * 1.5);
-                d3.select(event.currentTarget).select('circle').attr('r', radius * 1.5);
+    // Pure vertical Bone seam line (solid = Legal Transfer, dashed = Spiritual Succession)
+    markers
+      .selectAll('line.transition-marker-line')
+      .data((d) => [d])
+      .join('line')
+      .attr('class', 'transition-marker-line')
+      .attr('x1', (d) => d.targetX)
+      .attr('y1', (d) => d.targetY - halfHeight)
+      .attr('x2', (d) => d.targetX)
+      .attr('y2', (d) => d.targetY + halfHeight)
+      .attr('stroke', SEAM_COLOR)
+      .attr('stroke-width', strokeWidth)
+      .attr('stroke-dasharray', (d) => (d.type === 'SPIRITUAL_SUCCESSION' ? dashArray : 'none'))
+      .style('pointer-events', 'none');
 
-                // We need nodes for tooltip, assuming they are in layout
-                const content = TooltipBuilder.buildLinkTooltip(d, layout?.nodes || []);
-                if (content) {
-                    setTooltip({ visible: true, content, position: { x: event.pageX, y: event.pageY } });
-                }
-            })
-            .on('mousemove', (event) => {
-                // This needs to be handled by the parent or passed down callback, 
-                // but for now we follow the existing pattern if setTooltip supports updates
-                // Actually, the original code had setTooltip(prev => ...)
-                // We'll assume setTooltip handles the update logic or we pass a wrapper.
-                // For the refactor, let's keep it simple: assume parent passes a simple setter
-                // If we need the "prev" logic, we rely on the component.
-                // However, React state setters can take a function.
-                setTooltip(prev => ({ ...prev, position: { x: event.pageX, y: event.pageY } }));
-            })
-            .on('mouseleave', (event) => {
-                d3.select(event.currentTarget).select('line').attr('stroke-width', strokeWidth);
-                d3.select(event.currentTarget).select('circle').attr('r', radius);
-                setTooltip({ visible: false, content: null, position: null });
-            });
-
-        // Vertical line marker
-        markers
-            .selectAll('line')
-            .data(d => [d])
-            .join('line')
-            .attr('x1', (d) => d.targetX)
-            .attr('y1', (d) => d.targetY - halfHeight)
-            .attr('x2', (d) => d.targetX)
-            .attr('y2', (d) => d.targetY + halfHeight)
-            .attr('stroke', (d) =>
-                d.type === 'SPIRITUAL_SUCCESSION' ? VISUALIZATION.LINK_COLOR_SPIRITUAL : VISUALIZATION.LINK_COLOR_LEGAL
-            )
-            .attr('stroke-width', strokeWidth)
-            .attr('stroke-dasharray', (d) => (d.type === 'SPIRITUAL_SUCCESSION' ? '4,2' : '0'));
-
-        // Circle at center
-        markers
-            .selectAll('circle')
-            .data(d => [d])
-            .join('circle')
-            .attr('cx', (d) => d.targetX)
-            .attr('cy', (d) => d.targetY)
-            .attr('r', radius)
-            .attr('fill', (d) =>
-                d.type === 'SPIRITUAL_SUCCESSION' ? VISUALIZATION.LINK_COLOR_SPIRITUAL : VISUALIZATION.LINK_COLOR_LEGAL
-            )
-            .attr('stroke', '#fff')
-            .attr('stroke-width', Math.max(1, strokeWidth * 0.5));
-    }
+    // Generous invisible hover hitbox so hovering thin seam lines is effortless
+    markers
+      .selectAll('line.transition-marker-hitbox')
+      .data((d) => [d])
+      .join('line')
+      .attr('class', 'transition-marker-hitbox')
+      .attr('x1', (d) => d.targetX)
+      .attr('y1', (d) => d.targetY - halfHeight)
+      .attr('x2', (d) => d.targetX)
+      .attr('y2', (d) => d.targetY + halfHeight)
+      .attr('stroke', 'transparent')
+      .attr('stroke-width', hitboxWidth)
+      .style('pointer-events', 'stroke');
+  }
 }
