@@ -14,6 +14,14 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.2.1 - 2026-12-25: Admin Assistant Model &amp; Reliability Update</h2>
+                    <ul>
+                        <li><strong>Updated Language Models</strong>: Switched the admin season-rollover assistant to current fast and reasoning models for better cost efficiency and reliability.</li>
+                        <li><strong>Single-Provider Fallback</strong>: Improved resilience so rollover assistance continues seamlessly if only one AI provider key is configured.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.2.0 - 2026-12-25: Safe Season Rollover Workflow</h2>
                     <ul>
                         <li><strong>Protected Season Updates</strong>: Replaced the legacy admin importer with a safe Season Rollover workflow that defaults to dry-run preview mode, preserves curated past seasons, and routes new or changed teams through the moderation queue for review.</li>

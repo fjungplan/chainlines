@@ -1,5 +1,9 @@
 # ChainLines Project Change Log
 
+### v1.2.1 - 2026-12-25: Admin Assistant Model & Reliability Update
+- **Updated Language Models**: Switched the admin season-rollover assistant to current fast and reasoning models for better cost efficiency and reliability.
+- **Single-Provider Fallback**: Improved resilience so rollover assistance continues seamlessly if only one AI provider key is configured.
+
 ### v1.2.0 - 2026-12-25: Safe Season Rollover Workflow
 - **Protected Season Updates**: Replaced the legacy admin importer with a safe Season Rollover workflow that defaults to dry-run preview mode, preserves curated past seasons, and routes new or changed teams through the moderation queue for review.
 - **Historical Continuity & Saved-Archive Import**: Added promotion/relegation continuity checks, full history backfill for newly promoted teams, and optional `.zip` archive upload for admin-reviewed season imports.
