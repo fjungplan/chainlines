@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import * as d3 from 'd3';
+import { clampAxis, clampTransformToBounds } from '../utils/viewportBounds';
 import './Minimap.css';
 
 /**
@@ -11,10 +12,7 @@ import './Minimap.css';
  * @returns {number}
  */
 export function clampTransformValue(value, minBound, maxBound) {
-    if (minBound > maxBound) {
-        return (minBound + maxBound) / 2;
-    }
-    return Math.max(minBound, Math.min(maxBound, value));
+    return clampAxis(value, minBound, maxBound);
 }
 
 export default function Minimap({ layout, mainLayout, transform, containerDimensions, onNavigate }) {
@@ -123,29 +121,22 @@ export default function Minimap({ layout, mainLayout, transform, containerDimens
                 let newTransformX = dragStartState.transformX - dxMainWorld * dragStartState.transformK;
                 let newTransformY = dragStartState.transformY - dyMainWorld * dragStartState.transformK;
 
-                // Clamp transform to respect the main timeline's extent bounds
-                // The extent defines the world coordinates that can be panned to
+                // Clamp transform using the exact same screen-pixel bounds as TimelineGraph
                 const containerDims = containerDimensionsRef.current;
                 if (containerDims && mainBounds) {
-                    const k = dragStartState.transformK;
-
-                    // Calculate the extent in world coordinates (same as in TimelineGraph zoom setup)
-                    const yearMin = mainLayout.xScale(mainLayout.yearRange.min);
-                    const yearMax = mainLayout.xScale(mainLayout.yearRange.max);
-                    const paddedMinY = mainBounds.minY - 50; // VERTICAL_PADDING
-                    const paddedMaxY = mainBounds.maxY + 50;
-
-                    // Transform bounds: prevent panning beyond extent
-                    // translateExtent [[x0, y0], [x1, y1]] means top-left corner can pan from x0,y0 to x1,y1
-                    // In screen coords: -transform.x/k should stay within [x0, x1]
-                    // So: transform.x should stay within [-x1*k, -x0*k]
-                    const minTransformX = -(yearMax * k - containerDims.width);
-                    const maxTransformX = -yearMin * k;
-                    const minTransformY = -(paddedMaxY * k - containerDims.height);
-                    const maxTransformY = -paddedMinY * k;
-
-                    newTransformX = clampTransformValue(newTransformX, minTransformX, maxTransformX);
-                    newTransformY = clampTransformValue(newTransformY, minTransformY, maxTransformY);
+                    const clamped = clampTransformToBounds(
+                        { x: newTransformX, y: newTransformY, k: dragStartState.transformK },
+                        {
+                            yearMin: mainXStart,
+                            yearMax: mainXEnd,
+                            minY: mainBounds.minY,
+                            maxY: mainBounds.maxY,
+                        },
+                        containerDims.width,
+                        containerDims.height
+                    );
+                    newTransformX = clamped.x;
+                    newTransformY = clamped.y;
                 }
 
                 if (onNavigate) {
