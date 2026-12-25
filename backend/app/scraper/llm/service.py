@@ -73,7 +73,22 @@ class LLMService:
         fallback_client = self._clients.get(config.fallback_model)
         
         if not primary_client:
-            raise ValueError(f"No client registered for primary model: {config.primary_model}")
+            if fallback_client:
+                logger.warning(
+                    "No client registered for primary model %s; routing %s to fallback %s",
+                    config.primary_model,
+                    prompt_type.value,
+                    config.fallback_model,
+                )
+                return await fallback_client.generate_structured(
+                    prompt=prompt,
+                    response_model=response_model,
+                    temperature=temperature,
+                )
+            raise ValueError(
+                f"No client registered for primary ({config.primary_model}) "
+                f"or fallback ({config.fallback_model}) model"
+            )
         
         try:
             logger.debug(f"Routing {prompt_type.value} to primary: {config.primary_model}")
