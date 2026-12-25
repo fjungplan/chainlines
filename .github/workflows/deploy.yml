@@ -93,7 +93,9 @@ jobs:
           TARGET_TAG: ${{ needs.verify-release.outputs.tag }}
           EXPECTED_VERSION: ${{ needs.verify-release.outputs.version }}
         run: |
-          ssh -i ~/.ssh/id_deploy -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- "$TARGET_TAG" "$EXPECTED_VERSION" <<'EOF'
+          SCRIPT_FILE="$(mktemp)"
+          trap 'rm -f "$SCRIPT_FILE"' EXIT
+          cat > "$SCRIPT_FILE" <<'EOF'
           set -euo pipefail
           TARGET_TAG="$1"
           EXPECTED_VERSION="$2"
@@ -107,22 +109,25 @@ jobs:
           TS="$(date -u +%Y%m%d_%H%M%S)"
           BACKUP_FILE="${BACKUP_DIR}/pre_deploy_${TARGET_TAG}_${TS}.sql.gz"
           echo "Creating pre-deploy backup: ${BACKUP_FILE}"
-          docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "$BACKUP_FILE"
+          docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' </dev/null | gzip > "$BACKUP_FILE"
           test -s "$BACKUP_FILE"
 
           # Keep the 10 most recent pre-deploy dumps
           ls -1t "${BACKUP_DIR}"/pre_deploy_*.sql.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
 
           # Checkout exact immutable release tag
+          echo "Checking out ${TARGET_TAG}..."
           git fetch --tags origin
           git checkout --detach "$TARGET_TAG"
 
           # Rebuild and restart with Compose healthchecks
+          echo "Rebuilding and starting containers..."
           docker compose up -d --build --wait
 
           # Smoke-test backend version and health endpoint from inside the container
+          echo "Running smoke test for v${EXPECTED_VERSION}..."
           docker exec -i -e EXPECTED_VERSION="$EXPECTED_VERSION" cycling_backend python - <<'PY'
-          import json, os, sys, urllib.request
+          import json, os, urllib.request
 
           expected = os.environ["EXPECTED_VERSION"]
 
@@ -141,3 +146,7 @@ jobs:
 
           echo "Deployment of ${TARGET_TAG} completed."
           EOF
+
+          REMOTE_SCRIPT="/tmp/chainlines_deploy_$$.sh"
+          scp -i ~/.ssh/id_deploy -P "${DEPLOY_PORT:-22}" "$SCRIPT_FILE" "${DEPLOY_USER}@${DEPLOY_HOST}:${REMOTE_SCRIPT}"
+          ssh -i ~/.ssh/id_deploy -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}" "trap 'rm -f ${REMOTE_SCRIPT}' EXIT; bash ${REMOTE_SCRIPT} '$TARGET_TAG' '$EXPECTED_VERSION'"
