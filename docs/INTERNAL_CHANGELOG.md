@@ -1,6 +1,9 @@
-# Exhaustive Technical History (v0.1.0 - v1.2.0)
+# Exhaustive Technical History (v0.1.0 - v1.2.1)
 
 ### [Unreleased]
+
+### v1.2.1 - 2026-12-25
+- **LLM Routing & Fallback (#132)**: Replaced legacy model aliases with explicit live model IDs (`deepseek-flash` / `deepseek-v4-pro` primary, `gemini-3.1-flash-lite` / `gemini-3.5-flash-lite` fallback) in `model_config.py`, `deepseek.py`, and `gemini.py`. Extracted shared `build_llm_clients()` helper used by both `admin/scraper.py` and `cli.py`, and updated `LLMService` to route directly to the registered fallback client when the primary client is missing (raising `ValueError` only when neither is registered).
 
 ### v1.2.0 - 2026-12-25
 - **Season Rollover Workflow (#130)**: Added `SeasonRolloverService` and deterministic `rollover_matcher` with strict `dry_run=True` default, zero silent overwrites of past eras, lifetime eligibility checks for relegated teams, backfill of historical eras for newly discovered/promoted teams, optional fault-tolerant LLM enrichment, and audit-logged auto-approval only for exact unchanged carry-forwards (changed/new/ambiguous items route to `PENDING`).
