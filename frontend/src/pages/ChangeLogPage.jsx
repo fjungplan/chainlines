@@ -14,6 +14,15 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.1.1 - 2026-12-25: Favicon Cache Fix, Sitemap Reliability &amp; Release Pipeline</h2>
+                    <ul>
+                        <li><strong>Updated Favicon &amp; Header Logo</strong>: Fixed a 1-year cache rule so browsers and CDN edges immediately serve the new 5-line ChainLines icon instead of the old placeholder.</li>
+                        <li><strong>Sitemap Crawler Support</strong>: Added <code>HEAD /sitemap.xml</code> handling so search engine probes receive <code>200 OK</code> instead of <code>405 Method Not Allowed</code>.</li>
+                        <li><strong>Safer Releases</strong>: Moved production deployment to a tag-gated workflow with automated version/changelog parity checks, pre-deploy database backups, and post-deploy health verification.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.1.0 - 2026-12-25: Complete Visual Redesign, Editorial Timeline &amp; Proportional Connectors</h2>
                     <ul>
                         <li><strong>New Visual System</strong>: Redesigned the entire interface in a clean, understated Deep Navy &amp; Bone aesthetic with sharp <code>0px</code> corners, flat surfaces, and self-hosted <code>Inter</code> and <code>IBM Plex Mono</code> typography.</li>

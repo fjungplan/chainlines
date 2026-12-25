@@ -30,7 +30,7 @@ def test_health_endpoint():
 def test_app_startup():
     """Test that the FastAPI app starts successfully"""
     assert app.title == "ChainLines API"
-    assert app.version == "1.1.0"
+    assert app.version == "1.1.1"
 
 
 def test_backend_version_matches_frontend_package_json():
