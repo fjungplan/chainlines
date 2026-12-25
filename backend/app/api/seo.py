@@ -78,6 +78,17 @@ def _render_html_shell(
 </html>"""
 
 
+@router.head("/sitemap.xml")
+async def head_sitemap() -> Response:
+    """Respond to HEAD probes on /sitemap.xml without querying the database."""
+    return Response(
+        content=b"",
+        status_code=200,
+        media_type="application/xml",
+        headers={"Cache-Control": "max-age=3600"},
+    )
+
+
 @router.get("/sitemap.xml")
 async def get_sitemap(session: AsyncSession = Depends(get_db)) -> Response:
     """Generate dynamic XML sitemap for all public static, team, and sponsor pages."""

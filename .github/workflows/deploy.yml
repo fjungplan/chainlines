@@ -1,0 +1,143 @@
+name: Deploy Production
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to deploy or roll back to (e.g. v1.1.1)'
+        required: true
+        type: string
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify-release:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Resolve target tag
+        id: resolve
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Invalid release tag '$TAG'. Expected vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout target tag with full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.resolve.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Verify tag is reachable from origin/main
+        run: |
+          git fetch origin main --depth=0 2>/dev/null || git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag ${{ steps.resolve.outputs.tag }} is not on origin/main. Merge via PR first."
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Check version & changelog parity
+        run: python scripts/check_release_parity.py "${{ steps.resolve.outputs.tag }}"
+
+  deploy:
+    needs: verify-release
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "${DEPLOY_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Backup DB, deploy pinned tag, and smoke-test
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          TARGET_TAG: ${{ needs.verify-release.outputs.tag }}
+          EXPECTED_VERSION: ${{ needs.verify-release.outputs.version }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${DEPLOY_PORT:-22}" "${DEPLOY_USER}@${DEPLOY_HOST}" bash -s -- "$TARGET_TAG" "$EXPECTED_VERSION" <<'EOF'
+          set -euo pipefail
+          TARGET_TAG="$1"
+          EXPECTED_VERSION="$2"
+          APP_DIR="/var/www/chainlines"
+          BACKUP_DIR="/var/backups/chainlines"
+
+          cd "$APP_DIR"
+          mkdir -p "$BACKUP_DIR"
+
+          # Pre-deploy DB backup BEFORE recreating backend (backend CMD runs alembic upgrade head)
+          TS="$(date -u +%Y%m%d_%H%M%S)"
+          BACKUP_FILE="${BACKUP_DIR}/pre_deploy_${TARGET_TAG}_${TS}.sql.gz"
+          echo "Creating pre-deploy backup: ${BACKUP_FILE}"
+          docker compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' | gzip > "$BACKUP_FILE"
+          test -s "$BACKUP_FILE"
+
+          # Keep the 10 most recent pre-deploy dumps
+          ls -1t "${BACKUP_DIR}"/pre_deploy_*.sql.gz 2>/dev/null | tail -n +11 | xargs -r rm -f
+
+          # Checkout exact immutable release tag
+          git fetch --tags origin
+          git checkout --detach "$TARGET_TAG"
+
+          # Rebuild and restart with Compose healthchecks
+          docker compose up -d --build --wait
+
+          # Smoke-test backend version and health endpoint from inside the container
+          docker exec -i -e EXPECTED_VERSION="$EXPECTED_VERSION" cycling_backend python - <<'PY'
+          import json, os, sys, urllib.request
+
+          expected = os.environ["EXPECTED_VERSION"]
+
+          with urllib.request.urlopen("http://127.0.0.1:8000/", timeout=10) as resp:
+              assert resp.status == 200, f"Root status {resp.status}"
+              payload = json.loads(resp.read().decode("utf-8"))
+              assert payload.get("version") == expected, f"Expected version {expected}, got {payload.get('version')}"
+
+          with urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=10) as resp:
+              assert resp.status == 200, f"Health status {resp.status}"
+              health = json.loads(resp.read().decode("utf-8"))
+              assert health.get("database") == "connected" or health.get("status") in ("ok", "healthy"), f"Unexpected health: {health}"
+
+          print(f"Smoke test passed for v{expected}")
+          PY
+
+          echo "Deployment of ${TARGET_TAG} completed."
+          EOF

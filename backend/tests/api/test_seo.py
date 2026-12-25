@@ -36,6 +36,16 @@ async def test_sitemap_xml_contains_static_teams_and_sponsors(
 
 
 @pytest.mark.asyncio
+async def test_sitemap_xml_head_returns_200_with_xml_headers(test_client):
+    """HEAD /sitemap.xml must succeed so crawler probes do not receive 405."""
+    resp = await test_client.head("/sitemap.xml")
+    assert resp.status_code == 200
+    assert "application/xml" in resp.headers.get("content-type", "")
+    assert resp.headers.get("Cache-Control") == "max-age=3600"
+    assert resp.content == b""
+
+
+@pytest.mark.asyncio
 async def test_seo_team_snapshot_renders_semantic_html_json_ld_and_escapes_xss(
     test_client, isolated_session: AsyncSession
 ):
