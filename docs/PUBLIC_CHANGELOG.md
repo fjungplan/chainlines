@@ -1,5 +1,9 @@
 # ChainLines Project Change Log
 
+### v1.2.0 - 2026-12-25: Safe Season Rollover Workflow
+- **Protected Season Updates**: Replaced the legacy admin importer with a safe Season Rollover workflow that defaults to dry-run preview mode, preserves curated past seasons, and routes new or changed teams through the moderation queue for review.
+- **Historical Continuity & Saved-Archive Import**: Added promotion/relegation continuity checks, full history backfill for newly promoted teams, and optional `.zip` archive upload for admin-reviewed season imports.
+
 ### v1.1.2 - 2026-12-25: Filtered Timeline & Minimap Bounds Fix
 - **Filtered Viewport Framing**: Filtering the timeline (e.g. by tier or year range) now keeps the viewport and minimap box cleanly inside bounds with consistent ruler clearance instead of starting scrolled into empty space below the teams.
 

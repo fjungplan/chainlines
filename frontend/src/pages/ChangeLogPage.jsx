@@ -14,6 +14,14 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.2.0 - 2026-12-25: Safe Season Rollover Workflow</h2>
+                    <ul>
+                        <li><strong>Protected Season Updates</strong>: Replaced the legacy admin importer with a safe Season Rollover workflow that defaults to dry-run preview mode, preserves curated past seasons, and routes new or changed teams through the moderation queue for review.</li>
+                        <li><strong>Historical Continuity &amp; Saved-Archive Import</strong>: Added promotion/relegation continuity checks, full history backfill for newly promoted teams, and optional <code>.zip</code> archive upload for admin-reviewed season imports.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.1.2 - 2026-12-25: Filtered Timeline &amp; Minimap Bounds Fix</h2>
                     <ul>
                         <li><strong>Filtered Viewport Framing</strong>: Filtering the timeline (e.g. by tier or year range) now keeps the viewport and minimap box cleanly inside bounds with consistent ruler clearance instead of starting scrolled into empty space below the teams.</li>

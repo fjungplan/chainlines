@@ -1,6 +1,12 @@
-# Exhaustive Technical History (v0.1.0 - v1.1.2)
+# Exhaustive Technical History (v0.1.0 - v1.2.0)
 
 ### [Unreleased]
+
+### v1.2.0 - 2026-12-25
+- **Season Rollover Workflow (#130)**: Added `SeasonRolloverService` and deterministic `rollover_matcher` with strict `dry_run=True` default, zero silent overwrites of past eras, lifetime eligibility checks for relegated teams, backfill of historical eras for newly discovered/promoted teams, optional fault-tolerant LLM enrichment, and audit-logged auto-approval only for exact unchanged carry-forwards (changed/new/ambiguous items route to `PENDING`).
+- **Saved-Archive Import & Parser (#130)**: Added structured embedded-payload parsing (with legacy HTML fallback), `LocalFolderScraper` adapter (supporting extensionless dotted filenames), CLI `--rollover-dir` / `--check-existing-updates` flags, and admin-only `POST /api/v1/admin/scraper/rollover/upload` (50 MB zip / 150 MB extracted limits, zip-slip protection, temp-dir cleanup).
+- **Admin Safety Hardening (#130)**: Replaced legacy destructive scraper controls in `ScraperMaintenancePage` with the Season Rollover form (Dry Run ON by default, opt-in target-year update check, optional `.zip` upload), renamed admin tile to `Season Rollover`, and disabled legacy `POST /api/v1/admin/scraper/start` with `410 Gone`.
+- **Audit Log & Parser Fixes (#130)**: Normalized `team_era`/`teamera` in `AuditLogService._apply_create`, extracted dialect-safe node lookup and sponsor-link replacement helpers, expanded `node.founding_year` downward for backfilled eras, removed `"uci proteam"` from `TIER_HEADERS[1]`, and guarded optional `python-dotenv` loading in `cli.py`. Updated `tests/api/test_scraper_admin.py::test_start_scraper_run` for the `410` + `/rollover` contract.
 
 ### v1.1.2 - 2026-12-25
 - **Filter Viewport & Minimap Bounds (#128)**: Replaced mismatched world-unit vertical padding (`600` in `TimelineGraph.jsx` vs `50` in `Minimap.jsx`) with shared screen-pixel bounds clamping (`src/utils/viewportBounds.js`, `VERTICAL_PADDING_PX = 44`). Initial load, filter/year-range zooms (`zoomToYearRange`), `d3.zoom().constrain(...)`, layout recalculation, and minimap dragging now all share the exact same bounds so filtered views never start scrolled past the bottom edge into empty space.
