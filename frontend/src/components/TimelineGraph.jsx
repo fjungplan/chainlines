@@ -7,6 +7,11 @@ import { VISUALIZATION } from '../constants/visualization';
 import './TimelineGraph.css';
 import { JerseyRenderer, resolveAdaptiveLabelInk, buildSplitLabelGradientStops } from '../utils/jerseyRenderer';
 import { computeClampedLabelX } from '../utils/labelPosition';
+import {
+  VERTICAL_PADDING_PX,
+  getLayoutBounds,
+  clampTransformToBounds,
+} from '../utils/viewportBounds';
 import { ZoomLevelManager, ZOOM_THRESHOLDS } from '../utils/zoomLevelManager';
 import { DetailRenderer } from '../utils/detailRenderer';
 import ControlPanel from './ControlPanel';
@@ -111,8 +116,7 @@ export default function TimelineGraph({
     };
   }, []);
 
-  // Large padding to ensures ~30px clearance even at 0.05x zoom (600 * 0.05 = 30)
-  // This prevents top/bottom nodes from being clipped by the decade ruler overlays
+  // Screen-pixel vertical clearance for top/bottom decade rulers (zoom-independent)
   const VERTICAL_PADDING = 600;
 
   const { user, canEdit, isAdmin } = useAuth();
@@ -450,17 +454,19 @@ export default function TimelineGraph({
     const centerX = (x1 + x2) / 2;
     const targetX = containerWidth / 2 - centerX * targetScale;
 
-    // Bottom-align: show most recent teams (bottom of canvas)
-    const nodes = layout.nodes || [];
-    const maxNodeBottom = nodes.length
-      ? Math.max(...nodes.map(n => (n.y || 0) + (n.height || 0)))
-      : containerHeight;
-    const targetY = containerHeight - (maxNodeBottom + VERTICAL_PADDING) * targetScale;
+    const bounds = getLayoutBounds(layout, containerHeight);
+    const rawTargetY = containerHeight - VERTICAL_PADDING_PX - bounds.maxY * targetScale;
+    const clamped = clampTransformToBounds(
+      { x: targetX, y: rawTargetY, k: targetScale },
+      bounds,
+      containerWidth,
+      containerHeight
+    );
 
     const svg = d3.select(svgRef.current);
     const transform = d3.zoomIdentity
-      .translate(targetX, targetY)
-      .scale(targetScale);
+      .translate(clamped.x, clamped.y)
+      .scale(clamped.k);
 
     svg.transition()
       .duration(750)
@@ -718,12 +724,8 @@ export default function TimelineGraph({
         return;
       }
 
-      const maxNodeBottom = Math.max(...nodes.map(n => (n.y || 0) + (n.height || 0)));
-      const minNodeTop = Math.min(...nodes.map(n => n.y || 0));
-      const paddedMinY = minNodeTop - VERTICAL_PADDING;
-      const paddedMaxY = maxNodeBottom + VERTICAL_PADDING;
-
-      const spanX = layout.xScale(layout.yearRange.max) - layout.xScale(layout.yearRange.min);
+      const bounds = getLayoutBounds(layout, height);
+      const spanX = bounds.yearMax - bounds.yearMin;
 
       // Initial scale: fit horizontal only (timeline width fills viewport)
       // Vertical content extends beyond viewport - user pans to see it
@@ -731,30 +733,21 @@ export default function TimelineGraph({
       const targetScale = Math.max(0.01, scaleX);
 
       // Horizontal: center the content
-      const centerX = (layout.xScale(layout.yearRange.min) + layout.xScale(layout.yearRange.max)) / 2;
+      const centerX = (bounds.yearMin + bounds.yearMax) / 2;
       const targetX = width / 2 - centerX * targetScale;
 
-      // Vertical: align BOTTOM of content with bottom of viewport (show most recent teams)
-      // paddedMaxY * targetScale = height (align bottom of scaled content to bottom of viewport)
-      const targetY = height - paddedMaxY * targetScale;
+      // Vertical: align bottom bar with constant screen-pixel ruler clearance
+      const rawTargetY = height - VERTICAL_PADDING_PX - bounds.maxY * targetScale;
+      const clamped = clampTransformToBounds(
+        { x: targetX, y: rawTargetY, k: targetScale },
+        bounds,
+        width,
+        height
+      );
 
-      console.log('🎯 INITIAL TRANSFORM CALC:', {
-        nodeCount: nodes.length,
-        yearRange: [layout.yearRange.min, layout.yearRange.max],
-        spanX,
-        containerWidth: width,
-        containerHeight: height,
-        scaleX,
-        targetScale,
-        minScale,
-        centerX,
-        targetX,
-        targetY,
-        minNodeTop,
-        maxNodeBottom,
-        paddedMinY,
-        paddedMaxY
-      }); currentTransform.current = d3.zoomIdentity.translate(targetX, targetY).scale(targetScale);
+      currentTransform.current = d3.zoomIdentity
+        .translate(clamped.x, clamped.y)
+        .scale(clamped.k);
     }
 
     // Use current transform
@@ -938,7 +931,6 @@ export default function TimelineGraph({
     const zoom = d3
       .zoom()
       .scaleExtent([minScale, maxScale])
-      .translateExtent(extent)
       .filter((event) => {
         // Block ALL wheel events - we handle zoom in custom handleWheel function
         if (event.type === 'wheel') {
@@ -978,17 +970,41 @@ export default function TimelineGraph({
           updateVirtualization(layout, event.transform);
         }, 100);
       });
+    const bounds = getLayoutBounds(layout, containerHeight);
+    if (typeof zoom.constrain === 'function') {
+      zoom.constrain((transform, _extent) => {
+        const clamped = clampTransformToBounds(
+          transform,
+          bounds,
+          containerWidth,
+          containerHeight
+        );
+        return d3.zoomIdentity.translate(clamped.x, clamped.y).scale(clamped.k);
+      });
+    } else if (typeof zoom.translateExtent === 'function') {
+      zoom.translateExtent(extent);
+    }
+
     zoomBehavior.current = zoom;
 
-    // Initialize zoom behavior and set the current transform
+    // Initialize zoom behavior and clamp current transform to the active layout's bounds
+    // (zoom.transform does NOT automatically invoke constrain on filter/layout changes)
     svg.call(zoom);
 
-    console.log('📍 BEFORE D3 TRANSFORM:', { k: currentTransform.current.k, x: currentTransform.current.x, y: currentTransform.current.y });
+    const clampedK = Math.min(maxScale, Math.max(minScale, currentTransform.current.k));
+    const clampedInit = clampTransformToBounds(
+      { x: currentTransform.current.x, y: currentTransform.current.y, k: clampedK },
+      bounds,
+      containerWidth,
+      containerHeight
+    );
+    if (Number.isFinite(clampedInit.x) && Number.isFinite(clampedInit.y) && Number.isFinite(clampedInit.k)) {
+      currentTransform.current = d3.zoomIdentity
+        .translate(clampedInit.x, clampedInit.y)
+        .scale(clampedInit.k);
+    }
 
-    // Always apply the current transform to D3's zoom state
-    // This will trigger the zoom event handler which will set g.attr('transform')
     svg.call(zoom.transform, currentTransform.current);
-    console.log('✅ APPLIED TRANSFORM TO D3');
   };
 
   const updateVirtualization = (layout, transform) => {
