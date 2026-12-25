@@ -33,8 +33,8 @@ export default function AdminPanelPage() {
           <Link to="/admin/scraper" className="btn btn-tile">
             <span className="tile-icon"><RefreshCw size={24} aria-hidden="true" /></span>
             <div className="tile-content">
-              <h3>Scraper Status</h3>
-              <p>Scraper execution and logs.</p>
+              <h3>Season Rollover</h3>
+              <p>Annual season updates and run logs.</p>
             </div>
           </Link>
 

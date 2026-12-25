@@ -63,7 +63,30 @@ def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
         help="Path to save log output. Defaults to scraper_{timestamp}.log if flag is present but no path provided"
     )
 
+    parser.add_argument(
+        "--rollover-dir",
+        type=str,
+        default=None,
+        help="Run safe Season Rollover from a local folder of saved HTML team pages"
+    )
+
+    parser.add_argument(
+        "--check-existing-updates",
+        action="store_true",
+        help="When running --rollover-dir, diff existing target-year eras and stage PENDING updates"
+    )
+
     return parser.parse_args(args)
+
+
+def _load_optional_dotenv() -> None:
+    """Load a local .env file when python-dotenv is installed (dev environments)."""
+    try:
+        from dotenv import load_dotenv  # type: ignore[import-not-found]
+    except ImportError:
+        logger.debug("python-dotenv not installed; relying on process environment variables")
+        return
+    load_dotenv()
 
 
 from pathlib import Path
@@ -113,11 +136,10 @@ async def run_scraper(
     from app.scraper.base.scraper import BaseScraper
     from app.scraper.orchestration.workers import WikipediaWorker, CyclingRankingWorker, MemoireWorker
     from app.scraper.services.arbiter import ConflictArbiter
-    from dotenv import load_dotenv
     import os
 
-    # Load environment variables (for local execution)
-    load_dotenv()
+    # Load environment variables when running locally with python-dotenv installed
+    _load_optional_dotenv()
 
     # Initialize Cache
     cache = CacheManager()
@@ -309,6 +331,17 @@ def main() -> None:
         logging.getLogger().addHandler(file_handler)
         logger.info(f"Logging to file: {log_file}")
     
+    if args.rollover_dir:
+        asyncio.run(
+            run_rollover_from_dir(
+                folder=args.rollover_dir,
+                target_year=args.start_year,
+                dry_run=args.dry_run,
+                check_existing_updates=args.check_existing_updates,
+            )
+        )
+        return
+
     asyncio.run(run_scraper(
         phase=args.phase,
         tier=args.tier,
@@ -317,6 +350,35 @@ def main() -> None:
         start_year=args.start_year,
         end_year=args.end_year
     ))
+
+
+async def run_rollover_from_dir(
+    folder: str,
+    target_year: int,
+    dry_run: bool = True,
+    check_existing_updates: bool = False,
+) -> None:
+    """Run Season Rollover against a local folder of saved HTML team pages."""
+    from app.db.database import async_session_maker
+    from app.scraper.services.local_folder_scraper import LocalFolderScraper
+    from app.scraper.services.season_rollover import SeasonRolloverService
+
+    _load_optional_dotenv()
+    system_user_id = uuid.UUID("00000000-0000-0000-0000-000000000001")
+    scraper = LocalFolderScraper(folder)
+
+    async with async_session_maker() as session:
+        service = SeasonRolloverService(
+            session=session,
+            scraper=scraper,
+            system_user_id=system_user_id,
+        )
+        summary = await service.run(
+            target_year=target_year,
+            dry_run=dry_run,
+            check_existing_updates=check_existing_updates,
+        )
+    print(summary.format_report())
 
 
 if __name__ == "__main__":
