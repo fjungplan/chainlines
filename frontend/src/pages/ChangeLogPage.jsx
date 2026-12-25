@@ -14,6 +14,18 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.1.0 - 2026-12-25: Complete Visual Redesign, Editorial Timeline &amp; Proportional Connectors</h2>
+                    <ul>
+                        <li><strong>New Visual System</strong>: Redesigned the entire interface in a clean, understated Deep Navy &amp; Bone aesthetic with sharp <code>0px</code> corners, flat surfaces, and self-hosted <code>Inter</code> and <code>IBM Plex Mono</code> typography.</li>
+                        <li><strong>Unified Components &amp; Editing Screens</strong>: Restyled navigation, minimap, filter strip, tooltips, public pages, and every maintenance/CRUD screen around shared button, badge, sponsor chip, and modal primitives — and added a direct Edit Team action for editors.</li>
+                        <li><strong>Editorial Timeline Bars &amp; Hyphenation</strong>: Switched timeline bars to crisp uppercase typography with zero drop shadows, a hairline year grid, a color-agnostic Bone Frame hover highlight, and multi-language TeX hyphenation (EN/DE/FR/IT/ES/NL/DA/NB) routed by team country.</li>
+                        <li><strong>Pixel-Exact Adaptive Label Ink</strong>: Long team labels crossing light/dark era boundaries now flip ink color cleanly right at the color seam instead of using stroke halos.</li>
+                        <li><strong>Redesigned Lineage Connectors</strong>: Replaced thick filled blobs with proportional thin S-curve connectors using smooth team-color gradients, pure vertical Bone seam markers for same-swimlane transitions (solid for legal transfers, dashed for spiritual successions), generous hover hitboxes, and raise-and-dim focus highlighting.</li>
+                        <li><strong>Cleaner Tooltips</strong>: Replaced raw sponsor percentages in tooltips with unified sponsor chips separated into primary and secondary groups by a subtle hairline divider.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.0.1 - 2026-12-23: Timeline Readability, Physical-Pixel LOD &amp; Zoom Polish</h2>
                     <ul>
                         <li><strong>Readable Sponsor Bands</strong>: Sponsor names now scale naturally with bar height across all screen sizes, and long unchanged sponsor runs merge cleanly into a single continuous label.</li>
