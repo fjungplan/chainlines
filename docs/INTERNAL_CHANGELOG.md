@@ -1,7 +1,10 @@
-# Exhaustive Technical History (v0.1.0 - v1.1.1)
+# Exhaustive Technical History (v0.1.0 - v1.1.2)
 
 ### [Unreleased]
-- **Filter Viewport & Minimap Bounds**: Replaced mismatched world-unit vertical padding (`600` in `TimelineGraph.jsx` vs `50` in `Minimap.jsx`) with shared screen-pixel bounds clamping (`src/utils/viewportBounds.js`, `VERTICAL_PADDING_PX = 44`). Initial load, filter/year-range zooms (`zoomToYearRange`), `d3.zoom().constrain(...)`, layout recalculation, and minimap dragging now all share the exact same bounds so filtered views never start scrolled past the bottom edge into empty space.
+
+### v1.1.2 - 2026-12-25
+- **Filter Viewport & Minimap Bounds (#128)**: Replaced mismatched world-unit vertical padding (`600` in `TimelineGraph.jsx` vs `50` in `Minimap.jsx`) with shared screen-pixel bounds clamping (`src/utils/viewportBounds.js`, `VERTICAL_PADDING_PX = 44`). Initial load, filter/year-range zooms (`zoomToYearRange`), `d3.zoom().constrain(...)`, layout recalculation, and minimap dragging now all share the exact same bounds so filtered views never start scrolled past the bottom edge into empty space.
+- **Deploy Workflow Hardening (#126, #127)**: Executed remote deploy script via a temp file (`</dev/null` on `docker compose exec -T` to prevent stdin consumption of the SSH heredoc) and added a 30s retry loop to the post-deploy backend smoke test while startup migrations bind `:8000`.
 
 ### v1.1.1 - 2026-12-25
 - **Favicon & Header Logo Caching (#124)**: Added exact `location = /favicon.svg` (`no-cache, must-revalidate` + baseline security headers) in `frontend/nginx.conf` and versioned references (`/favicon.svg?v=2`) in `frontend/index.html` and `MainLayout.jsx` to bypass stale 1-year browser and Cloudflare edge caches. Updated `tests/noExternalCdn.test.js` to strip query strings when verifying local favicon existence.

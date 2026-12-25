@@ -1,5 +1,8 @@
 # ChainLines Project Change Log
 
+### v1.1.2 - 2026-12-25: Filtered Timeline & Minimap Bounds Fix
+- **Filtered Viewport Framing**: Filtering the timeline (e.g. by tier or year range) now keeps the viewport and minimap box cleanly inside bounds with consistent ruler clearance instead of starting scrolled into empty space below the teams.
+
 ### v1.1.1 - 2026-12-25: Favicon Cache Fix, Sitemap Reliability & Release Pipeline
 - **Updated Favicon & Header Logo**: Fixed a 1-year cache rule so browsers and CDN edges immediately serve the new 5-line ChainLines icon instead of the old placeholder.
 - **Sitemap Crawler Support**: Added `HEAD /sitemap.xml` handling so search engine probes receive `200 OK` instead of `405 Method Not Allowed`.

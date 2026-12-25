@@ -14,6 +14,13 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.1.2 - 2026-12-25: Filtered Timeline &amp; Minimap Bounds Fix</h2>
+                    <ul>
+                        <li><strong>Filtered Viewport Framing</strong>: Filtering the timeline (e.g. by tier or year range) now keeps the viewport and minimap box cleanly inside bounds with consistent ruler clearance instead of starting scrolled into empty space below the teams.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.1.1 - 2026-12-25: Favicon Cache Fix, Sitemap Reliability &amp; Release Pipeline</h2>
                     <ul>
                         <li><strong>Updated Favicon &amp; Header Logo</strong>: Fixed a 1-year cache rule so browsers and CDN edges immediately serve the new 5-line ChainLines icon instead of the old placeholder.</li>
