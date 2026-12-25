@@ -12,6 +12,7 @@ describe('ChangeLogPage', () => {
 
     it('displays all major deployment milestones', () => {
         render(<ChangeLogPage />);
+        expect(screen.getByText(/v1.1.2 - 2026-12-25: Filtered Timeline & Minimap Bounds Fix/i)).toBeInTheDocument();
         expect(screen.getByText(/v1.1.1 - 2026-12-25: Favicon Cache Fix, Sitemap Reliability & Release Pipeline/i)).toBeInTheDocument();
         expect(screen.getByText(/v1.1.0 - 2026-12-25: Complete Visual Redesign, Editorial Timeline & Proportional Connectors/i)).toBeInTheDocument();
         expect(screen.getByText(/v1.0.1 - 2026-12-23: Timeline Readability, Physical-Pixel LOD & Zoom Polish/i)).toBeInTheDocument();
