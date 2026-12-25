@@ -1,7 +1,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import * as d3 from 'd3';
-import { JerseyRenderer, resolveAdaptiveLabelInk } from '../../src/utils/jerseyRenderer';
+import { JerseyRenderer, resolveAdaptiveLabelInk, buildSplitLabelGradientStops } from '../../src/utils/jerseyRenderer';
 
 describe('JerseyRenderer', () => {
   let svg;
@@ -146,5 +146,42 @@ describe('JerseyRenderer', () => {
     });
     expect(straddling.primary).toBe('#0E131B');
     expect(straddling.halo).toBe('#F4F2EC');
+  });
+
+  it('builds exact hard-edge gradient stops flipping ink precisely at era boundaries', () => {
+    const riwalNode = {
+      width: 300,
+      height: 60,
+      dissolution_year: 2019,
+      eras: [
+        { year: 2010, sponsors: [{ color: '#003388', prominence: 100 }] },
+        { year: 2015, sponsors: [{ color: '#FFD100', prominence: 100 }] },
+      ],
+    };
+
+    const result = buildSplitLabelGradientStops(riwalNode);
+    expect(result.isSplit).toBe(true);
+    expect(result.primaryStops).toEqual([
+      { offset: '0%', color: '#F4F2EC' },
+      { offset: '50%', color: '#F4F2EC' },
+      { offset: '50%', color: '#0E131B' },
+      { offset: '100%', color: '#0E131B' },
+    ]);
+
+    const uniformNode = {
+      width: 200,
+      height: 60,
+      dissolution_year: 2022,
+      eras: [
+        { year: 2020, sponsors: [{ color: '#111827', prominence: 100 }] },
+        { year: 2021, sponsors: [{ color: '#1E293B', prominence: 100 }] },
+      ],
+    };
+    const uniform = buildSplitLabelGradientStops(uniformNode);
+    expect(uniform.isSplit).toBe(false);
+    expect(uniform.primaryStops).toEqual([
+      { offset: '0%', color: '#F4F2EC' },
+      { offset: '100%', color: '#F4F2EC' },
+    ]);
   });
 });

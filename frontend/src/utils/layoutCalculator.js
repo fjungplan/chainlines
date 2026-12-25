@@ -3,7 +3,34 @@ import { calculateYearRange, createXScale } from './layout/utils/scales.js';
 import { buildLayoutFromBackend, hasBackendLayout } from './layout/backendLayout.js';
 
 /**
- * Calculate screen positions for timeline nodes and viscous connector paths
+ * Compute proportional stroke, casing, hover, hitbox, and dash dimensions
+ * relative to `nodeHeight` so connectors adapt cleanly to both large (men's)
+ * and smaller (women's / filtered) datasets at any zoom level.
+ *
+ * @param {number} nodeHeight
+ * @returns {{strokeWidth: number, hoverStrokeWidth: number, casingWidth: number, hoverCasingWidth: number, hitboxWidth: number, dashArray: string}}
+ */
+export function getConnectorDimensions(nodeHeight) {
+  const h = Math.max(Number(nodeHeight) || 40, 1);
+  const strokeWidth = Math.max(2, h * 0.07);
+  const hoverStrokeWidth = Math.max(3, h * 0.10);
+  const casingPad = Math.max(2, h * 0.04);
+  const hoverCasingPad = Math.max(2.5, h * 0.045);
+  const dashLen = Number((strokeWidth * 2.2).toFixed(2));
+  const gapLen = Number((strokeWidth * 1.5).toFixed(2));
+
+  return {
+    strokeWidth,
+    hoverStrokeWidth,
+    casingWidth: strokeWidth + casingPad,
+    hoverCasingWidth: hoverStrokeWidth + hoverCasingPad,
+    hitboxWidth: Math.max(14, h * 0.35),
+    dashArray: `${dashLen},${gapLen}`,
+  };
+}
+
+/**
+ * Calculate screen positions for timeline nodes and thin S-curve connector paths
  * from backend-computed chains and family lane indices (GH #71).
  */
 export class LayoutCalculator {
@@ -192,6 +219,10 @@ export class LayoutCalculator {
         sourceY: source.y + source.height / 2,
         targetX: target.x,
         targetY: target.y + target.height / 2,
+        spineX: pathData.spineX,
+        y1: pathData.y1,
+        y2: pathData.y2,
+        swing: pathData.swing,
         sameSwimlane,
         path: pathData.d,
         debugPoints: pathData.debugPoints,
@@ -221,27 +252,18 @@ export class LayoutCalculator {
   }
 
   generateViscousPath(source, target, link) {
-    // 1. Calculate Construction Points
     const sxEnd = source.x + source.width;
     const txStart = target.x;
 
-    // Connector edges must be vertically aligned with the date of the connection.
-    // That means: BOTH the source attachment edge and target attachment edge use the SAME X.
-    // With the user-confirmed "vertical diameters" rule, this also ensures every semicircle
-    // segment has a vertical diameter (p1.x === p2.x).
+    // Anchor both endpoints onto the same vertical transition X boundary (spineX).
     let eventX = null;
     if (link?.year != null && this.xScale) {
       eventX = this.xScale(link.year);
     }
-
-    // Fallback: if year is missing, use the midpoint between the two node edges, but still
-    // force both endpoints onto the same vertical line so the arc-diameter rule holds.
     if (eventX == null) {
       eventX = (sxEnd + txStart) / 2;
     }
 
-    // Clamp the attachment X into each node’s horizontal bounds (tiny tolerance), but keep
-    // the two edges aligned by choosing a single clamped value that fits BOTH nodes.
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
     const sourceMinX = source.x - 1;
     const sourceMaxX = sxEnd + 1;
@@ -251,212 +273,38 @@ export class LayoutCalculator {
     const sharedMinX = Math.max(sourceMinX, targetMinX);
     const sharedMaxX = Math.min(sourceMaxX, targetMaxX);
 
-    // Prefer keeping the connector exactly on the event year, but guarantee it stays within
-    // the shared feasible range if one exists.
     const spineX = (sharedMinX <= sharedMaxX)
       ? clamp(eventX, sharedMinX, sharedMaxX)
       : (clamp(eventX, sourceMinX, sourceMaxX) + clamp(eventX, targetMinX, targetMaxX)) / 2;
 
-    const sy = source.y;
-    const sh = source.height;
-    const ty = target.y;
-    const th = target.height;
+    const y1 = source.y + source.height / 2;
+    const y2 = target.y + target.height / 2;
+    const verticalGap = Math.abs(y2 - y1);
+    const refHeight = Math.max(source.height || 40, target.height || 40);
 
-    const st = { x: spineX, y: sy };
-    const sb = { x: spineX, y: sy + sh };
-    const tt = { x: spineX, y: ty };
-    const tb = { x: spineX, y: ty + th };
+    // Proportional horizontal swing: stays unmistakable on both large and small datasets
+    // without ballooning sideways across crowded multi-lane team families.
+    const minSwing = refHeight * 0.35;
+    const maxSwing = refHeight * 0.9;
+    const swing = Number(clamp(verticalGap * 0.22, minSwing, maxSwing).toFixed(2));
+    const fx = Number(spineX.toFixed(2));
+    const fy1 = Number(y1.toFixed(2));
+    const fy2 = Number(y2.toFixed(2));
+    const c1x = Number((spineX + swing).toFixed(2));
+    const c2x = Number((spineX - swing).toFixed(2));
 
-    // Center Points (Waist)
-    const midX = spineX;
+    const d = `M ${fx},${fy1} C ${c1x},${fy1} ${c2x},${fy2} ${fx},${fy2}`;
 
-    // Calculate vertical center of the "inner gap"
-    let midY;
-    if (sb.y <= tt.y) { // Source Above Target
-      midY = (sb.y + tt.y) / 2;
-    } else if (tb.y <= st.y) { // Source Below Target
-      midY = (st.y + tb.y) / 2;
-    } else { // Overlap
-      midY = (sy + sh / 2 + ty + th / 2) / 2;
-    }
-
-    // Waist points - pinched (nearly coincident)
-    // IMPORTANT: spec naming: cb = center bottom, ct = center top.
-    // With SVG Y-down, that means: ct.y < cb.y.
-    let pinch = 2;
-    if (sb.y <= tt.y) {
-      const gap = tt.y - sb.y;
-      // Keep the pinch small and inside the gap, but never exactly 0.
-      pinch = Math.max(0.01, Math.min(2, gap / 4));
-      pinch = Math.min(pinch, Math.max(0.01, gap / 2 - 0.01));
-    } else if (tb.y <= st.y) {
-      const gap = st.y - tb.y;
-      pinch = Math.max(0.01, Math.min(2, gap / 4));
-      pinch = Math.min(pinch, Math.max(0.01, gap / 2 - 0.01));
-    }
-
-    const ct = { x: midX, y: midY - pinch }; // center top
-    const cb = { x: midX, y: midY + pinch }; // center bottom
-
-    // Save points to link for debug rendering
-    const debugPoints = { st, sb, tt, tb, ct, cb };
-    const bezierDebugPoints = [];
-    let bezierPointIndex = 0; // unique ID for stable joins
-
-    // 2. Generate Bézier helpers that mimic the previous semicircle arcs exactly.
-    const waistCenterY = midY;
-    const waistCenter = { x: spineX, y: waistCenterY };
-    let quarterSequenceIndex = 0;
-
-    const generateVerticalSemiCircle = (p1, p2, bulge /* 'right' | 'left' */) => {
-      const dy = p2.y - p1.y;
-      const absDy = Math.abs(dy);
-      if (absDy < 0.1) {
-        return `L ${p2.x} ${p2.y}`;
-      }
-
-      const radius = absDy / 2;
-      const cx = p1.x;
-      const cy = (p1.y + p2.y) / 2;
-
-      const toMath = (pt) => ({ x: pt.x, y: -pt.y });
-      const toSvg = (pt) => ({ x: pt.x, y: -pt.y });
-      const format = (value) => Number(value.toFixed(3));
-
-      const centerMath = toMath({ x: cx, y: cy });
-      const startMath = toMath(p1);
-      const endMath = toMath(p2);
-
-      let startAngle = Math.atan2(startMath.y - centerMath.y, startMath.x - centerMath.x);
-      let endAngle = Math.atan2(endMath.y - centerMath.y, endMath.x - centerMath.x);
-      let delta = endAngle - startAngle;
-      const movingDown = dy > 0;
-      const desiredSign = bulge === 'right'
-        ? (movingDown ? -1 : 1)
-        : (movingDown ? 1 : -1);
-      if (desiredSign > 0 && delta < 0) {
-        delta += Math.PI * 2;
-      } else if (desiredSign < 0 && delta > 0) {
-        delta -= Math.PI * 2;
-      }
-
-      const maxStep = Math.PI / 2;
-      const segments = Math.max(1, Math.ceil(Math.abs(delta) / maxStep));
-      const step = delta / segments;
-      let currentAngle = startAngle;
-      let path = '';
-      let overrideStartMath = null;
-
-      for (let i = 0; i < segments; i++) {
-        const p0IdealMath = {
-          x: centerMath.x + radius * Math.cos(currentAngle),
-          y: centerMath.y + radius * Math.sin(currentAngle)
-        };
-        let p0Math = overrideStartMath ?? p0IdealMath;
-        overrideStartMath = null;
-        const startDeltaX = p0Math.x - p0IdealMath.x;
-        const startDeltaY = p0Math.y - p0IdealMath.y;
-
-        const nextAngle = currentAngle + step;
-        const t = (4 / 3) * Math.tan((nextAngle - currentAngle) / 4);
-
-        const cosCurrent = Math.cos(currentAngle);
-        const sinCurrent = Math.sin(currentAngle);
-        const cosNext = Math.cos(nextAngle);
-        const sinNext = Math.sin(nextAngle);
-
-        let cp1Math = {
-          x: centerMath.x + radius * cosCurrent - t * radius * sinCurrent,
-          y: centerMath.y + radius * sinCurrent + t * radius * cosCurrent
-        };
-        cp1Math = {
-          x: cp1Math.x + startDeltaX,
-          y: cp1Math.y + startDeltaY
-        };
-
-        let p3Math = {
-          x: centerMath.x + radius * cosNext,
-          y: centerMath.y + radius * sinNext
-        };
-        let cp2Math = {
-          x: centerMath.x + radius * cosNext + t * radius * sinNext,
-          y: centerMath.y + radius * sinNext - t * radius * cosNext
-        };
-
-        if (i % 2 === 0) {
-          let p3Screen = toSvg(p3Math);
-          let cp2Screen = toSvg(cp2Math);
-          const dirYSourceScreen = Math.sign(p1.y - waistCenterY);
-          const dirYTargetScreen = Math.sign(p3Screen.y - waistCenterY);
-          const awayDirYScreen = dirYTargetScreen !== 0 ? dirYTargetScreen : (dirYSourceScreen || 1);
-          const shiftYScreen = awayDirYScreen * (radius / 3);
-          const inwardDirXScreen = spineX - p3Screen.x;
-          const shiftXScreen = Math.abs(inwardDirXScreen) < 1e-6 ? 0 : Math.sign(inwardDirXScreen) * ((2 * radius) / 5);
-          p3Screen = {
-            x: p3Screen.x + shiftXScreen,
-            y: p3Screen.y + shiftYScreen
-          };
-          cp2Screen = {
-            x: cp2Screen.x + shiftXScreen,
-            y: cp2Screen.y + shiftYScreen
-          };
-          p3Math = toMath(p3Screen);
-          cp2Math = toMath(cp2Screen);
-        }
-
-        const quarterOrdinal = quarterSequenceIndex++;
-        if (quarterOrdinal % 4 === 0 || quarterOrdinal % 4 === 3) {
-          const pullScreen = radius / 8;
-          const adjustTowardCenter = (pointMath) => {
-            const pointScreen = toSvg(pointMath);
-            const deltaX = waistCenter.x - pointScreen.x;
-            const deltaY = waistCenter.y - pointScreen.y;
-            const shiftX = Math.abs(deltaX) < 1e-6 ? 0 : Math.sign(deltaX) * pullScreen;
-            const shiftY = Math.abs(deltaY) < 1e-6 ? 0 : Math.sign(deltaY) * pullScreen;
-            return toMath({
-              x: pointScreen.x + shiftX,
-              y: pointScreen.y + shiftY
-            });
-          };
-          cp1Math = adjustTowardCenter(cp1Math);
-          cp2Math = adjustTowardCenter(cp2Math);
-        }
-
-        const cp1 = toSvg(cp1Math);
-        const cp2 = toSvg(cp2Math);
-        const p3 = toSvg(p3Math);
-
-        bezierDebugPoints.push({ x: format(cp1.x), y: format(cp1.y), role: 'cp', label: '0', segment: i, index: bezierPointIndex++ });
-        bezierDebugPoints.push({ x: format(cp2.x), y: format(cp2.y), role: 'cp', label: '1', segment: i, index: bezierPointIndex++ });
-        bezierDebugPoints.push({ x: format(p3.x), y: format(p3.y), role: 'anchor', label: '2', segment: i, index: bezierPointIndex++ });
-
-        path += `C ${format(cp1.x)} ${format(cp1.y)} ${format(cp2.x)} ${format(cp2.y)} ${format(p3.x)} ${format(p3.y)} `;
-        currentAngle = nextAngle;
-        overrideStartMath = p3Math;
-      }
-
-      return path.trim();
+    return {
+      d,
+      spineX: fx,
+      y1: fy1,
+      y2: fy2,
+      swing,
+      debugPoints: null,
+      topPathD: null,
+      bottomPathD: null,
+      bezierDebugPoints: [],
     };
-
-    // Construct boundary arcs
-    // Top outline must be: st -> cb -> tt
-    // Bottom outline must be: tb -> ct -> sb
-    const a1 = generateVerticalSemiCircle(st, cb, 'right'); // D
-    const a2 = generateVerticalSemiCircle(cb, tt, 'left');  // C
-    const a4 = generateVerticalSemiCircle(tb, ct, 'left');  // C
-    const a5 = generateVerticalSemiCircle(ct, sb, 'right'); // D
-
-    const topPath = `${a1} ${a2}`;
-    const bottomPath = `${a4} ${a5}`;
-
-    // Store sub-paths for outline rendering
-    const topPathD = `M ${st.x},${st.y} ${topPath}`;       // st->cb->tt
-    const bottomPathD = `M ${tb.x},${tb.y} ${bottomPath}`; // tb->ct->sb
-
-    // Full closed loop: fill strictly between the top and bottom outlines,
-    // with straight vertical closures at the node attachment edges.
-    const d = `M ${st.x},${st.y} ${a1} ${a2} L ${tb.x},${tb.y} ${a4} ${a5} L ${st.x},${st.y} Z`;
-
-    return { d, debugPoints, topPathD, bottomPathD, bezierDebugPoints };
   }
 }

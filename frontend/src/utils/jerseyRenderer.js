@@ -115,6 +115,99 @@ function resolveNodeLabelInk(node) {
   return resolveAdaptiveLabelInk({ node, labelCenterX: 0, labelWidth: 0, isDetailVisible: false });
 }
 
+/**
+ * Build hard-edge SVG linearGradient stops along `[0 .. node.width]` so label ink
+ * flips pixel-accurately at every light/dark era boundary (zero halos, zero strokes).
+ * Adjacent eras sharing the same luminance class are collapsed into a single run.
+ *
+ * @param {Object} node
+ * @returns {{isSplit: boolean, primaryStops: Array<{offset: string, color: string}>, secondaryStops: Array<{offset: string, color: string}>, primarySolid: string, secondarySolid: string}}
+ */
+export function buildSplitLabelGradientStops(node) {
+  const eras = node?.eras || [];
+  const LIGHT_INK = { primary: '#F4F2EC', secondary: 'rgba(232, 229, 221, 0.82)' };
+  const DARK_INK = { primary: '#0E131B', secondary: 'rgba(14, 19, 27, 0.75)' };
+
+  if (eras.length === 0) {
+    return {
+      isSplit: false,
+      primaryStops: [{ offset: '0%', color: LIGHT_INK.primary }, { offset: '100%', color: LIGHT_INK.primary }],
+      secondaryStops: [{ offset: '0%', color: LIGHT_INK.secondary }, { offset: '100%', color: LIGHT_INK.secondary }],
+      primarySolid: LIGHT_INK.primary,
+      secondarySolid: LIGHT_INK.secondary,
+    };
+  }
+
+  const startYear = eras[0].year;
+  const effectiveEndYear = getEffectiveEndYear(node);
+  const totalYears = effectiveEndYear - startYear;
+
+  if (totalYears <= 0) {
+    const fallback = resolveNodeLabelInk(node);
+    return {
+      isSplit: false,
+      primaryStops: [{ offset: '0%', color: fallback.primary }, { offset: '100%', color: fallback.primary }],
+      secondaryStops: [{ offset: '0%', color: fallback.secondary }, { offset: '100%', color: fallback.secondary }],
+      primarySolid: fallback.primary,
+      secondarySolid: fallback.secondary,
+    };
+  }
+
+  const runs = [];
+  for (let i = 0; i < eras.length; i += 1) {
+    const era = eras[i];
+    const nextEra = eras[i + 1];
+    const eraEndYear = nextEra ? nextEra.year : effectiveEndYear;
+    if (eraEndYear <= era.year) continue;
+
+    const rawColor = era.sponsors?.[0]?.color;
+    const color = rawColor ? validateHexColor(rawColor) : '#5a5a5a';
+    const useDarkInk = getContrastColor(color) === '#000000';
+    const startPct = ((era.year - startYear) / totalYears) * 100;
+    const endPct = ((eraEndYear - startYear) / totalYears) * 100;
+
+    const prev = runs[runs.length - 1];
+    if (prev && prev.useDarkInk === useDarkInk) {
+      prev.endPct = endPct;
+    } else {
+      runs.push({ startPct, endPct, useDarkInk });
+    }
+  }
+
+  const fmt = (v) => `${Number(Math.max(0, Math.min(100, v)).toFixed(3))}%`;
+  const firstInk = runs[0]?.useDarkInk ? DARK_INK : LIGHT_INK;
+
+  if (runs.length <= 1) {
+    return {
+      isSplit: false,
+      primaryStops: [{ offset: '0%', color: firstInk.primary }, { offset: '100%', color: firstInk.primary }],
+      secondaryStops: [{ offset: '0%', color: firstInk.secondary }, { offset: '100%', color: firstInk.secondary }],
+      primarySolid: firstInk.primary,
+      secondarySolid: firstInk.secondary,
+    };
+  }
+
+  const primaryStops = [];
+  const secondaryStops = [];
+  runs.forEach((run, idx) => {
+    const ink = run.useDarkInk ? DARK_INK : LIGHT_INK;
+    const startOff = idx === 0 ? '0%' : fmt(run.startPct);
+    const endOff = idx === runs.length - 1 ? '100%' : fmt(run.endPct);
+    primaryStops.push({ offset: startOff, color: ink.primary });
+    primaryStops.push({ offset: endOff, color: ink.primary });
+    secondaryStops.push({ offset: startOff, color: ink.secondary });
+    secondaryStops.push({ offset: endOff, color: ink.secondary });
+  });
+
+  return {
+    isSplit: true,
+    primaryStops,
+    secondaryStops,
+    primarySolid: firstInk.primary,
+    secondarySolid: firstInk.secondary,
+  };
+}
+
 export class JerseyRenderer {
   /**
    * Create a gradient definition for a specific era (scaled to 100% of the era's container)

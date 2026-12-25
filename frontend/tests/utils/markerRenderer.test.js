@@ -1,86 +1,57 @@
-
-import { describe, it, expect, vi } from 'vitest';
-import { MarkerRenderer } from '../../src/utils/markerRenderer';
-import { VISUALIZATION } from '../../src/constants/visualization';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as d3 from 'd3';
+import { MarkerRenderer } from '../../src/utils/markerRenderer';
 
-// Mock D3 selection
-const mockD3Selection = {
-    selectAll: vi.fn().mockReturnThis(),
-    data: vi.fn().mockReturnThis(),
-    join: vi.fn().mockReturnThis(),
-    attr: vi.fn().mockReturnThis(),
-    style: vi.fn().mockReturnThis(),
-    on: vi.fn().mockReturnThis(),
-    append: vi.fn().mockReturnThis(),
-    select: vi.fn().mockReturnThis(),
-    empty: vi.fn(),
-};
+describe('MarkerRenderer (Option B pure seam line)', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
 
-// Mock D3
-vi.mock('d3', () => ({
-    select: vi.fn(() => mockD3Selection),
-}));
+  it('calculates marker dimensions proportionally to nodeHeight', () => {
+    const dims = MarkerRenderer.getMarkerDimensions({ nodeHeight: 50 });
+    expect(dims.lineHeight).toBe(50);
+    expect(dims.halfHeight).toBe(25);
+    expect(dims.strokeWidth).toBeCloseTo(3.0, 2);
+    expect(dims.casingWidth).toBeGreaterThan(dims.strokeWidth);
+    expect(dims.hitboxWidth).toBeGreaterThanOrEqual(14);
+  });
 
-describe('MarkerRenderer', () => {
-    const mockG = {
-        select: vi.fn().mockReturnThis(),
-        append: vi.fn().mockReturnThis(),
-        selectAll: vi.fn().mockReturnThis(),
-        data: vi.fn().mockReturnThis(),
-        join: vi.fn().mockReturnThis(),
-        attr: vi.fn().mockReturnThis(),
+  it('renders pure vertical seam lines (solid Legal, dashed Spiritual) with no circles and a generous hitbox', () => {
+    const svg = d3.select(document.body).append('svg');
+    const g = svg.append('g');
+    const layout = {
+      nodeHeight: 40,
+      nodes: [
+        { id: 'A', founding_year: 2020, dissolution_year: 2021, eras: [{ year: 2020, name: 'Team A' }] },
+        { id: 'B', founding_year: 2022, dissolution_year: 2023, eras: [{ year: 2022, name: 'Team B' }] },
+        { id: 'C', founding_year: 2024, dissolution_year: 2025, eras: [{ year: 2024, name: 'Team C' }] },
+      ],
     };
-
-    const mockLinks = [
-        {
-            source: 'A',
-            target: 'B',
-            year: 2024,
-            type: 'LEGAL_TRANSFER',
-            sameSwimlane: true,
-            path: null,
-            targetX: 100,
-            targetY: 200,
-        }
+    const links = [
+      { source: 'A', target: 'B', year: 2022, type: 'LEGAL_TRANSFER', sameSwimlane: true, path: null, targetX: 100, targetY: 70 },
+      { source: 'B', target: 'C', year: 2024, type: 'SPIRITUAL_SUCCESSION', sameSwimlane: true, path: null, targetX: 200, targetY: 70 },
     ];
+    const onHover = vi.fn();
+    const onHoverEnd = vi.fn();
 
-    it('calculates marker dimensions based on nodeHeight', () => {
-        // Setup D3 mock chain for the specific render flow
-        // We need to capture the functions passed to .attr() to verify calculations
+    MarkerRenderer.render(g, links, layout, vi.fn(), { onHover, onHoverEnd });
 
-        // Simplification for the TDD phase:
-        // We are testing the *calculation logic* which we will extract.
-        // Let's test the helper method directly if we make it static/exported,
-        // or inspect the calls.
+    expect(g.selectAll('circle').size()).toBe(0);
 
-        const layout = {
-            nodeHeight: 50
-        };
+    const groups = g.selectAll('g.transition-marker').nodes();
+    expect(groups).toHaveLength(2);
 
-        // Expected values
-        const expectedHeight = 50 * 0.9; // 45
-        const expectedHalfHeight = expectedHeight / 2; // 22.5
-        const expectedRadius = Math.max(3.5, 50 * 0.12); // 6
+    const legalLine = d3.select(groups[0]).select('line.transition-marker-line');
+    const spiritualLine = d3.select(groups[1]).select('line.transition-marker-line');
+    expect(legalLine.attr('stroke')).toBe('#E8E5DD');
+    expect(legalLine.attr('stroke-dasharray')).toBe('none');
+    expect(spiritualLine.attr('stroke-dasharray')).not.toBe('none');
 
-        // Since testing D3 side-effects is verbose, let's assume we expose a helper 
-        // to get marker dimensions, which is cleaner to test.
-        const dims = MarkerRenderer.getMarkerDimensions(layout);
+    const casing = d3.select(groups[0]).select('line.transition-marker-casing');
+    expect(casing.attr('stroke')).toBe('#0E131B');
 
-        expect(dims.lineHeight).toBe(45);
-        expect(dims.halfHeight).toBe(22.5);
-        expect(dims.radius).toBe(6);
-        expect(dims.strokeWidth).toBe(50 * 0.08); // 4
-    });
-
-    it('respects minimum dimensions', () => {
-        const layout = {
-            nodeHeight: 10 // Very small
-        };
-
-        const dims = MarkerRenderer.getMarkerDimensions(layout);
-
-        expect(dims.radius).toBe(3.5); // Min radius
-        expect(dims.strokeWidth).toBe(2); // Min stroke
-    });
+    const hitbox = d3.select(groups[0]).select('line.transition-marker-hitbox');
+    expect(hitbox.attr('stroke')).toBe('transparent');
+    expect(Number(hitbox.attr('stroke-width'))).toBeGreaterThanOrEqual(14);
+  });
 });

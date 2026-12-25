@@ -33,21 +33,14 @@ export class DetailRenderer {
    * Render detailed link types when zoomed in
    */
   static renderDetailedLinks(g, links, scale) {
-    // IMPORTANT: Viscous connectors have filled blobs + dotted outline paths.
-    // Keep fills fully opaque and avoid changing overall opacity here.
+    // Thin S-curve connectors use fixed stroke weights with raised Bone hover layer;
+    // keep debug outlines scaled for MERGE/SPLIT when visible.
     g.selectAll('.links path.link-outline-top, .links path.link-outline-bottom')
       .attr('stroke-width', d => {
         const baseWidth = 2;
-        // Thicker lines for merges/splits
         const multiplier = (d.type === 'MERGE' || d.type === 'SPLIT') ? 1.5 : 1;
         return baseWidth * multiplier;
       });
-
-    g.selectAll('.links path.link-fill')
-      .attr('opacity', 1);
-
-    // Arrowheads removed for Viscous Connectors
-    // this.addArrowheads(g, links);
   }
 
   static addArrowheads(g, links) {

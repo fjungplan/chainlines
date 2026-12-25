@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as d3 from 'd3';
 import { MarkerRenderer } from '../utils/markerRenderer';
-import { LayoutCalculator } from '../utils/layoutCalculator';
+import { LayoutCalculator, getConnectorDimensions } from '../utils/layoutCalculator';
 import { validateGraphData } from '../utils/graphUtils';
 import { VISUALIZATION } from '../constants/visualization';
 import './TimelineGraph.css';
-import { JerseyRenderer, resolveAdaptiveLabelInk } from '../utils/jerseyRenderer';
+import { JerseyRenderer, resolveAdaptiveLabelInk, buildSplitLabelGradientStops } from '../utils/jerseyRenderer';
 import { computeClampedLabelX } from '../utils/labelPosition';
 import { ZoomLevelManager, ZOOM_THRESHOLDS } from '../utils/zoomLevelManager';
 import { DetailRenderer } from '../utils/detailRenderer';
@@ -538,38 +538,28 @@ export default function TimelineGraph({
     return bestSponsor?.color || DEFAULT_NODE_COLOR;
   };
 
-  const ensureLinkGradient = (defs, linkDatum, startColor, endColor) => {
+  const ensureLinkGradient = (defs, linkDatum, sourceColor, targetColor) => {
     const id = sanitizeSvgId(`link-gradient-${linkDatum.source}-${linkDatum.target}-${linkDatum.year ?? 'na'}-${linkDatum.type ?? 'na'}`);
+    const gradX = linkDatum.spineX ?? linkDatum.targetX ?? 0;
+    const gradY1 = linkDatum.y1 ?? linkDatum.sourceY ?? 0;
+    const gradY2 = linkDatum.y2 ?? linkDatum.targetY ?? 0;
 
     let grad = defs.select(`#${id}`);
     if (grad.empty()) {
-      grad = defs.append('linearGradient')
-        .attr('id', id)
-        .attr('x1', '0%')
-        .attr('y1', '0%')
-        .attr('x2', '0%')
-        .attr('y2', '100%');
+      grad = defs.append('linearGradient').attr('id', id);
     }
 
-    // Determine middle color based on link type
-    // SPIRITUAL_SUCCESSION: source → white → target
-    // Others (including LEGAL_TRANSFER): source → black → target
-    const middleColor = linkDatum.type === 'SPIRITUAL_SUCCESSION' ? '#ffffff' : '#000000';
-    const bandWidth = 2; // percentage width for the center band (very narrow highlight)
-    const halfBand = bandWidth / 2;
-    const midStart = Math.max(0, 50 - halfBand);
-    const midEnd = Math.min(100, 50 + halfBand);
-    const fadeWidth = 9; // how far the middle color fades into source/target colors
-    const fadeBefore = Math.max(0, midStart - fadeWidth);
-    const fadeAfter = Math.min(100, midEnd + fadeWidth);
+    // userSpaceOnUse guarantees smooth gradients even on vertical/narrow S-curve strokes
+    grad
+      .attr('gradientUnits', 'userSpaceOnUse')
+      .attr('x1', gradX)
+      .attr('y1', gradY1)
+      .attr('x2', gradX)
+      .attr('y2', gradY2);
 
     const stops = [
-      { offset: '0%', color: startColor },
-      { offset: `${fadeBefore}%`, color: startColor },
-      { offset: `${midStart}%`, color: middleColor },
-      { offset: `${midEnd}%`, color: middleColor },
-      { offset: `${fadeAfter}%`, color: endColor },
-      { offset: '100%', color: endColor }
+      { offset: '0%', color: sourceColor },
+      { offset: '100%', color: targetColor },
     ];
 
     grad.selectAll('stop')
@@ -1059,13 +1049,66 @@ export default function TimelineGraph({
     renderInto(rulerBottomRef.current);
   }, []);
 
+  const applyLinkHover = (link, markerEl = null) => {
+    const svgEl = d3.select(svgRef.current);
+    const g = svgEl.select('g');
+    if (g.empty() || !link) return;
+
+    g.classed('link-hover-active', true);
+
+    const connectedIds = new Set([link.source, link.target]);
+    g.selectAll('.node').classed('link-hover-connected', (n) => connectedIds.has(n?.id));
+    g.selectAll('.link-container').classed('link-hover-connected', (l) => l === link);
+    g.selectAll('.transition-marker').classed('link-hover-connected', function () {
+      return markerEl ? this === markerEl : false;
+    });
+
+    // For cross-swimlane S-curves, raise a crisp Bone highlight copy strictly above all bars
+    let raiseLayer = g.select('.hover-link-layer');
+    if (raiseLayer.empty()) {
+      raiseLayer = g.append('g')
+        .attr('class', 'hover-link-layer')
+        .style('pointer-events', 'none');
+    } else {
+      raiseLayer.selectAll('*').remove();
+    }
+    raiseLayer.raise();
+
+    if (link.path) {
+      const dims = getConnectorDimensions(currentLayout.current?.nodeHeight);
+      const dash = link.type === 'SPIRITUAL_SUCCESSION' ? dims.dashArray : 'none';
+      raiseLayer.append('path')
+        .attr('d', link.path)
+        .attr('fill', 'none')
+        .attr('stroke', '#0E131B')
+        .attr('stroke-width', dims.hoverCasingWidth)
+        .attr('stroke-linecap', 'butt');
+      raiseLayer.append('path')
+        .attr('d', link.path)
+        .attr('fill', 'none')
+        .attr('stroke', '#E8E5DD')
+        .attr('stroke-width', dims.hoverStrokeWidth)
+        .attr('stroke-dasharray', dash)
+        .attr('stroke-linecap', 'butt');
+    }
+  };
+
+  const clearLinkHover = () => {
+    if (!svgRef.current) return;
+    const g = d3.select(svgRef.current).select('g');
+    if (g.empty()) return;
+    g.classed('link-hover-active', false);
+    g.selectAll('.link-hover-connected').classed('link-hover-connected', false);
+    g.select('.hover-link-layer').selectAll('*').remove();
+  };
+
   const renderLinks = (g, links) => {
-    // Only render links with paths
+    // Only render cross-swimlane S-curve paths
     const linkData = links.filter(d => d.path !== null);
 
     let container = g.select('.links');
     if (container.empty()) {
-      // Ensure links are behind nodes
+      // Ensure links sit cleanly behind nodes at rest
       const nodeLayer = g.select('.nodes');
       if (!nodeLayer.empty()) {
         container = g.insert('g', '.nodes').attr('class', 'links');
@@ -1085,103 +1128,66 @@ export default function TimelineGraph({
       .attr('class', 'link-container')
       .each(function (d) {
         const group = d3.select(this);
+        group.selectAll('*').remove();
 
-        // Fill
         const sourceNode = nodesById.get(d.source);
         const targetNode = nodesById.get(d.target);
         const sourceColor = getNodePrimaryColor(sourceNode);
         const targetColor = getNodePrimaryColor(targetNode);
-        const sourceIsTop = (d.sourceY ?? 0) <= (d.targetY ?? 0);
-        const startColor = sourceIsTop ? sourceColor : targetColor;
-        const endColor = sourceIsTop ? targetColor : sourceColor;
-        const gradId = ensureLinkGradient(defs, d, startColor, endColor);
+        const gradId = ensureLinkGradient(defs, d, sourceColor, targetColor);
+        const dims = getConnectorDimensions(currentLayout.current?.nodeHeight);
+        const dash = d.type === 'SPIRITUAL_SUCCESSION' ? dims.dashArray : 'none';
 
+        // Deep Navy casing keeps overlapping curves readable against dark canvas & gridlines
+        group.append('path')
+          .attr('class', 'link-casing')
+          .attr('d', d.path)
+          .attr('fill', 'none')
+          .attr('stroke', '#0E131B')
+          .attr('stroke-width', dims.casingWidth)
+          .style('pointer-events', 'none');
+
+        // Smooth thin fixed-proportion S-curve stroke with team-color gradient
         group.append('path')
           .attr('class', 'link-fill')
           .attr('d', d.path)
-          .attr('fill', `url(#${gradId})`)
-          .attr('fill-opacity', 1)
-          .attr('stroke', 'none')
+          .attr('fill', 'none')
+          .attr('stroke', `url(#${gradId})`)
+          .attr('stroke-width', dims.strokeWidth)
+          .attr('stroke-dasharray', dash)
+          .style('pointer-events', 'none');
+
+        // Generous invisible hover hitbox (raises Bone S-curve + dims unrelated nodes/links)
+        group.append('path')
+          .attr('class', 'link-hitbox')
+          .attr('d', d.path)
+          .attr('fill', 'none')
+          .attr('stroke', 'transparent')
+          .attr('stroke-width', dims.hitboxWidth)
+          .style('pointer-events', 'stroke')
           .style('cursor', 'pointer')
           .on('mouseenter', (event) => {
+            applyLinkHover(d);
             const content = TooltipBuilder.buildLinkTooltip(d, currentLayout.current?.nodes || []);
             if (content) {
-              setTooltip({ visible: true, content, position: { x: event.pageX, y: event.pageY } });
+              setTooltip({ visible: true, content, position: { x: event.clientX, y: event.clientY } });
             }
           })
           .on('mousemove', (event) => {
-            if (tooltip.visible) {
-              setTooltip(prev => ({ ...prev, position: { x: event.pageX, y: event.pageY } }));
-            }
+            setTooltip(prev => ({ ...prev, position: { x: event.clientX, y: event.clientY } }));
           })
-          .on('mouseleave', (event) => {
+          .on('mouseleave', () => {
+            clearLinkHover();
             setTooltip({ visible: false, content: null, position: null });
           });
-
-        // DEBUG outlines + points (toggle via SHOW_VISCOSITY_DEBUG)
-        if (SHOW_VISCOSITY_DEBUG && d.topPathD) {
-          group.append('path')
-            .attr('class', 'link-outline-top')
-            .attr('d', d.topPathD)
-            .attr('fill', 'none')
-            .attr('stroke', 'red')
-            .attr('stroke-width', 1.5)
-            .attr('stroke-dasharray', '3,2')
-            .style('pointer-events', 'none');
-        } else {
-          group.append('path').attr('class', 'link-outline-top').style('display', 'none');
-        }
-
-        if (SHOW_VISCOSITY_DEBUG && d.bottomPathD) {
-          group.append('path')
-            .attr('class', 'link-outline-bottom')
-            .attr('d', d.bottomPathD)
-            .attr('fill', 'none')
-            .attr('stroke', 'blue')
-            .attr('stroke-width', 1.5)
-            .attr('stroke-dasharray', '3,2')
-            .style('pointer-events', 'none');
-        } else {
-          group.append('path').attr('class', 'link-outline-bottom').style('display', 'none');
-        }
-
-        if (SHOW_VISCOSITY_DEBUG && d.debugPoints) {
-          const pointsGroup = group.append('g').attr('class', 'debug-points');
-          Object.entries(d.debugPoints).forEach(([key, p]) => {
-            const pg = pointsGroup.append('g').attr('transform', `translate(${p.x},${p.y})`);
-            // Smaller and thinner debug visuals
-            pg.append('line').attr('x1', -1.5).attr('y1', -1.5).attr('x2', 1.5).attr('y2', 1.5).attr('stroke', 'yellow').attr('stroke-width', 0.5);
-            pg.append('line').attr('x1', -1.5).attr('y1', 1.5).attr('x2', 1.5).attr('y2', -1.5).attr('stroke', 'yellow').attr('stroke-width', 0.5);
-            pg.append('text').attr('y', -2.5).attr('text-anchor', 'middle').attr('fill', 'yellow').attr('font-size', '5px').text(key);
-          });
-        } else {
-          group.append('g').attr('class', 'debug-points').style('display', 'none');
-        }
-
-        if (SHOW_VISCOSITY_DEBUG && d.bezierDebugPoints?.length) {
-          const bezierGroup = group.append('g').attr('class', 'bezier-debug-points');
-          d.bezierDebugPoints.forEach((p) => {
-            const gp = bezierGroup.append('g').attr('class', 'bezier-point')
-              .attr('transform', `translate(${p.x},${p.y})`);
-            gp.append('circle')
-              .attr('r', 1)
-              .attr('fill', 'yellow')
-              .style('pointer-events', 'none');
-            gp.append('text')
-              .attr('text-anchor', 'middle')
-              .attr('dominant-baseline', 'central')
-              .attr('fill', '#000')
-              .attr('font-size', '2.5px')
-              .text(p.label ?? '');
-          });
-        } else {
-          group.append('g').attr('class', 'bezier-debug-points').style('display', 'none');
-        }
       });
   };
 
   const renderTransitionMarkers = (g, links) => {
-    MarkerRenderer.render(g, links, currentLayout.current, setTooltip);
+    MarkerRenderer.render(g, links, currentLayout.current, setTooltip, {
+      onHover: (_event, link, el) => applyLinkHover(link, el),
+      onHoverEnd: () => clearLinkHover(),
+    });
   };
 
 
@@ -1310,16 +1316,57 @@ export default function TimelineGraph({
     updateClampedLabels(g, currentTransform.current, containerRef.current?.clientWidth || 0);
   };
 
+  // Build pixel-accurate hard-edge SVG gradients along [0 .. node.width] so text ink
+  // flips instantaneously at every light/dark era boundary without halos or strokes.
+  const ensureNodeLabelInk = (svgEl, node) => {
+    const split = buildSplitLabelGradientStops(node);
+    if (!split.isSplit) {
+      return { primaryFill: split.primarySolid, secondaryFill: split.secondarySolid };
+    }
+
+    const defs = svgEl.select('defs').empty() ? svgEl.append('defs') : svgEl.select('defs');
+    const safeId = sanitizeSvgId(node.id);
+    const primaryId = `label-ink-${safeId}`;
+    const secondaryId = `label-year-ink-${safeId}`;
+
+    const writeGrad = (id, stops) => {
+      let grad = defs.select(`#${id}`);
+      if (grad.empty()) {
+        grad = defs.append('linearGradient').attr('id', id);
+      }
+      grad
+        .attr('gradientUnits', 'userSpaceOnUse')
+        .attr('x1', 0)
+        .attr('y1', 0)
+        .attr('x2', node.width)
+        .attr('y2', 0);
+
+      grad.selectAll('stop')
+        .data(stops)
+        .join('stop')
+        .attr('offset', (s) => s.offset)
+        .attr('stop-color', (s) => s.color);
+    };
+
+    writeGrad(primaryId, split.primaryStops);
+    writeGrad(secondaryId, split.secondaryStops);
+
+    return { primaryFill: `url(#${primaryId})`, secondaryFill: `url(#${secondaryId})` };
+  };
+
   // Slide centered labels toward the visible edge on long zoomed-in nodes and
   // merged sponsor bands, keeping each strictly within its horizontal bounds
-  // and updating label ink dynamically against the era color(s) directly underneath.
+  // and applying pixel-exact split-color ink across light/dark era boundaries.
   const updateClampedLabels = (g, transform, containerWidth) => {
     if (!g || g.empty() || !containerWidth) return;
     const isDetailVisible = (transform?.k || 1) >= getThresholds().DETAIL_VISIBLE;
+    const svgEl = d3.select(svgRef.current);
 
     g.selectAll('.node').each(function (d) {
       if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.width)) return;
       const group = d3.select(this);
+      const splitInk = isDetailVisible ? ensureNodeLabelInk(svgEl, d) : null;
+
       group.selectAll('text.node-label, text.node-year-label').each(function () {
         const textEl = d3.select(this);
         const labelWidth = parseFloat(textEl.attr('data-label-width')) || 0;
@@ -1333,26 +1380,23 @@ export default function TimelineGraph({
         textEl.attr('x', clampedX);
         textEl.selectAll('tspan').attr('x', clampedX);
 
-        const ink = resolveAdaptiveLabelInk({
-          node: d,
-          labelCenterX: clampedX,
-          labelWidth,
-          isDetailVisible,
-        });
         const isYear = textEl.classed('node-year-label');
-        textEl.attr('fill', isYear ? ink.secondary : ink.primary);
-        if (ink.halo) {
-          textEl
-            .attr('stroke', ink.halo)
-            .attr('stroke-width', isYear ? 1.1 : 1.8)
-            .attr('stroke-linejoin', 'round')
-            .attr('paint-order', 'stroke fill');
+        if (isDetailVisible && splitInk) {
+          textEl.attr('fill', isYear ? splitInk.secondaryFill : splitInk.primaryFill);
         } else {
-          textEl
-            .attr('stroke', null)
-            .attr('stroke-width', null)
-            .attr('paint-order', null);
+          const ink = resolveAdaptiveLabelInk({
+            node: d,
+            labelCenterX: clampedX,
+            labelWidth,
+            isDetailVisible: false,
+          });
+          textEl.attr('fill', isYear ? ink.secondary : ink.primary);
         }
+        // Zero stroke halos — hard-edge userSpaceOnUse gradients handle split contrast cleanly
+        textEl
+          .attr('stroke', null)
+          .attr('stroke-width', null)
+          .attr('paint-order', null);
       });
       group.selectAll('text.sponsor-band-label').each(function () {
         const textEl = d3.select(this);
