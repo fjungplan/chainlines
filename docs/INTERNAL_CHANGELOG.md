@@ -1,9 +1,11 @@
-# Exhaustive Technical History (v0.1.0 - v1.1.0)
+# Exhaustive Technical History (v0.1.0 - v1.1.1)
 
 ### [Unreleased]
-- **Favicon Caching**: Added exact `location = /favicon.svg` (`no-cache, must-revalidate`) in `frontend/nginx.conf` and versioned references (`/favicon.svg?v=2`) in `index.html` and `MainLayout.jsx` so browsers and Cloudflare stop serving the stale 1-year-cached Dec 21 icon.
-- **SEO / Sitemap**: Added `@router.head("/sitemap.xml")` in `backend/app/api/seo.py` so `HEAD` crawler probes return `200 OK` (`application/xml`) instead of `405 Method Not Allowed`.
-- **Release & Deploy Workflow**: Added tag-gated `.github/workflows/deploy.yml` (`v*` tags + manual `workflow_dispatch`), `scripts/check_release_parity.py`, `.github/pull_request_template.md`, and removed hardcoded IP/`root@` from `deploy.ps1`. Deploys now run pre-migration gzipped `pg_dump` backups (keeping last 10), check out immutable release tags, and smoke-test `/health` + API version parity.
+
+### v1.1.1 - 2026-12-25
+- **Favicon & Header Logo Caching (#124)**: Added exact `location = /favicon.svg` (`no-cache, must-revalidate` + baseline security headers) in `frontend/nginx.conf` and versioned references (`/favicon.svg?v=2`) in `frontend/index.html` and `MainLayout.jsx` to bypass stale 1-year browser and Cloudflare edge caches. Updated `tests/noExternalCdn.test.js` to strip query strings when verifying local favicon existence.
+- **SEO / Sitemap (#124)**: Added `@router.head("/sitemap.xml")` in `backend/app/api/seo.py` returning `200 OK` (`application/xml`, `max-age=3600`) with empty body so crawler `HEAD` probes stop receiving `405 Method Not Allowed`.
+- **Release & Deploy Pipeline (#124)**: Added tag-gated `.github/workflows/deploy.yml` (`vMAJOR.MINOR.PATCH` tags + `workflow_dispatch`), `scripts/check_release_parity.py` (+ 9 unit tests), `.github/pull_request_template.md`, and stripped hardcoded IP/`root@` from `deploy.ps1`. Deploys now run pre-migration gzipped `pg_dump` backups (retaining last 10), detach-checkout immutable tags, and smoke-test `/` version parity and `/health`.
 
 ### v1.1.0 - 2026-12-25
 - **Design System Foundation & Public/Chrome Restyle (#118)**: Replaced Montserrat with self-hosted `Inter` + `IBM Plex Mono`, introduced the Deep Navy / Bone `0px` sharp minimal token system in `src/index.css`, added `EraMetaPills`, removed drop shadows and decorative left-edge accents, and restyled timeline chrome (`MainLayout`, `HamburgerMenu`, `ControlPanel`, `Minimap`, `SearchBar`, `Tooltip`, `UserMenu`) plus public pages (`HomePage`, `AboutPage`, `ImprintPage`, `TeamDetailPage`, `SponsorDetailPage`, `LoginPage`, `NotFoundPage`). Removed legacy raw-data view sections.

@@ -1,5 +1,10 @@
 # ChainLines Project Change Log
 
+### v1.1.1 - 2026-12-25: Favicon Cache Fix, Sitemap Reliability & Release Pipeline
+- **Updated Favicon & Header Logo**: Fixed a 1-year cache rule so browsers and CDN edges immediately serve the new 5-line ChainLines icon instead of the old placeholder.
+- **Sitemap Crawler Support**: Added `HEAD /sitemap.xml` handling so search engine probes receive `200 OK` instead of `405 Method Not Allowed`.
+- **Safer Releases**: Moved production deployment to a tag-gated workflow with automated version/changelog parity checks, pre-deploy database backups, and post-deploy health verification.
+
 ### v1.1.0 - 2026-12-25: Complete Visual Redesign, Editorial Timeline & Proportional Connectors
 - **New Visual System**: Redesigned the entire interface in a clean, understated Deep Navy & Bone aesthetic with sharp `0px` corners, flat surfaces, and self-hosted `Inter` and `IBM Plex Mono` typography.
 - **Unified Components & Editing Screens**: Restyled navigation, minimap, filter strip, tooltips, public pages, and every maintenance/CRUD screen around shared button, badge, sponsor chip, and modal primitives — and added a direct Edit Team action for editors.
