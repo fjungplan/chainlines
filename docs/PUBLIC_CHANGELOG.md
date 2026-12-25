@@ -1,5 +1,13 @@
 # ChainLines Project Change Log
 
+### v1.1.0 - 2026-12-25: Complete Visual Redesign, Editorial Timeline & Proportional Connectors
+- **New Visual System**: Redesigned the entire interface in a clean, understated Deep Navy & Bone aesthetic with sharp `0px` corners, flat surfaces, and self-hosted `Inter` and `IBM Plex Mono` typography.
+- **Unified Components & Editing Screens**: Restyled navigation, minimap, filter strip, tooltips, public pages, and every maintenance/CRUD screen around shared button, badge, sponsor chip, and modal primitives — and added a direct Edit Team action for editors.
+- **Editorial Timeline Bars & Hyphenation**: Switched timeline bars to crisp uppercase typography with zero drop shadows, a hairline year grid, a color-agnostic Bone Frame hover highlight, and multi-language TeX hyphenation (EN/DE/FR/IT/ES/NL/DA/NB) routed by team country.
+- **Pixel-Exact Adaptive Label Ink**: Long team labels crossing light/dark era boundaries now flip ink color cleanly right at the color seam instead of using stroke halos.
+- **Redesigned Lineage Connectors**: Replaced thick filled blobs with proportional thin S-curve connectors using smooth team-color gradients, pure vertical Bone seam markers for same-swimlane transitions (solid for legal transfers, dashed for spiritual successions), generous hover hitboxes, and raise-and-dim focus highlighting.
+- **Cleaner Tooltips**: Replaced raw sponsor percentages in tooltips with unified sponsor chips separated into primary and secondary groups by a subtle hairline divider.
+
 ### v1.0.1 - 2026-12-23: Timeline Readability, Physical-Pixel LOD & Zoom Polish
 - **Readable Sponsor Bands**: Sponsor names now scale naturally with bar height across all screen sizes, and long unchanged sponsor runs (like `Leopard` and `Riwal`) merge cleanly into a single continuous label.
 - **Smarter Zoom Transitions (LOD)**: Switching between team names, era blocks, jersey slices, and sponsor names now responds to actual rendered pixel size — staying crisp on smaller screens and small datasets alike.
