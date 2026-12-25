@@ -8,6 +8,10 @@ export const scraperApi = {
     },
 
     // Controls
+    startRollover: async (data) => {
+        const response = await apiClient.post('/api/v1/admin/scraper/rollover', data);
+        return response.data;
+    },
     startScraper: async (data) => {
         const response = await apiClient.post('/api/v1/admin/scraper/start', data);
         return response.data;

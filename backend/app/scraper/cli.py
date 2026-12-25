@@ -66,6 +66,16 @@ def parse_args(args: Optional[List[str]] = None) -> argparse.Namespace:
     return parser.parse_args(args)
 
 
+def _load_optional_dotenv() -> None:
+    """Load a local .env file when python-dotenv is installed (dev environments)."""
+    try:
+        from dotenv import load_dotenv  # type: ignore[import-not-found]
+    except ImportError:
+        logger.debug("python-dotenv not installed; relying on process environment variables")
+        return
+    load_dotenv()
+
+
 from pathlib import Path
 from app.scraper.checkpoint import CheckpointManager
 from app.scraper.monitor import ScraperStatusMonitor
@@ -113,11 +123,10 @@ async def run_scraper(
     from app.scraper.base.scraper import BaseScraper
     from app.scraper.orchestration.workers import WikipediaWorker, CyclingRankingWorker, MemoireWorker
     from app.scraper.services.arbiter import ConflictArbiter
-    from dotenv import load_dotenv
     import os
 
-    # Load environment variables (for local execution)
-    load_dotenv()
+    # Load environment variables when running locally with python-dotenv installed
+    _load_optional_dotenv()
 
     # Initialize Cache
     cache = CacheManager()

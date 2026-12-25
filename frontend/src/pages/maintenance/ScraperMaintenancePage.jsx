@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Badge from '../../components/common/Badge';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
@@ -17,34 +17,44 @@ const SCRAPER_STATUS_TONES = {
     aborted: 'rejected',
 };
 
-const ScraperMaintenancePage = () => {
-    const navigate = useNavigate();
-    const { user, isAdmin } = useAuth();
+function getDefaultTargetYear() {
+    const now = new Date();
+    // From November onward, default to the upcoming season
+    return now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear();
+}
 
-    // Form State
-    const [phase, setPhase] = useState(0); // 0 = All Phases
-    const [tier, setTier] = useState("all");
-    const [startYear, setStartYear] = useState(2026);
-    const [endYear, setEndYear] = useState(2020);
-    const [resume, setResume] = useState(false);
-    const [dryRun, setDryRun] = useState(false);
-    const [isLocked, setIsLocked] = useState(false); // Locked when Resuming
+function formatRunPhase(phase) {
+    if (phase === 4) return 'Rollover';
+    if (phase === 0) return 'Legacy (All)';
+    return `Legacy (${phase})`;
+}
+
+function formatRunMode(tier) {
+    if (tier === 'rollover-updates') return 'Updates: On';
+    if (tier === 'rollover') return 'Insert only';
+    return tier || '-';
+}
+
+const ScraperMaintenancePage = () => {
+    const { isAdmin } = useAuth();
+
+    // Rollover Parameters (safe defaults: Dry Run ON, target-year update check OFF)
+    const [targetYear, setTargetYear] = useState(getDefaultTargetYear);
+    const [dryRun, setDryRun] = useState(true);
+    const [checkExistingUpdates, setCheckExistingUpdates] = useState(false);
 
     // Run State
     const [activeRun, setActiveRun] = useState(null);
-    const [message, setMessage] = useState(null);
     const [error, setError] = useState(null);
     const [runs, setRuns] = useState([]);
 
-    // Derived State
-    const isRunning = !!activeRun;
+    const isRunning = !!activeRun && ['RUNNING', 'PAUSED', 'PENDING'].includes(activeRun.status);
 
     // Modal State
     const [showLogModal, setShowLogModal] = useState(false);
     const [selectedRunId, setSelectedRunId] = useState(null);
     const [selectedRunMetadata, setSelectedRunMetadata] = useState(null);
-    const [logContent, setLogContent] = useState("");
-    const [loadingLog, setLoadingLog] = useState(false);
+    const [logContent, setLogContent] = useState('');
     const logContainerRef = useRef(null);
 
     // Live Log Polling
@@ -55,18 +65,13 @@ const ScraperMaintenancePage = () => {
             try {
                 const content = await scraperApi.getRunLogs(selectedRunId);
                 setLogContent(content);
-            } catch (err) {
-                // Ignore error, log file might not exist yet
-            } finally {
-                setLoadingLog(false);
+            } catch {
+                // Log file may not exist yet for a newly queued run
             }
         };
 
         if (showLogModal && selectedRunId) {
-            setLoadingLog(true);
-            // Initial fetch
             fetchLogs();
-            // Poll every 2s
             interval = setInterval(fetchLogs, 2000);
         }
         return () => clearInterval(interval);
@@ -79,55 +84,21 @@ const ScraperMaintenancePage = () => {
         }
     }, [logContent, showLogModal]);
 
-    // Resume Logic
-    useEffect(() => {
-        if (resume) {
-            scraperApi.getCheckpoint()
-                .then(data => {
-                    // Auto-fill and lock
-                    if (data.tier) setTier(data.tier);
-                    if (data.start_year) setStartYear(data.start_year);
-                    if (data.end_year) setEndYear(data.end_year);
-                    if (data.phase) setPhase(data.phase);
-                    setIsLocked(true);
-                })
-                .catch(err => {
-                    setResume(false);
-                    setError("No active checkpoint found to resume.");
-                    setTimeout(() => setError(null), 3000);
-                });
-        } else {
-            setIsLocked(false);
-        }
-    }, [resume]);
-
     // Fetch Runs
     const fetchRuns = async () => {
         try {
-            // Fetch top 100 latest runs
             const data = await scraperApi.getRuns(0, 100);
-            setRuns(data?.items || []);
+            const items = data?.items || [];
+            setRuns(items);
 
-            // Find actively running or paused task
-            let current = data?.items?.find(r => ['RUNNING', 'PAUSED', 'PENDING'].includes(r.status));
+            const current = items.find(r => ['RUNNING', 'PAUSED', 'PENDING'].includes(r.status)) || null;
+            setActiveRun(current);
 
-            // If no active run, check if the most recent run finished very recently (e.g., < 30 seconds ago)
-            if (!current && data?.items?.length > 0) {
-                const latest = data.items[0];
-                const finishTime = latest.ended_at ? new Date(latest.ended_at).getTime() : 0;
-                const now = new Date().getTime();
-                if (now - finishTime < 30000) {
-                    current = latest;
-                }
-            }
-            setActiveRun(current || null);
-
-            // Poll faster if active
-            if (current && ['RUNNING', 'PAUSED', 'PENDING'].includes(current.status)) {
+            if (current) {
                 setTimeout(fetchRuns, 2000);
             }
         } catch (err) {
-            console.error("Failed to fetch runs", err);
+            console.error('Failed to fetch runs', err);
         }
     };
 
@@ -137,20 +108,20 @@ const ScraperMaintenancePage = () => {
 
     const handleStart = async () => {
         setError(null);
-        setMessage(null);
+        const parsedYear = parseInt(targetYear, 10);
+        if (Number.isNaN(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+            setError('Please enter a valid target year between 1900 and 2100.');
+            return;
+        }
         try {
-            await scraperApi.startScraper({
-                phase: parseInt(phase),
-                tier: tier,
-                start_year: parseInt(startYear),
-                end_year: parseInt(endYear),
-                resume: resume,
-                dry_run: dryRun
+            await scraperApi.startRollover({
+                target_year: parsedYear,
+                dry_run: dryRun,
+                check_existing_updates: checkExistingUpdates,
             });
-            // Immediate fetch to catch the new run
             setTimeout(fetchRuns, 500);
         } catch (err) {
-            setError(err.response?.data?.detail || "Failed to start scraper");
+            setError(err.response?.data?.detail || 'Failed to start season rollover.');
         }
     };
 
@@ -158,8 +129,8 @@ const ScraperMaintenancePage = () => {
         try {
             await scraperApi.pauseScraper();
             fetchRuns();
-        } catch (err) {
-            setError("Failed to pause scraper");
+        } catch {
+            setError('Failed to pause run.');
         }
     };
 
@@ -167,18 +138,18 @@ const ScraperMaintenancePage = () => {
         try {
             await scraperApi.resumeScraper();
             fetchRuns();
-        } catch (err) {
-            setError("Failed to resume scraper");
+        } catch {
+            setError('Failed to resume run.');
         }
     };
 
     const handleAbort = async () => {
-        if (!window.confirm("Are you sure you want to abort the scraper?")) return;
+        if (!window.confirm('Are you sure you want to stop the active rollover run?')) return;
         try {
             await scraperApi.abortScraper();
             fetchRuns();
-        } catch (err) {
-            setError("Failed to abort scraper");
+        } catch {
+            setError('Failed to stop run.');
         }
     };
 
@@ -186,16 +157,13 @@ const ScraperMaintenancePage = () => {
         const run = runs.find(r => r.run_id === runId);
         setSelectedRunId(runId);
         setSelectedRunMetadata(run);
-        setLogContent("");
+        setLogContent('');
         setShowLogModal(true);
-        setLoadingLog(true);
         try {
             const content = await scraperApi.getRunLogs(runId);
             setLogContent(content);
-        } catch (err) {
-            setLogContent("Failed to load logs.");
-        } finally {
-            setLoadingLog(false);
+        } catch {
+            setLogContent('Failed to load logs.');
         }
     };
 
@@ -206,7 +174,6 @@ const ScraperMaintenancePage = () => {
     return (
         <div className="maintenance-page-container">
             <div className="maintenance-content-card">
-                {/* Header */}
                 <div className="admin-header">
                     <div className="header-left">
                         <Link to="/admin" className="back-link" title="Back to Admin Panel">
@@ -214,32 +181,19 @@ const ScraperMaintenancePage = () => {
                                 <path d="M20 11H7.83L13.42 5.41L12 4L4 12L12 20L13.41 18.59L7.83 13H20V11Z" fill="currentColor" />
                             </svg>
                         </Link>
-                        <h1>Scraper Maintenance</h1>
+                        <h1>Season Rollover</h1>
                     </div>
                 </div>
 
-                {/* Scrollable Content Area */}
                 <div className="scraper-scroll-content">
-                    {/* Notifications */}
                     {error && <div className="mb-4 p-3 bg-red-900/50 text-red-200 rounded border border-red-700">{error}</div>}
 
-                    {/* Controls & Status Row */}
                     <div className="scraper-controls-row">
-                        {/* Left Panel: Execution Parameters */}
+                        {/* Left Panel: Safe Rollover Parameters */}
                         <div className="execution-params-section">
                             <div className="control-group-header">
-                                <h3 className="control-group-title">Execution Parameters</h3>
+                                <h3 className="control-group-title">Rollover Parameters</h3>
                                 <div className="header-controls">
-                                    <label className="control-toggle">
-                                        <input
-                                            type="checkbox"
-                                            checked={resume}
-                                            onChange={(e) => setResume(e.target.checked)}
-                                            disabled={isRunning}
-                                        />
-                                        <span>Resume</span>
-                                    </label>
-
                                     <label className="control-toggle">
                                         <input
                                             type="checkbox"
@@ -253,65 +207,44 @@ const ScraperMaintenancePage = () => {
                             </div>
 
                             <div className="scraper-form-row">
+                                <div className="form-group year-input">
+                                    <label htmlFor="rollover-target-year">Target Year</label>
+                                    <input
+                                        id="rollover-target-year"
+                                        type="number"
+                                        min="1900"
+                                        max="2100"
+                                        value={targetYear}
+                                        onChange={(e) => setTargetYear(e.target.value)}
+                                        disabled={isRunning}
+                                    />
+                                </div>
+
                                 <div className="form-group wide-select">
-                                    <label>Phase</label>
-                                    <select
-                                        value={phase}
-                                        onChange={(e) => setPhase(parseInt(e.target.value))}
-                                        disabled={isLocked || isRunning}
-                                    >
-                                        <option value={0}>All Phases (Sequential)</option>
-                                        <option value={1}>Phase 1: Discovery (Sponsors)</option>
-                                        <option value={2}>Phase 2: Assembly (Teams)</option>
-                                        <option value={3}>Phase 3: Lineage (History)</option>
-                                    </select>
-                                </div>
-
-                                <div className="form-group">
-                                    <label>Tier</label>
-                                    <select
-                                        value={tier}
-                                        onChange={(e) => setTier(e.target.value)}
-                                        disabled={isLocked || isRunning}
-                                    >
-                                        <option value="all">All Tiers</option>
-                                        <option value="1">Tier 1</option>
-                                        <option value="2">Tier 2</option>
-                                        <option value="3">Tier 3</option>
-                                    </select>
-                                </div>
-
-                                <div className="form-group year-input">
-                                    <label>Start Year</label>
-                                    <input
-                                        type="number"
-                                        value={startYear}
-                                        onChange={(e) => setStartYear(e.target.value)}
-                                        disabled={isLocked || isRunning}
-                                    />
-                                </div>
-
-                                <div className="form-group year-input">
-                                    <label>End Year</label>
-                                    <input
-                                        type="number"
-                                        value={endYear}
-                                        onChange={(e) => setEndYear(e.target.value)}
-                                        disabled={isLocked || isRunning}
-                                    />
+                                    <label className="control-toggle">
+                                        <input
+                                            type="checkbox"
+                                            checked={checkExistingUpdates}
+                                            onChange={(e) => setCheckExistingUpdates(e.target.checked)}
+                                            disabled={isRunning}
+                                        />
+                                        <span>Check target year for updates</span>
+                                    </label>
+                                    <p style={{ fontSize: '0.8rem', marginTop: '0.35rem', opacity: 0.75 }}>
+                                        Past seasons are never modified. When checked, existing entries in the target year are diffed and queued as pending review edits.
+                                    </p>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Right Panel: Scraper Status */}
+                        {/* Right Panel: Run Status */}
                         <div className="scraper-status-section">
                             <div className="control-group-header">
-                                <h3 className="control-group-title">Scraper Status</h3>
+                                <h3 className="control-group-title">Run Status</h3>
                             </div>
 
                             <div className="status-display-container">
                                 <div className="status-header-row">
-                                    {/* Traffic Light & Label Combined */}
                                     <div className="traffic-light">
                                         <div
                                             className={`light ${error ? 'active-red' :
@@ -321,10 +254,10 @@ const ScraperMaintenancePage = () => {
                                                             activeRun.status === 'COMPLETED' ? 'active-green-static' :
                                                                 ['RUNNING', 'PENDING'].includes(activeRun.status) ? 'active-green' : 'active-gray'
                                                 }`}
-                                            title={error ? error : (activeRun ? activeRun.status : "IDLE")}
+                                            title={error || (activeRun ? activeRun.status : 'IDLE')}
                                         ></div>
                                         <div className="status-label">
-                                            {activeRun ? activeRun.status : (error ? "FAILED" : "IDLE")}
+                                            {activeRun ? activeRun.status : (error ? 'FAILED' : 'IDLE')}
                                         </div>
                                     </div>
 
@@ -334,40 +267,19 @@ const ScraperMaintenancePage = () => {
                                             size="sm"
                                             onClick={() => handleViewLogs(activeRun.run_id)}
                                         >
-                                            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-                                                <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2zm2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H2z" />
-                                                <path d="M4 11.794V4.206l6.897 3.794L4 11.794z" />
-                                            </svg>
                                             View Logs
                                         </Button>
                                     )}
                                 </div>
 
                                 <div className="status-controls">
-                                    {/* Combined Start/Resume Button */}
                                     {activeRun && activeRun.status === 'PAUSED' ? (
-                                        <Button
-                                            variant="success"
-                                            onClick={handleResume}
-                                        >
-                                            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M12.7 8a.7.7 0 0 0-.2-.6l-9-5A.7.7 0 0 0 2.5 3v10a.7.7 0 0 0 1 .6l9-5z" /></svg>
+                                        <Button variant="success" onClick={handleResume}>
                                             Resume
                                         </Button>
                                     ) : (
-                                        <Button
-                                            variant="success"
-                                            onClick={handleStart}
-                                            disabled={isRunning}
-                                        >
-                                            {isRunning ? (
-                                                <svg className="animate-spin" width="16" height="16" fill="none" viewBox="0 0 24 24">
-                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                                </svg>
-                                            ) : (
-                                                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" /></svg>
-                                            )}
-                                            {resume ? 'Resume' : 'Start'}
+                                        <Button variant="success" onClick={handleStart} disabled={isRunning}>
+                                            {dryRun ? 'Start Dry Run' : 'Start Rollover'}
                                         </Button>
                                     )}
 
@@ -376,7 +288,6 @@ const ScraperMaintenancePage = () => {
                                         onClick={handlePause}
                                         disabled={!activeRun || activeRun.status !== 'RUNNING'}
                                     >
-                                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z" /></svg>
                                         Pause
                                     </Button>
 
@@ -385,7 +296,6 @@ const ScraperMaintenancePage = () => {
                                         onClick={handleAbort}
                                         disabled={!activeRun}
                                     >
-                                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M2.5 1h11a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 13.5v-11A1.5 1.5 0 0 1 2.5 1z" /></svg>
                                         Stop
                                     </Button>
                                 </div>
@@ -403,24 +313,22 @@ const ScraperMaintenancePage = () => {
                                 <thead>
                                     <tr>
                                         <th>Started</th>
-                                        <th>Phase</th>
-                                        <th>Tier</th>
-                                        <th className="text-center">Start</th>
-                                        <th className="text-center">End</th>
+                                        <th>Type</th>
+                                        <th>Mode</th>
+                                        <th className="text-center">Year</th>
                                         <th className="text-center">Dry Run</th>
                                         <th>Status</th>
                                         <th className="actions-col">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {(runs || []).map(run => (
+                                    {runs.map(run => (
                                         <tr key={run.run_id}>
                                             <td>{formatDateTime(run.started_at)}</td>
-                                            <td>{run.phase === 0 ? "All" : run.phase}</td>
-                                            <td>{run.tier || "-"}</td>
-                                            <td className="text-center">{run.start_year || "-"}</td>
-                                            <td className="text-center">{run.end_year || "-"}</td>
-                                            <td className="text-center">{run.dry_run ? "Yes" : "No"}</td>
+                                            <td>{formatRunPhase(run.phase)}</td>
+                                            <td>{formatRunMode(run.tier)}</td>
+                                            <td className="text-center">{run.start_year || '-'}</td>
+                                            <td className="text-center">{run.dry_run ? 'Yes' : 'No'}</td>
                                             <td>
                                                 <Badge tone={SCRAPER_STATUS_TONES[run.status.toLowerCase()] || 'neutral'}>
                                                     {run.status}
@@ -439,7 +347,7 @@ const ScraperMaintenancePage = () => {
                                     ))}
                                     {runs.length === 0 && (
                                         <tr>
-                                            <td colSpan="8" className="p-8 text-center text-gray-500">No runs recorded</td>
+                                            <td colSpan="7" className="p-8 text-center text-gray-500">No runs recorded</td>
                                         </tr>
                                     )}
                                 </tbody>
@@ -449,14 +357,13 @@ const ScraperMaintenancePage = () => {
                 </div>
             </div>
 
-            {/* Log Modal */}
             <Modal
                 open={showLogModal}
                 size="xl"
                 flush
                 title={
                     <>
-                        Scraper Execution Log -{' '}
+                        Season Rollover Log -{' '}
                         {selectedRunMetadata
                             ? `${formatDateTime(selectedRunMetadata.started_at)} - ${selectedRunMetadata.status}`
                             : 'Loading...'}
@@ -482,7 +389,7 @@ const ScraperMaintenancePage = () => {
             >
                 <div className="log-modal-body">
                     <div className="log-container" ref={logContainerRef}>
-                        <pre>{logContent || "Connecting to live logs..."}</pre>
+                        <pre>{logContent || 'Connecting to live logs...'}</pre>
                     </div>
                 </div>
             </Modal>

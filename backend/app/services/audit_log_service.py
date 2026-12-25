@@ -11,7 +11,7 @@ import copy
 import logging
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from typing import Optional, Dict, Any, Union
+from typing import Optional, Dict, Any, Union, List
 from uuid import UUID
 from datetime import datetime
 
@@ -578,6 +578,119 @@ class AuditLogService:
             await AuditLogService._apply_delete(session, edit)
 
     @staticmethod
+    def _merge_edition_slugs(node: TeamNode, edition_slugs: Optional[List[str]]) -> None:
+        """Merge external edition slugs into ``node.external_ids`` for stable cross-season matching."""
+        if not edition_slugs:
+            return
+        # Copy dict so SQLAlchemy marks JSON/JSONB column dirty on mutation
+        external_ids = dict(node.external_ids) if isinstance(node.external_ids, dict) else {}
+        existing = external_ids.get("cyclingflash_editions") or []
+        merged = sorted(set(str(s) for s in existing) | set(str(s) for s in edition_slugs))
+        external_ids["cyclingflash_editions"] = merged
+        node.external_ids = external_ids
+
+    @staticmethod
+    async def _apply_era_sponsors(
+        session: AsyncSession,
+        era: TeamEra,
+        sponsors_data: List[Dict[str, Any]],
+    ) -> None:
+        """Create SponsorMaster/SponsorBrand if missing and attach TeamSponsorLinks to an era."""
+        for idx, s_data in enumerate(sponsors_data):
+            brand_name = s_data.get("name")
+            if not brand_name:
+                raise ValueError(f"Cannot create Sponsor Link: Missing 'name' for sponsor at index {idx}")
+
+            prominence = s_data.get("prominence", 0)
+            parent_name = s_data.get("parent_company")
+
+            # 1. Resolve/Create Master
+            master = None
+            if parent_name:
+                stmt = select(SponsorMaster).where(SponsorMaster.legal_name == parent_name)
+                result = await session.execute(stmt)
+                master = result.scalar_one_or_none()
+                if not master:
+                    master = SponsorMaster(legal_name=parent_name)
+                    session.add(master)
+                    await session.flush()
+
+            # 2. Resolve/Create Brand
+            stmt = select(SponsorBrand).where(SponsorBrand.brand_name == brand_name)
+            if master:
+                stmt = stmt.where(SponsorBrand.master_id == master.master_id)
+
+            result = await session.execute(stmt)
+            brand = result.scalar_one_or_none()
+
+            if not brand:
+                if not master:
+                    stmt = select(SponsorMaster).where(SponsorMaster.legal_name == brand_name)
+                    result = await session.execute(stmt)
+                    master = result.scalar_one_or_none()
+                    if not master:
+                        master = SponsorMaster(legal_name=brand_name)
+                        session.add(master)
+                        await session.flush()
+
+                brand = SponsorBrand(
+                    brand_name=brand_name,
+                    master_id=master.master_id,
+                    default_hex_color=s_data.get("brand_color") or "#000000",
+                )
+                session.add(brand)
+                await session.flush()
+
+            # 3. Create Link
+            link = TeamSponsorLink(
+                era_id=era.era_id,
+                brand_id=brand.brand_id,
+                prominence_percent=prominence,
+                rank_order=idx + 1,
+            )
+            session.add(link)
+
+    @staticmethod
+    async def _find_node_for_era_create(
+        session: AsyncSession,
+        data: Dict[str, Any],
+    ) -> Optional[TeamNode]:
+        """Find an existing TeamNode for a CREATE TeamEra edit (dialect-safe)."""
+        # 1. Explicit node_id (deterministic match from rollover)
+        raw_node_id = data.get("node_id")
+        if raw_node_id:
+            target_id = UUID(str(raw_node_id)) if not isinstance(raw_node_id, UUID) else raw_node_id
+            node = await session.get(TeamNode, target_id)
+            if node:
+                return node
+
+        # 2. Overlapping edition slugs or legacy cyclingflash_identity hash
+        edition_slugs = set(str(s) for s in (data.get("edition_slugs") or []))
+        team_identity_id = data.get("team_identity_id")
+        if edition_slugs or team_identity_id:
+            nodes_with_ext = (
+                await session.execute(select(TeamNode).where(TeamNode.external_ids.is_not(None)))
+            ).scalars().all()
+            if edition_slugs:
+                for candidate in nodes_with_ext:
+                    ext = candidate.external_ids if isinstance(candidate.external_ids, dict) else {}
+                    known = set(str(s) for s in (ext.get("cyclingflash_editions") or []))
+                    if known and (known & edition_slugs):
+                        return candidate
+            if team_identity_id:
+                for candidate in nodes_with_ext:
+                    ext = candidate.external_ids if isinstance(candidate.external_ids, dict) else {}
+                    if ext.get("cyclingflash_identity") == team_identity_id:
+                        return candidate
+
+        # 3. Fallback: exact legal_name match
+        reg_name = data.get("registered_name")
+        if reg_name:
+            stmt = select(TeamNode).where(TeamNode.legal_name == reg_name)
+            return (await session.execute(stmt)).scalar_one_or_none()
+        return None
+
+    @staticmethod
     async def _apply_create(session: AsyncSession, edit: EditHistory) -> None:
         """Apply CREATE action."""
         data = edit.snapshot_after
@@ -589,52 +702,43 @@ class AuditLogService:
                 data = data[key]
                 break
         
-        if edit.entity_type == "TeamEra":
-            node = None
+        if edit.entity_type.lower() in ("team_era", "teamera"):
             team_identity_id = data.get("team_identity_id")
-            
-            # First, try to find node by team_identity_id (handles name changes)
-            if team_identity_id:
-                # PostgreSQL JSONB query for external_ids.cyclingflash_identity
-                stmt = select(TeamNode).where(
-                    TeamNode.external_ids["cyclingflash_identity"].astext == team_identity_id
-                )
-                result = await session.execute(stmt)
-                node = result.scalar_one_or_none()
-            
-            # Fallback: try to find by legal_name (backward compatibility)
-            if not node:
-                stmt = select(TeamNode).where(TeamNode.legal_name == data["registered_name"])
-                result = await session.execute(stmt)
-                node = result.scalar_one_or_none()
+            edition_slugs = data.get("edition_slugs")
+            node = await AuditLogService._find_node_for_era_create(session, data)
             
             if not node:
-                # Create new node with identity stored in external_ids
-                external_ids = {}
+                # Create new node with identity & edition slugs stored in external_ids
+                external_ids: Dict[str, Any] = {}
                 if team_identity_id:
                     external_ids["cyclingflash_identity"] = team_identity_id
+                if edition_slugs:
+                    external_ids["cyclingflash_editions"] = sorted(set(str(s) for s in edition_slugs))
                 
                 if not data.get("registered_name"):
-                        raise ValueError("Cannot create TeamNode: Missing 'registered_name' in snapshot")
+                    raise ValueError("Cannot create TeamNode: Missing 'registered_name' in snapshot")
                 if not data.get("season_year"):
-                        raise ValueError("Cannot create TeamNode: Missing 'season_year' (founding_year) in snapshot")
+                    raise ValueError("Cannot create TeamNode: Missing 'season_year' (founding_year) in snapshot")
 
                 node = TeamNode(
-                    node_id=edit.entity_id, # Using same ID for simplicity if 1:1, but usually distinct. 
-                    # Actually, TeamEra is the entity. Node is separate.
-                    # We need to find or create the Node.
+                    node_id=edit.entity_id,
                     legal_name=data["registered_name"],
                     founding_year=data["season_year"],
                     external_ids=external_ids if external_ids else None
                 )
                 session.add(node)
                 await session.flush()
+            else:
+                # Expand founding_year downward when backfilled earlier eras are approved
+                if data.get("season_year") and data["season_year"] < node.founding_year:
+                    node.founding_year = data["season_year"]
+                AuditLogService._merge_edition_slugs(node, edition_slugs)
             
             # Create Era
             if not data.get("season_year"):
-                 raise ValueError("Cannot create TeamEra: Missing 'season_year' in snapshot")
+                raise ValueError("Cannot create TeamEra: Missing 'season_year' in snapshot")
             if not data.get("registered_name"):
-                 raise ValueError("Cannot create TeamEra: Missing 'registered_name' in snapshot")
+                raise ValueError("Cannot create TeamEra: Missing 'registered_name' in snapshot")
                  
             era = TeamEra(
                 era_id=edit.entity_id,
@@ -650,64 +754,7 @@ class AuditLogService:
             await session.flush()
             
             # Create Sponsor Links
-            sponsors_data = data.get("sponsors", [])
-            for idx, s_data in enumerate(sponsors_data):
-                brand_name = s_data.get("name")
-                if not brand_name:
-                    raise ValueError(f"Cannot create Sponsor Link: Missing 'name' for sponsor at index {idx}")
-                    
-                prominence = s_data.get("prominence", 0)
-                parent_name = s_data.get("parent_company") # Will be added to payload in phase2.py
-                
-                # 1. Resolve/Create Master
-                master = None
-                if parent_name:
-                    stmt = select(SponsorMaster).where(SponsorMaster.legal_name == parent_name)
-                    result = await session.execute(stmt)
-                    master = result.scalar_one_or_none()
-                    if not master:
-                        master = SponsorMaster(legal_name=parent_name)
-                        session.add(master)
-                        await session.flush()
-                
-                # 2. Resolve/Create Brand
-                # Try simple match first
-                stmt = select(SponsorBrand).where(SponsorBrand.brand_name == brand_name)
-                if master:
-                    stmt = stmt.where(SponsorBrand.master_id == master.master_id)
-                
-                result = await session.execute(stmt)
-                brand = result.scalar_one_or_none()
-                
-                if not brand:
-                    # If no master but we need one for the brand schema?
-                    # Schema implies master_id is FK.
-                    if not master:
-                        # Implicit self-master
-                        stmt = select(SponsorMaster).where(SponsorMaster.legal_name == brand_name)
-                        result = await session.execute(stmt)
-                        master = result.scalar_one_or_none()
-                        if not master:
-                            master = SponsorMaster(legal_name=brand_name)
-                            session.add(master)
-                            await session.flush()
-            
-                    brand = SponsorBrand(
-                        brand_name=brand_name,
-                        master_id=master.master_id,
-                        default_hex_color=s_data.get("brand_color") or "#000000"  # Use extracted color or fallback
-                    )
-                    session.add(brand)
-                    await session.flush()
-
-                # 3. Create Link
-                link = TeamSponsorLink(
-                    era_id=era.era_id,
-                    brand_id=brand.brand_id,
-                    prominence_percent=prominence,
-                    rank_order=idx + 1
-                )
-                session.add(link)
+            await AuditLogService._apply_era_sponsors(session, era, data.get("sponsors", []))
 
         elif edit.entity_type in ("lineage", "lineage_event", "lineageevent"):
             # Create Lineage Event
@@ -805,8 +852,21 @@ class AuditLogService:
         
         # Update fields from snapshot (flattened)
         for key, value in flattened_data.items():
+            if key == "sponsors" and entity_type in ("era", "team_era", "teamera"):
+                continue
             if hasattr(entity, key):
                 setattr(entity, key, value)
+
+        if entity_type in ("era", "team_era", "teamera") and "sponsors" in flattened_data:
+            existing_links = (
+                await session.execute(
+                    select(TeamSponsorLink).where(TeamSponsorLink.era_id == entity.era_id)
+                )
+            ).scalars().all()
+            for existing_link in existing_links:
+                await session.delete(existing_link)
+            await session.flush()
+            await AuditLogService._apply_era_sponsors(session, entity, flattened_data["sponsors"] or [])
         
         await session.flush()
 

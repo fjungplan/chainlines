@@ -43,7 +43,7 @@ class CyclingFlashParser:
     
     # Tier section headers as they appear on CyclingFlash
     TIER_HEADERS = {
-        1: ["trade team 1", "uci proteam", "uci worldteam"],
+        1: ["trade team 1", "uci worldteam"],
         2: ["trade team 2", "uci professional continental team", "uci proteam"],
         3: ["trade team 3", "uci continental team"],
     }
