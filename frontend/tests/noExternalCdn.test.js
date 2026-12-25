@@ -35,7 +35,8 @@ describe('GDPR & static asset hygiene', () => {
     const html = fs.readFileSync(INDEX_HTML_PATH, 'utf-8');
     const iconMatch = html.match(/<link[^>]+rel=["']icon["'][^>]+href=["']\/([^"']+)["']/i);
     expect(iconMatch).not.toBeNull();
-    const faviconPath = path.join(PUBLIC_DIR, iconMatch[1]);
+    const faviconFile = iconMatch[1].split(/[?#]/)[0];
+    const faviconPath = path.join(PUBLIC_DIR, faviconFile);
     expect(fs.existsSync(faviconPath)).toBe(true);
   });
 
