@@ -79,6 +79,25 @@ def _node_legacy_identity(node: TeamNode) -> Optional[str]:
     return str(val) if val else None
 
 
+def _single_active_prev_year_node(
+    candidates: Sequence[TeamNode],
+    target_year: int,
+) -> Optional[TeamNode]:
+    """Return the sole active node with a ``target_year - 1`` era, if unique.
+
+    Resolves flat historical edition lists that span lineage-split nodes
+    (e.g. an older dissolved predecessor node plus the current active node).
+    """
+    prev_year = target_year - 1
+    active = [
+        node
+        for node in candidates
+        if node.dissolution_year is None
+        and any(era.season_year == prev_year for era in (getattr(node, "eras", None) or []))
+    ]
+    return active[0] if len(active) == 1 else None
+
+
 def match_team_to_node(
     scraped: ScrapedTeamData,
     nodes: Sequence[TeamNode],
@@ -98,6 +117,14 @@ def match_team_to_node(
                 reason="edition_slug_overlap",
             )
         if len(slug_matches) > 1:
+            active_match = _single_active_prev_year_node(slug_matches, target_year)
+            if active_match is not None:
+                return MatchResult(
+                    status=MatchStatus.EXACT,
+                    node=active_match,
+                    candidates=slug_matches,
+                    reason="edition_slug_active_match",
+                )
             return MatchResult(
                 status=MatchStatus.AMBIGUOUS,
                 candidates=slug_matches,
@@ -147,9 +174,18 @@ def match_team_to_node(
                     candidates=top_nodes,
                     reason="edition_history_match",
                 )
+            matched_nodes = [node for _, node in history_hits]
+            active_match = _single_active_prev_year_node(matched_nodes, target_year)
+            if active_match is not None:
+                return MatchResult(
+                    status=MatchStatus.EXACT,
+                    node=active_match,
+                    candidates=matched_nodes,
+                    reason="edition_history_active_match",
+                )
             return MatchResult(
                 status=MatchStatus.AMBIGUOUS,
-                candidates=[node for _, node in history_hits],
+                candidates=matched_nodes,
                 reason="multiple_edition_history_matches",
             )
 
