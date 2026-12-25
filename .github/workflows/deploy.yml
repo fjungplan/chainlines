@@ -125,23 +125,33 @@ jobs:
           docker compose up -d --build --wait
 
           # Smoke-test backend version and health endpoint from inside the container
+          # Retry while backend finishes running startup Alembic migrations and binding :8000
           echo "Running smoke test for v${EXPECTED_VERSION}..."
           docker exec -i -e EXPECTED_VERSION="$EXPECTED_VERSION" cycling_backend python - <<'PY'
-          import json, os, urllib.request
+          import json, os, time, urllib.request
 
           expected = os.environ["EXPECTED_VERSION"]
+          last_err = None
 
-          with urllib.request.urlopen("http://127.0.0.1:8000/", timeout=10) as resp:
-              assert resp.status == 200, f"Root status {resp.status}"
-              payload = json.loads(resp.read().decode("utf-8"))
-              assert payload.get("version") == expected, f"Expected version {expected}, got {payload.get('version')}"
+          for attempt in range(1, 31):
+              try:
+                  with urllib.request.urlopen("http://127.0.0.1:8000/", timeout=5) as resp:
+                      assert resp.status == 200, f"Root status {resp.status}"
+                      payload = json.loads(resp.read().decode("utf-8"))
+                      assert payload.get("version") == expected, f"Expected version {expected}, got {payload.get('version')}"
 
-          with urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=10) as resp:
-              assert resp.status == 200, f"Health status {resp.status}"
-              health = json.loads(resp.read().decode("utf-8"))
-              assert health.get("database") == "connected" or health.get("status") in ("ok", "healthy"), f"Unexpected health: {health}"
+                  with urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=5) as resp:
+                      assert resp.status == 200, f"Health status {resp.status}"
+                      health = json.loads(resp.read().decode("utf-8"))
+                      assert health.get("database") == "connected" or health.get("status") in ("ok", "healthy"), f"Unexpected health: {health}"
 
-          print(f"Smoke test passed for v{expected}")
+                  print(f"Smoke test passed for v{expected} (attempt {attempt})")
+                  break
+              except Exception as exc:
+                  last_err = exc
+                  time.sleep(1)
+          else:
+              raise SystemExit(f"Smoke test failed after 30 attempts: {last_err}")
           PY
 
           echo "Deployment of ${TARGET_TAG} completed."
