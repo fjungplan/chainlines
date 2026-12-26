@@ -1,6 +1,9 @@
-# Exhaustive Technical History (v0.1.0 - v1.2.1)
+# Exhaustive Technical History (v0.1.0 - v1.2.2)
 
 ### [Unreleased]
+
+### v1.2.2 - 2026-12-26
+- **Rollover Lineage Tie-Breaker & Ambiguous Handler Fix (#134)**: Added `_single_active_prev_year_node()` in `rollover_matcher.py` so edition histories spanning dissolved predecessor nodes and a single active `target_year - 1` node resolve cleanly as `EXACT` (leaving 2+ active matches `AMBIGUOUS`). Fixed missing `scraped=` keyword argument in `season_rollover.py` when staging `PENDING` edits for ambiguous matches (`dry_run=False`).
 
 ### v1.2.1 - 2026-12-25
 - **LLM Routing & Fallback (#132)**: Replaced legacy model aliases with explicit live model IDs (`deepseek-flash` / `deepseek-v4-pro` primary, `gemini-3.1-flash-lite` / `gemini-3.5-flash-lite` fallback) in `model_config.py`, `deepseek.py`, and `gemini.py`. Extracted shared `build_llm_clients()` helper used by both `admin/scraper.py` and `cli.py`, and updated `LLMService` to route directly to the registered fallback client when the primary client is missing (raising `ValueError` only when neither is registered).

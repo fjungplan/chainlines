@@ -1,5 +1,9 @@
 # ChainLines Project Change Log
 
+### v1.2.2 - 2026-12-26: Season Rollover Lineage Matching Fix
+- **Smarter Lineage Matching**: Improved season rollover matching when a team's history spans an earlier predecessor team and a single active team from the previous season.
+- **Ambiguous Match Handling**: Fixed a bug that prevented ambiguous rollover matches from being queued cleanly for moderation review.
+
 ### v1.2.1 - 2026-12-25: Admin Assistant Model & Reliability Update
 - **Updated Language Models**: Switched the admin season-rollover assistant to current fast and reasoning models for better cost efficiency and reliability.
 - **Single-Provider Fallback**: Improved resilience so rollover assistance continues seamlessly if only one AI provider key is configured.
