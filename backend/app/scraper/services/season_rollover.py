@@ -333,7 +333,9 @@ class SeasonRolloverService:
                 }
             )
             if not dry_run:
-                sponsors, _, _ = await self._resolve_sponsors(scraped, prev_era=None, summary=summary)
+                sponsors, _, _ = await self._resolve_sponsors(
+                    scraped=scraped, prev_era=None, summary=summary
+                )
                 payload = self._build_era_payload(
                     scraped=scraped,
                     sponsors=sponsors,

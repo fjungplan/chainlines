@@ -181,3 +181,60 @@ def test_unmatched_team_returns_new() -> None:
     result = match_team_to_node(scraped, [existing], target_year=2027)
     assert result.status == MatchStatus.NEW
     assert result.node is None
+
+
+def test_edition_history_prefers_single_active_prev_year_node() -> None:
+    """When edition history spans a predecessor node and one active prev-year node, pick the active one."""
+    predecessor = _make_node(
+        "Lampre - Merida",
+        eras=[(2015, "Lampre - Merida", "LAM"), (2016, "Lampre - Merida", "LAM")],
+        founding_year=1999,
+        dissolution_year=2016,
+    )
+    active = _make_node(
+        "UAE Team Emirates",
+        eras=[(2025, "UAE Team Emirates XRG", "UAD"), (2026, "UAE Emirates XRG", "UAD")],
+        founding_year=2017,
+        dissolution_year=None,
+    )
+    scraped = _make_scraped(
+        "UAE Team Emirates XRG",
+        uci_code="UAD",
+        editions={
+            "lampre-merida-2016": "Lampre - Merida (2016)",
+            "uae-team-emirates-2025": "UAE Team Emirates XRG (2025)",
+            "uae-team-emirates-xrg-2027": "UAE Team Emirates XRG (2027)",
+        },
+    )
+
+    result = match_team_to_node(scraped, [predecessor, active], target_year=2027)
+    assert result.status == MatchStatus.EXACT
+    assert result.node is active
+    assert result.reason == "edition_history_active_match"
+
+
+def test_edition_history_multiple_active_prev_year_nodes_stay_ambiguous() -> None:
+    """If two active prev-year nodes both match history, keep it AMBIGUOUS for human review."""
+    node_a = _make_node(
+        "Lotto",
+        eras=[(2024, "Lotto - Dstny", "LTD"), (2026, "Lotto", "LOT")],
+        dissolution_year=None,
+    )
+    node_b = _make_node(
+        "Intermarché",
+        eras=[(2025, "Intermarché - Wanty", "IWA"), (2026, "Intermarché", "INT")],
+        dissolution_year=None,
+    )
+    scraped = _make_scraped(
+        "Lotto - Intermarché",
+        uci_code="LOI",
+        editions={
+            "lotto-dstny-2024": "Lotto - Dstny (2024)",
+            "intermarche-wanty-2025": "Intermarché - Wanty (2025)",
+            "lotto-intermarche-2027": "Lotto - Intermarché (2027)",
+        },
+    )
+
+    result = match_team_to_node(scraped, [node_a, node_b], target_year=2027)
+    assert result.status == MatchStatus.AMBIGUOUS
+    assert result.reason == "multiple_edition_history_matches"

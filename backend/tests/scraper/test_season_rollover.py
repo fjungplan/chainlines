@@ -492,3 +492,63 @@ async def test_existing_target_year_skipped_by_default_and_diffed_when_opted_in(
     assert edit.snapshot_after["era"]["registered_name"] == "Final Official Name"
     assert edit.snapshot_after["era"]["tier_level"] == 1
     assert edit.snapshot_after["era"]["uci_code"] == "FON"
+
+
+@pytest.mark.asyncio
+async def test_ambiguous_match_dry_run_false_creates_pending_edit(db_session: AsyncSession) -> None:
+    """Ambiguous matches with dry_run=False must stage a PENDING edit instead of crashing."""
+    await _seed_system_user(db_session)
+    await _seed_team(
+        db_session,
+        legal_name="Alpha Cycling",
+        prev_year=2026,
+        prev_name="Alpha Cycling",
+        uci_code="ALP",
+        tier_level=1,
+        sponsors=[("Alpha", "#111111", 100)],
+        extra_years=[(2024, "Shared Name", 1)],
+    )
+    await _seed_team(
+        db_session,
+        legal_name="Beta Cycling",
+        prev_year=2026,
+        prev_name="Beta Cycling",
+        uci_code="BET",
+        tier_level=1,
+        sponsors=[("Beta", "#222222", 100)],
+        extra_years=[(2025, "Other Shared", 1)],
+    )
+    await db_session.commit()
+
+    scraper = _fake_scraper(
+        tier1={
+            "/team/alpha-beta-2027": ScrapedTeamData(
+                name="Alpha Beta",
+                season_year=2027,
+                uci_code="ABT",
+                country_code="BEL",
+                tier_level=1,
+                editions={
+                    "shared-name-2024": "Shared Name (2024)",
+                    "other-shared-2025": "Other Shared (2025)",
+                    "alpha-beta-2027": "Alpha Beta (2027)",
+                },
+            )
+        }
+    )
+
+    service = SeasonRolloverService(
+        session=db_session,
+        scraper=scraper,
+        system_user_id=SYSTEM_USER_ID,
+    )
+
+    summary = await service.run(target_year=2027, dry_run=False)
+    assert len(summary.errors) == 0
+    assert len(summary.pending_ambiguous) == 1
+
+    edits = (await db_session.execute(select(EditHistory))).scalars().all()
+    assert len(edits) == 1
+    assert edits[0].status == EditStatus.PENDING
+    assert edits[0].action == EditAction.CREATE
+    assert edits[0].snapshot_after["era"]["registered_name"] == "Alpha Beta"
