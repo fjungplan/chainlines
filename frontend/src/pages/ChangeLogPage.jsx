@@ -14,6 +14,14 @@ export default function ChangeLogPage() {
         <CenteredPageLayout>
             <Card title="Project Change Log">
                 <section>
+                    <h2>v1.2.2 - 2026-12-26: Season Rollover Lineage Matching Fix</h2>
+                    <ul>
+                        <li><strong>Smarter Lineage Matching</strong>: Improved season rollover matching when a team's history spans an earlier predecessor team and a single active team from the previous season.</li>
+                        <li><strong>Ambiguous Match Handling</strong>: Fixed a bug that prevented ambiguous rollover matches from being queued cleanly for moderation review.</li>
+                    </ul>
+                </section>
+
+                <section>
                     <h2>v1.2.1 - 2026-12-25: Admin Assistant Model &amp; Reliability Update</h2>
                     <ul>
                         <li><strong>Updated Language Models</strong>: Switched the admin season-rollover assistant to current fast and reasoning models for better cost efficiency and reliability.</li>
